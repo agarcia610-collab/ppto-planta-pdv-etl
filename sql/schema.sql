@@ -44,7 +44,11 @@ CREATE TABLE IF NOT EXISTS fact_ppto_planta_anterior (
 CREATE TABLE IF NOT EXISTS fact_ventas_reales_12m (
     cod_com VARCHAR(15) PRIMARY KEY,
     mostrador VARCHAR(200),
-    vta_real_prom_mes NUMERIC(18,4)
+    vta_real_prom_mes NUMERIC(18,4),
+    vta_prom_primeros_6m NUMERIC(18,4),
+    vta_prom_ultimos_6m NUMERIC(18,4),
+    vta_prom_ultimos_3m NUMERIC(18,4),
+    vta_prom_ultimos_2m NUMERIC(18,4)
 );
 
 CREATE TABLE IF NOT EXISTS fact_facturas_prom_mes (
@@ -150,4 +154,29 @@ CREATE TABLE IF NOT EXISTS hist_presupuesto_pdv (
     asesor NUMERIC(10,2),
     auxiliar NUMERIC(10,2),
     PRIMARY KEY (version_id, cod_contable)
+);
+
+CREATE TABLE IF NOT EXISTS cfg_ajustes_manuales (
+    cod_contable VARCHAR(15) PRIMARY KEY,
+    planta_ajustada NUMERIC(10,2),
+    admon_ajustado NUMERIC(10,2),
+    subadmon_ajustado NUMERIC(10,2),
+    asesor_ajustado NUMERIC(10,2),
+    auxiliar_ajustado NUMERIC(10,2),
+    observacion TEXT,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS cfg_parametros_modelo (
+    id INTEGER PRIMARY KEY,
+    anio_presupuesto INTEGER NOT NULL DEFAULT 2026,
+    meta_autoservicio NUMERIC(14,2) NOT NULL DEFAULT 45000.0,
+    meta_tradicional NUMERIC(14,2) NOT NULL DEFAULT 37000.0,
+    planta_minima NUMERIC(10,2) NOT NULL DEFAULT 2.0,
+    umbral_medio NUMERIC(6,2) NOT NULL DEFAULT 0.20,
+    umbral_entero NUMERIC(6,2) NOT NULL DEFAULT 0.60,
+    umbral_auxiliar NUMERIC(6,2) NOT NULL DEFAULT 0.60,
+    recargo_24h NUMERIC(10,2) NOT NULL DEFAULT 1.0,
+    consolidar_entero_ciudad BOOLEAN DEFAULT TRUE,
+    fecha_ultimo_calculo TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

@@ -1,5 +1,6 @@
 parametros_modelo:
   anio_presupuesto: 2026
+  consolidar_entero_ciudad: true
   metas_productividad:
     autoservicio: 45000.0
     tradicional: 37000.0

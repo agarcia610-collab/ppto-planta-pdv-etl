@@ -11,29 +11,32 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from src.calculator import ejecutar_calculo_desde_bd
+from src.calculator import (
+    ejecutar_calculo_desde_bd,
+    leer_resultados_persistidos_bd,
+    materializar_resultados_en_bd,
+)
 from src.config import ModelConfig
 from src.database import ENGINE, init_db
 from src.ingest import BASE_DIR, cargar_csvs_a_bd
 
 app = FastAPI(
-    title="COPSERVIR | Suite Presupuestal Planta PDV",
-    version="2.0.0",
-    description="Motor ETL, Simulador Financiero, Carga Drag & Drop y Repositorio Histórico Multi-Año.",
+    title="COPSERVIR | Suite Presupuestal & Optimización Trimestral Planta PDV",
+    version="3.0.0",
+    description="Gobierno Dual de Planta: Presupuesto P&G vs. Dinámica Comercial (12M, 6M y Últimos 2 Meses).",
 )
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
-# Catálogo oficial de archivos base admitidos por Drag & Drop
 CATALOGO_ARCHIVOS_BASE = {
     "ppto_ventas_totales.csv": {
-        "titulo": "Presupuesto de Ventas Totales (Nuevo Ciclo Ej. 2027)",
+        "titulo": "Presupuesto de Ventas Totales (Anual P&G)",
         "grupo": "Presupuesto Comercial (Carga Manual Anual)",
         "obligatorio": True,
     },
     "ppto_ventas_24h.csv": {
-        "titulo": "Presupuesto Ventas Servicio 24 Horas (Ej. 2027)",
+        "titulo": "Presupuesto Ventas Servicio 24 Horas",
         "grupo": "Presupuesto Comercial (Carga Manual Anual)",
         "obligatorio": True,
     },
@@ -43,13 +46,13 @@ CATALOGO_ARCHIVOS_BASE = {
         "obligatorio": True,
     },
     "vtas_real_12m_qlik.csv": {
-        "titulo": "Ventas Reales Últimos 12 Meses (Ej. Ventas 2026 Qlik)",
-        "grupo": "Transaccional Ventas & Facturas (Futuro conector BD)",
+        "titulo": "Ventas Reales Móviles 12 Meses (Actualización Trimestral Qlik)",
+        "grupo": "Seguimiento Trimestral Ventas & Facturas",
         "obligatorio": True,
     },
     "facturas_prom_mes_pdv.csv": {
         "titulo": "Facturas / Tráfico Mensual por PDV",
-        "grupo": "Transaccional Ventas & Facturas (Futuro conector BD)",
+        "grupo": "Seguimiento Trimestral Ventas & Facturas",
         "obligatorio": True,
     },
     "maestro_pdv.csv": {
@@ -80,22 +83,38 @@ CATALOGO_ARCHIVOS_BASE = {
 }
 
 
+class ParametrosModeloInput(BaseModel):
+    anio_presupuesto: int = Field(2026, ge=2024, le=2040)
+    meta_autoservicio: float = Field(..., gt=1000)
+    meta_tradicional: float = Field(..., gt=1000)
+    planta_minima: float = Field(2.0, ge=1.0)
+    umbral_medio: float = Field(0.20, ge=0.05, le=0.95)
+    umbral_entero: float = Field(0.60, ge=0.10, le=0.99)
+    umbral_auxiliar: float = Field(0.60, ge=0.10, le=0.99)
+    recargo_24h: float = Field(1.0, ge=0.0)
+    consolidar_entero_ciudad: bool = True
+
+
 class SimulacionInput(BaseModel):
-    meta_autoservicio: float = Field(45000.0, gt=1000)
-    meta_tradicional: float = Field(37000.0, gt=1000)
+    meta_autoservicio: float = Field(..., gt=1000)
+    meta_tradicional: float = Field(..., gt=1000)
     planta_minima: float = Field(2.0, ge=1.0)
 
 
-class AjusteManualInput(BaseModel):
+class AjusteCargoCRUDInput(BaseModel):
     cod_contable: str
-    planta_ajustada: Optional[float] = Field(None)
+    admon_ajustado: Optional[float] = Field(None, ge=0)
+    subadmon_ajustado: Optional[float] = Field(None, ge=0)
+    asesor_ajustado: Optional[float] = Field(None, ge=0)
+    auxiliar_ajustado: Optional[float] = Field(None, ge=0)
+    planta_ajustada: Optional[float] = Field(None, ge=0)
     observacion: str = ""
 
 
 class CongelarHistoricoInput(BaseModel):
-    anio_ppto: int = Field(..., ge=2024, le=2035, description="Ej: 2026 para PPTO Inicial 2026, o 2027")
-    nombre_version: str = Field(..., min_length=3, description="Ej: PPTO Inicial 2026 - Aprobado")
-    escenario_base: str = Field("PPTO", description="'PPTO' (Base PPTO Ventas) o 'VTAR' (Base Venta Real 12M)")
+    anio_ppto: int = Field(..., ge=2024, le=2035)
+    nombre_version: str = Field(..., min_length=3)
+    escenario_base: str = Field("PPTO")
     comentario: str = ""
 
 
@@ -109,20 +128,70 @@ def root_dashboard():
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/api/parametros")
+def obtener_parametros_activos():
+    cfg = ModelConfig.from_db(ENGINE)
+    fecha_calc = None
+    try:
+        with ENGINE.begin() as conn:
+            row = conn.execute(
+                text("SELECT fecha_ultimo_calculo FROM cfg_parametros_modelo WHERE id = 1")
+            ).first()
+            if row and row[0]:
+                fecha_calc = str(row[0])
+    except Exception:
+        pass
+    data = cfg.to_dict()
+    data["fecha_ultimo_calculo"] = fecha_calc or "Configuración inicial"
+    return data
+
+
+@app.post("/api/parametros/ejecutar")
+def guardar_parametros_y_ejecutar_calculo(payload: ParametrosModeloInput):
+    if payload.umbral_medio >= payload.umbral_entero:
+        raise HTTPException(
+            status_code=400,
+            detail="El umbral de medio tiempo debe ser estrictamente menor que el umbral de tiempo completo.",
+        )
+
+    cfg = ModelConfig(
+        anio_presupuesto=payload.anio_presupuesto,
+        consolidar_entero_ciudad=payload.consolidar_entero_ciudad,
+        meta_autoservicio=payload.meta_autoservicio,
+        meta_tradicional=payload.meta_tradicional,
+        umbral_medio=payload.umbral_medio,
+        umbral_entero=payload.umbral_entero,
+        planta_minima=payload.planta_minima,
+        umbral_auxiliar=payload.umbral_auxiliar,
+        recargo_24h=payload.recargo_24h,
+    )
+    cfg.save_to_db(ENGINE)
+    df_det, _ = materializar_resultados_en_bd(config=cfg)
+
+    return {
+        "status": "ok",
+        "parametros": cfg.to_dict(),
+        "total_pdvs": int(len(df_det)),
+        "planta_final_ppto": float(df_det["planta_final_base_ppto"].sum()),
+        "planta_final_vtar": float(df_det["planta_final_base_vtar"].sum()),
+    }
+
+
 @app.get("/api/kpis")
 def obtener_kpis():
-    cfg = ModelConfig.from_yaml()
-    df_det, _ = ejecutar_calculo_desde_bd(config=cfg)
+    cfg = ModelConfig.from_db(ENGINE)
+    df_det, _ = leer_resultados_persistidos_bd()
     real = float(df_det["planta_real_sin_medicos"].fillna(0).sum())
     ppto = float(df_det["planta_final_base_ppto"].fillna(0).sum())
     vtar = float(df_det["planta_final_base_vtar"].fillna(0).sum())
-    vta_ppto_mes = float((df_det["ppto_vta_sin_24h"].fillna(0) + df_det["ppto_vta_24h"].fillna(0)).sum())
+    vta_ppto_mes = float(df_det["ppto_vta_total_mes"].fillna(0).sum())
     vta_real_mes = float(df_det["vta_real_prom_mes"].fillna(0).sum())
 
     return {
         "anio_activo": cfg.anio_presupuesto,
         "meta_autoservicio": cfg.meta_autoservicio,
         "meta_tradicional": cfg.meta_tradicional,
+        "planta_minima": cfg.planta_minima,
         "total_pdvs": int(len(df_det)),
         "pdvs_24h": int((df_det["servicio_24h"] == "SI").sum()),
         "planta_real_depurada": real,
@@ -137,9 +206,27 @@ def obtener_kpis():
     }
 
 
+@app.get("/api/filtros-geograficos")
+def obtener_filtros_geograficos():
+    df_det, _ = leer_resultados_persistidos_bd()
+    zonas = (
+        df_det.groupby("zona", as_index=False)
+        .agg(num_pdv=("cod_contable", "count"))
+        .sort_values("zona")
+        .to_dict(orient="records")
+    )
+    ciudades = (
+        df_det.groupby(["zona", "ciudad"], as_index=False)
+        .agg(num_pdv=("cod_contable", "count"))
+        .sort_values(["ciudad", "zona"])
+        .to_dict(orient="records")
+    )
+    return {"zonas": zonas, "ciudades": ciudades}
+
+
 @app.get("/api/resumen-zonas")
 def obtener_resumen_zonas():
-    _, df_res = ejecutar_calculo_desde_bd()
+    _, df_res = leer_resultados_persistidos_bd()
     res_zona = (
         df_res.groupby("zona", as_index=False)
         .agg(
@@ -162,25 +249,42 @@ def obtener_resumen_zonas():
 @app.get("/api/pdvs")
 def listar_pdvs(
     zona: Optional[str] = Query(None),
+    ciudad: Optional[str] = Query(None),
     formato: Optional[str] = Query(None),
     estado: Optional[str] = Query(None),
+    diagnostico: Optional[str] = Query(None),
     buscar: Optional[str] = Query(None),
-    limit: int = Query(300, le=1500),
+    limit: int = Query(500, le=1500),
 ):
-    df_det, _ = ejecutar_calculo_desde_bd()
-    df_det["planta_real_sin_medicos"] = df_det["planta_real_sin_medicos"].fillna(0)
-    df_det["variacion"] = df_det["planta_final_base_ppto"] - df_det["planta_real_sin_medicos"]
+    df_det, _ = leer_resultados_persistidos_bd()
+    for c_num in ["planta_real_sin_medicos", "real_admon", "real_subadmon", "real_asesor", "real_auxiliar"]:
+        df_det[c_num] = df_det[c_num].fillna(0) if c_num in df_det.columns else 0
+
+    df_det["variacion_ppto"] = df_det["planta_final_base_ppto"] - df_det["planta_real_sin_medicos"]
+    df_det["variacion_vtar"] = df_det["planta_final_base_vtar"] - df_det["planta_real_sin_medicos"]
+    df_det["variacion"] = df_det["variacion_ppto"]
+    df_det["diferencia_escenarios"] = df_det["planta_calc_ppto"] - df_det["planta_calc_vtar"]
 
     if zona:
         df_det = df_det[df_det["zona"] == zona]
+    if ciudad:
+        df_det = df_det[df_det["ciudad"] == ciudad]
     if formato:
         df_det = df_det[df_det["unidad_negocio"] == formato]
+
     if estado == "AJUSTADOS":
         df_det = df_det[df_det["ajuste_manual"].notna()]
     elif estado == "24H":
         df_det = df_det[df_det["servicio_24h"] == "SI"]
-    elif estado == "VARIACION":
-        df_det = df_det[df_det["variacion"] != 0]
+    elif estado == "VARIACION_PPTO":
+        df_det = df_det[df_det["variacion_ppto"] != 0]
+    elif estado == "VARIACION_VTAR":
+        df_det = df_det[df_det["variacion_vtar"] != 0]
+    elif estado == "DIVERGENCIA_ESCENARIOS":
+        df_det = df_det[df_det["diferencia_escenarios"] != 0]
+
+    if diagnostico:
+        df_det = df_det[df_det["diagnostico_comercial"] == diagnostico]
 
     if buscar:
         q = buscar.lower().strip()
@@ -192,25 +296,217 @@ def listar_pdvs(
         )
         df_det = df_det[mask]
 
-    cols = [
-        "cod_contable", "cod_com", "zona", "ciudad", "punto_de_venta",
-        "unidad_negocio", "servicio_24h", "ppto_vta_sin_24h", "ppto_vta_24h",
-        "planta_real_sin_medicos", "planta_calc_ppto", "planta_calc_vtar",
-        "ajuste_manual", "planta_final_base_ppto", "planta_final_base_vtar",
-        "variacion", "ppto_admon", "ppto_subadmon", "ppto_asesor", "ppto_auxiliar",
-    ]
+    partes_ctx = []
+    if ciudad:
+        partes_ctx.append(f"Ciudad: {ciudad}")
+    if zona:
+        partes_ctx.append(f"Zona: {zona}")
+    if formato:
+        partes_ctx.append(f"Formato: {formato}")
+    if diagnostico:
+        partes_ctx.append(f"Cuadrante: {diagnostico}")
+    if estado:
+        partes_ctx.append(f"Filtro: {estado}")
+    if buscar:
+        partes_ctx.append(f"Búsqueda: '{buscar}'")
+    contexto_titulo = " · ".join(partes_ctx) if partes_ctx else "Consolidado Nacional (919 Droguerías)"
+
+    totales = {
+        "contexto": contexto_titulo,
+        "num_pdvs": int(len(df_det)),
+        "pdvs_ajustados": int(df_det["ajuste_manual"].notna().sum()),
+        "pdvs_divergentes": int((df_det["diferencia_escenarios"] != 0).sum()),
+        "vta_ppto_mes": float(df_det["ppto_vta_total_mes"].fillna(0).sum()),
+        "vta_real_12m": float(df_det["vta_real_prom_mes"].fillna(0).sum()),
+        "vta_ultimos_6m": float(df_det["vta_prom_ultimos_6m"].fillna(0).sum()),
+        "vta_ultimos_2m": float(df_det["vta_prom_ultimos_2m"].fillna(0).sum()),
+        "planta_real": float(df_det["planta_real_sin_medicos"].sum()),
+        # Totales Escenario PPTO
+        "planta_calc_ppto": float(df_det["planta_calc_ppto"].fillna(0).sum()),
+        "planta_final_ppto": float(df_det["planta_final_base_ppto"].fillna(0).sum()),
+        "variacion_ppto": float(df_det["variacion_ppto"].fillna(0).sum()),
+        "ppto_admon": float(df_det["ppto_admon"].fillna(0).sum()),
+        "ppto_subadmon": float(df_det["ppto_subadmon"].fillna(0).sum()),
+        "ppto_asesor": float(df_det["ppto_asesor"].fillna(0).sum()),
+        "ppto_auxiliar": float(df_det["ppto_auxiliar"].fillna(0).sum()),
+        # Totales Escenario Venta Real
+        "planta_calc_vtar": float(df_det["planta_calc_vtar"].fillna(0).sum()),
+        "planta_final_vtar": float(df_det["planta_final_base_vtar"].fillna(0).sum()),
+        "variacion_vtar": float(df_det["variacion_vtar"].fillna(0).sum()),
+        "vtar_admon": float(df_det["vtar_admon"].fillna(0).sum()),
+        "vtar_subadmon": float(df_det["vtar_subadmon"].fillna(0).sum()),
+        "vtar_asesor": float(df_det["vtar_asesor"].fillna(0).sum()),
+        "vtar_auxiliar": float(df_det["vtar_auxiliar"].fillna(0).sum()),
+    }
+
     return {
         "total_filtrados": len(df_det),
-        "items": df_det[cols].head(limit).fillna("").to_dict(orient="records"),
+        "totales": totales,
+        "items": df_det.head(limit).fillna("").to_dict(orient="records"),
     }
+
+
+@app.get("/api/analisis-global")
+def obtener_analisis_global_gerencial():
+    """Entrega la síntesis ejecutiva P&G vs. Desarrollo Comercial (12M, 6M y Últimos 2 Meses)."""
+    df, _ = leer_resultados_persistidos_bd()
+
+    vta_ppto = float(df["ppto_vta_total_mes"].fillna(0).sum())
+    vta_12m = float(df["vta_real_prom_mes"].fillna(0).sum())
+    vta_6m = float(df["vta_prom_ultimos_6m"].fillna(0).sum())
+    vta_2m = float(df["vta_prom_ultimos_2m"].fillna(0).sum())
+
+    planta_real = float(df["planta_real_sin_medicos"].fillna(0).sum())
+    planta_ppto = float(df["planta_final_base_ppto"].fillna(0).sum())
+    planta_vtar = float(df["planta_final_base_vtar"].fillna(0).sum())
+
+    cuadrantes = {
+        "VENTA_SUPERA_PPTO": int((df["diagnostico_comercial"] == "VENTA_SUPERA_PPTO").sum()),
+        "ACELERACION_COMERCIAL": int((df["diagnostico_comercial"] == "ACELERACION_COMERCIAL").sum()),
+        "ENFRIAMIENTO_RIESGO_PYG": int((df["diagnostico_comercial"] == "ENFRIAMIENTO_RIESGO_PYG").sum()),
+        "ESTABLE_ALINEADO": int((df["diagnostico_comercial"] == "ESTABLE_ALINEADO").sum()),
+    }
+
+    zonas_dual = (
+        df.groupby("zona", as_index=False)
+        .agg(
+            num_pdv=("cod_contable", "count"),
+            vta_ppto_mes=("ppto_vta_total_mes", "sum"),
+            vta_real_12m=("vta_real_prom_mes", "sum"),
+            vta_ultimos_6m=("vta_prom_ultimos_6m", "sum"),
+            vta_ultimos_2m=("vta_prom_ultimos_2m", "sum"),
+            planta_real=("planta_real_sin_medicos", "sum"),
+            planta_ppto=("planta_final_base_ppto", "sum"),
+            planta_vtar=("planta_final_base_vtar", "sum"),
+            pdvs_vta_supera_ppto=("diagnostico_comercial", lambda s: int((s == "VENTA_SUPERA_PPTO").sum())),
+            pdvs_enfriamiento=("diagnostico_comercial", lambda s: int((s == "ENFRIAMIENTO_RIESGO_PYG").sum())),
+        )
+        .sort_values("planta_ppto", ascending=False)
+    )
+    zonas_dual["brecha_planta"] = zonas_dual["planta_ppto"] - zonas_dual["planta_vtar"]
+    zonas_dual["impulso_2m_zona_pct"] = zonas_dual.apply(
+        lambda r: round(((r["vta_ultimos_2m"] - r["vta_real_12m"]) / r["vta_real_12m"]) * 100, 1)
+        if r["vta_real_12m"] > 0 else 0.0,
+        axis=1,
+    )
+
+    # Top PDVs críticos donde Venta Real o Últimos 2M superan ampliamente al PPTO o viceversa
+    alertas_subdotacion = (
+        df[df["diagnostico_comercial"].isin(["VENTA_SUPERA_PPTO", "ACELERACION_COMERCIAL"])]
+        .sort_values("vta_prom_ultimos_2m", ascending=False)
+        .head(15)[
+            [
+                "cod_contable", "punto_de_venta", "ciudad", "zona",
+                "ppto_vta_total_mes", "vta_real_prom_mes", "vta_prom_ultimos_2m",
+                "planta_real_sin_medicos", "planta_calc_ppto", "planta_calc_vtar",
+                "tendencia_6m_pct", "impulso_2m_pct",
+            ]
+        ]
+        .to_dict(orient="records")
+    )
+
+    return {
+        "metricas_globales": {
+            "vta_ppto_mes": vta_ppto,
+            "vta_real_12m": vta_12m,
+            "vta_ultimos_6m": vta_6m,
+            "vta_ultimos_2m": vta_2m,
+            "prod_por_persona_ppto": round(vta_ppto / planta_ppto, 1) if planta_ppto > 0 else 0,
+            "prod_por_persona_vtar": round(vta_12m / planta_vtar, 1) if planta_vtar > 0 else 0,
+            "planta_real": planta_real,
+            "planta_ppto": planta_ppto,
+            "planta_vtar": planta_vtar,
+            "brecha_ppto_vs_vtar": planta_ppto - planta_vtar,
+        },
+        "cuadrantes": cuadrantes,
+        "zonas_dual": zonas_dual.fillna(0).to_dict(orient="records"),
+        "alertas_oportunidad": alertas_subdotacion,
+    }
+
+
+@app.post("/api/ajustes")
+def guardar_ajuste_crud(payload: AjusteCargoCRUDInput):
+    cod = payload.cod_contable.strip()
+    if not cod:
+        raise HTTPException(status_code=400, detail="cod_contable es requerido")
+
+    for c_name in ["admon_ajustado", "subadmon_ajustado", "asesor_ajustado", "auxiliar_ajustado"]:
+        try:
+            with ENGINE.begin() as c_alt:
+                c_alt.execute(text(f"ALTER TABLE cfg_ajustes_manuales ADD COLUMN {c_name} NUMERIC(10,2)"))
+        except Exception:
+            pass
+
+    tiene_granular = all(
+        v is not None
+        for v in [
+            payload.admon_ajustado,
+            payload.subadmon_ajustado,
+            payload.asesor_ajustado,
+            payload.auxiliar_ajustado,
+        ]
+    )
+
+    with ENGINE.begin() as conn:
+        conn.execute(text("DELETE FROM cfg_ajustes_manuales WHERE cod_contable = :cod"), {"cod": cod})
+        if tiene_granular:
+            total_calc = (
+                float(payload.admon_ajustado)
+                + float(payload.subadmon_ajustado)
+                + float(payload.asesor_ajustado)
+                + float(payload.auxiliar_ajustado)
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO cfg_ajustes_manuales (
+                        cod_contable, planta_ajustada, admon_ajustado, subadmon_ajustado,
+                        asesor_ajustado, auxiliar_ajustado, observacion
+                    ) VALUES (:cod, :tot, :adm, :sub, :ase, :aux, :obs)
+                    """
+                ),
+                {
+                    "cod": cod,
+                    "tot": total_calc,
+                    "adm": payload.admon_ajustado,
+                    "sub": payload.subadmon_ajustado,
+                    "ase": payload.asesor_ajustado,
+                    "aux": payload.auxiliar_ajustado,
+                    "obs": payload.observacion,
+                },
+            )
+            materializar_resultados_en_bd()
+            return {"status": "ok", "modo": "granular_por_cargo", "cod_contable": cod, "planta_ajustada": total_calc}
+
+        elif payload.planta_ajustada is not None and payload.planta_ajustada > 0:
+            conn.execute(
+                text(
+                    "INSERT INTO cfg_ajustes_manuales (cod_contable, planta_ajustada, observacion) "
+                    "VALUES (:cod, :planta, :obs)"
+                ),
+                {"cod": cod, "planta": payload.planta_ajustada, "obs": payload.observacion},
+            )
+            materializar_resultados_en_bd()
+            return {"status": "ok", "modo": "total_global", "cod_contable": cod, "planta_ajustada": payload.planta_ajustada}
+
+    materializar_resultados_en_bd()
+    return {"status": "ok", "modo": "restaurado_automatico", "cod_contable": cod, "planta_ajustada": None}
+
+
+@app.delete("/api/ajustes/{cod_contable}")
+def eliminar_ajuste_crud(cod_contable: str):
+    cod = cod_contable.strip()
+    with ENGINE.begin() as conn:
+        conn.execute(text("DELETE FROM cfg_ajustes_manuales WHERE cod_contable = :cod"), {"cod": cod})
+    materializar_resultados_en_bd()
+    return {"status": "ok", "eliminado": cod}
 
 
 @app.post("/api/simular")
 def simular_escenario(payload: SimulacionInput):
-    cfg_base = ModelConfig.from_yaml()
-    df_base, _ = ejecutar_calculo_desde_bd(config=cfg_base)
+    df_base, _ = leer_resultados_persistidos_bd()
 
-    cfg_sim = ModelConfig.from_yaml()
+    cfg_sim = ModelConfig.from_db(ENGINE)
     cfg_sim.meta_autoservicio = payload.meta_autoservicio
     cfg_sim.meta_tradicional = payload.meta_tradicional
     cfg_sim.planta_minima = payload.planta_minima
@@ -231,29 +527,6 @@ def simular_escenario(payload: SimulacionInput):
         "diferencia_vtar_12m": sim_vtar - base_vtar,
     }
 
-
-@app.post("/api/ajustes")
-def guardar_ajuste_manual(payload: AjusteManualInput):
-    cod = payload.cod_contable.strip()
-    if not cod:
-        raise HTTPException(status_code=400, detail="cod_contable es requerido")
-
-    with ENGINE.begin() as conn:
-        conn.execute(text("DELETE FROM cfg_ajustes_manuales WHERE cod_contable = :cod"), {"cod": cod})
-        if payload.planta_ajustada is not None and payload.planta_ajustada > 0:
-            conn.execute(
-                text(
-                    "INSERT INTO cfg_ajustes_manuales (cod_contable, planta_ajustada, observacion) "
-                    "VALUES (:cod, :planta, :obs)"
-                ),
-                {"cod": cod, "planta": payload.planta_ajustada, "obs": payload.observacion},
-            )
-    return {"status": "ok", "cod_contable": cod, "planta_ajustada": payload.planta_ajustada}
-
-
-# =====================================================================
-# GESTIÓN DE ARCHIVOS BASE (DRAG & DROP) Y REPROCESAMIENTO ETL
-# =====================================================================
 
 @app.get("/api/archivos-base")
 def estado_archivos_base():
@@ -301,8 +574,7 @@ async def subir_archivos_base(
         try:
             init_db()
             cargar_csvs_a_bd()
-            df_det, _ = ejecutar_calculo_desde_bd()
-            df_det.to_sql("out_resultado_ppto_pdv", ENGINE, if_exists="replace", index=False)
+            df_det, _ = materializar_resultados_en_bd()
             resumen_corrida = {
                 "pdvs_procesados": int(len(df_det)),
                 "planta_total_ppto": float(df_det["planta_final_base_ppto"].sum()),
@@ -314,14 +586,10 @@ async def subir_archivos_base(
     return {"status": "ok", "archivos_actualizados": guardados, "resumen_corrida": resumen_corrida}
 
 
-# =====================================================================
-# HISTÓRICO MULTI-AÑO (CONGELAMIENTO Y EVOLUCIÓN DE PLANTA)
-# =====================================================================
-
 @app.post("/api/historico/congelar")
 def congelar_version_historica(payload: CongelarHistoricoInput):
-    cfg = ModelConfig.from_yaml()
-    df_det, _ = ejecutar_calculo_desde_bd(config=cfg)
+    cfg = ModelConfig.from_db(ENGINE)
+    df_det, _ = leer_resultados_persistidos_bd()
 
     slug = re.sub(r"[^a-z0-9]+", "_", payload.nombre_version.lower()).strip("_")
     version_id = f"{payload.anio_ppto}_{slug}"
@@ -340,7 +608,7 @@ def congelar_version_historica(payload: CongelarHistoricoInput):
         "punto_de_venta": df_det["punto_de_venta"],
         "unidad_negocio": df_det["unidad_negocio"],
         "servicio_24h": df_det["servicio_24h"].fillna("NO"),
-        "vta_ppto_total": df_det["ppto_vta_sin_24h"].fillna(0) + df_det["ppto_vta_24h"].fillna(0),
+        "vta_ppto_total": df_det["ppto_vta_total_mes"].fillna(0),
         "vta_real_12m": df_det["vta_real_prom_mes"].fillna(0),
         "planta_real_sin_medicos": df_det["planta_real_sin_medicos"].fillna(0),
         "planta_calc_ppto": df_det["planta_calc_ppto"].fillna(0),
@@ -397,8 +665,7 @@ def obtener_evolucion_historica():
         "SELECT * FROM hist_versiones_ppto ORDER BY anio_ppto ASC, fecha_congelamiento ASC", ENGINE
     )
 
-    # Construir serie de tiempo combinando Referencia 2025 + Snapshots guardados + Corrida Viva en Trabajo
-    df_live, _ = ejecutar_calculo_desde_bd()
+    df_live, _ = leer_resultados_persistidos_bd()
     ppto_2025_ref = float(df_live["ppto_planta_anterior"].fillna(0).sum())
     planta_real_actual = float(df_live["planta_real_sin_medicos"].fillna(0).sum())
 
@@ -433,22 +700,29 @@ def obtener_evolucion_historica():
     })
 
     serie_anual.append({
-        "etiqueta": "Escenario en Trabajo (Actual)",
+        "etiqueta": "Escenario PPTO en Trabajo",
         "anio": 2027 if len(versiones) > 0 else 2026,
-        "version_id": "live_actual",
+        "version_id": "live_ppto",
         "total_planta": float(df_live["planta_final_base_ppto"].fillna(0).sum()),
         "total_pdvs": int(len(df_live)),
         "es_congelado": False,
     })
 
-    # Comparativo por Zona: Último Histórico Congelado (o PPTO 2025 si aún no han congelado 2026) vs Escenario en Trabajo
+    serie_anual.append({
+        "etiqueta": "Óptimo Operativo (Venta Real 12M)",
+        "anio": 2027 if len(versiones) > 0 else 2026,
+        "version_id": "live_vtar",
+        "total_planta": float(df_live["planta_final_base_vtar"].fillna(0).sum()),
+        "total_pdvs": int(len(df_live)),
+        "es_congelado": False,
+    })
+
     if len(versiones) > 0:
         ult_vid = versiones.iloc[-1]["version_id"]
         ult_label = f"{versiones.iloc[-1]['anio_ppto']} ({versiones.iloc[-1]['nombre_version']})"
         df_hist_z = pd.read_sql(
             text(
-                "SELECT zona, SUM(planta_final_aprobada) AS planta_hist, "
-                "SUM(admon) AS h_admon, SUM(subadmon) AS h_sub, SUM(asesor) AS h_ase, SUM(auxiliar) AS h_aux "
+                "SELECT zona, SUM(planta_final_aprobada) AS planta_hist "
                 "FROM hist_presupuesto_pdv WHERE version_id = :vid GROUP BY zona"
             ),
             ENGINE,
@@ -456,10 +730,7 @@ def obtener_evolucion_historica():
         )
     else:
         ult_label = "PPTO Base 2025 (Referencia)"
-        df_hist_z = (
-            df_live.groupby("zona", as_index=False)
-            .agg(planta_hist=("ppto_planta_anterior", "sum"))
-        )
+        df_hist_z = df_live.groupby("zona", as_index=False).agg(planta_hist=("ppto_planta_anterior", "sum"))
 
     df_live_z = (
         df_live.groupby("zona", as_index=False)

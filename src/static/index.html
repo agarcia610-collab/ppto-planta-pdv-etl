@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COPSERVIR | Planeación y Presupuesto de Planta PDV</title>
+  <title>COPSERVIR | Gobierno Presupuestal y Optimización de Planta PDV</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -43,15 +43,14 @@
 <body class="bg-[#f4f6f8] text-slate-800 antialiased h-screen overflow-hidden flex">
 
   <!-- =================================================================== -->
-  <!-- BARRA LATERAL IZQUIERDA (VERDE INSTITUCIONAL - EXPANDIBLE/COLAPSABLE) -->
+  <!-- BARRA LATERAL IZQUIERDA ORGANIZADA POR FLUJO DE DECISIÓN GERENCIAL -->
   <!-- =================================================================== -->
   <aside id="sidebar" class="sidebar-transition w-64 bg-copgreen-600 text-white flex flex-col justify-between shrink-0 shadow-xl z-30 select-none">
-    <div>
-      <!-- Cabecera de Usuario / Módulo en Sidebar -->
-      <div class="px-4 py-5 border-b border-white/15 flex items-center justify-between">
+    <div class="overflow-y-auto">
+      <div class="px-4 py-4 border-b border-white/15 flex items-center justify-between">
         <div id="sidebar-header-text" class="overflow-hidden">
           <h2 class="text-base font-extrabold tracking-tight leading-tight truncate">Planta PDV</h2>
-          <p class="text-[11px] text-emerald-100/90 truncate mt-0.5">Planeación & Presupuesto</p>
+          <p class="text-[11px] text-emerald-100/90 truncate mt-0.5">P&G y Optimización Trimestral</p>
         </div>
         <button onclick="toggleSidebar()" title="Expandir / Contraer menú"
                 class="p-2 rounded-lg bg-copgreen-700 hover:bg-copgreen-800 text-white transition shrink-0">
@@ -61,43 +60,73 @@
         </button>
       </div>
 
-      <!-- Navegación Vertical -->
-      <nav class="mt-3 px-2 space-y-1.5">
+      <nav class="mt-2 px-2 space-y-1">
+        <div class="sidebar-label px-3 pt-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200/80">
+          Análisis y Decisión
+        </div>
+
         <button onclick="switchTab('dashboard')" id="nav-dashboard"
-                class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-semibold bg-white/15 text-white shadow-sm transition">
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-white/20 text-white shadow-sm transition">
           <span class="text-base shrink-0">📊</span>
           <span class="sidebar-label truncate">Tablero & Simulador</span>
         </button>
 
-        <button onclick="switchTab('pdvs')" id="nav-pdvs"
-                class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-emerald-50 hover:bg-white/10 transition">
-          <span class="text-base shrink-0">🏪</span>
-          <span class="sidebar-label truncate">Explorador & Ajustes PDV</span>
+        <button onclick="switchTab('ppto')" id="nav-ppto"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">🎯</span>
+          <span class="sidebar-label truncate">Detalle Base PPTO (P&G)</span>
         </button>
 
-        <button onclick="switchTab('historico')" id="nav-historico"
-                class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-emerald-50 hover:bg-white/10 transition">
+        <button onclick="switchTab('ventas')" id="nav-ventas"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">📈</span>
+          <span class="sidebar-label truncate">Detalle Base Venta Real</span>
+        </button>
+
+        <button onclick="switchTab('comparativo')" id="nav-comparativo"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">⚖️</span>
+          <span class="sidebar-label truncate">Comparativo & Decisión</span>
+        </button>
+
+        <button onclick="switchTab('global')" id="nav-global"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">🌐</span>
+          <span class="sidebar-label truncate">Resumen Global P&G vs Vta</span>
+        </button>
+
+        <div class="sidebar-label px-3 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200/80 border-t border-white/10 mt-2">
+          Gobierno y Datos
+        </div>
+
+        <button onclick="switchTab('historico')" id="nav-historico"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">🏛️</span>
           <span class="sidebar-label truncate">Evolución Histórica</span>
         </button>
 
         <button onclick="switchTab('carga')" id="nav-carga"
-                class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-emerald-50 hover:bg-white/10 transition">
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">📂</span>
-          <span class="sidebar-label truncate">Carga Base & Cierre Año</span>
+          <span class="sidebar-label truncate">Carga Base & Cierre Ciclo</span>
+        </button>
+
+        <button onclick="switchTab('parametros')" id="nav-parametros"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">⚙️</span>
+          <span class="sidebar-label truncate">Parámetros del Modelo</span>
         </button>
       </nav>
     </div>
 
-    <!-- Pie de Sidebar -->
     <div class="p-3 border-t border-white/15 text-[11px] text-emerald-100/80 space-y-2">
       <div class="sidebar-label px-2">
-        <div class="font-semibold text-white">Motor PostgreSQL Activo</div>
-        <div>Decision Intelligence v2.0</div>
+        <div class="font-semibold text-white">PostgreSQL · Suite v3.0</div>
+        <div>Gobierno Dual P&G / Comercial</div>
       </div>
       <a href="/docs" target="_blank"
          class="flex items-center justify-center gap-2 w-full bg-copgreen-800 hover:bg-copgreen-900 text-white py-2 px-2 rounded-lg font-semibold transition">
-        <span>⚙️</span>
+        <span>🔌</span>
         <span class="sidebar-label">API Swagger</span>
       </a>
     </div>
@@ -108,19 +137,15 @@
   <!-- =================================================================== -->
   <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
 
-    <!-- FRANJA SUPERIOR BLANCA CON LOGO INSTITUCIONAL A LA IZQUIERDA -->
+    <!-- CABECERA BLANCA CON LOGO INSTITUCIONAL -->
     <header class="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0 shadow-sm">
       <div class="flex items-center gap-5">
-        <!-- Contenedor del Logo Institucional junto al borde de la barra izquierda -->
         <div class="flex items-center pr-4 border-r border-slate-200">
           <img src="/static/img/logo.png" alt="Logo Institucional"
                class="h-11 w-auto object-contain"
                onerror="this.style.display='none'; document.getElementById('logo-fallback').classList.remove('hidden');" />
-          <!-- Respaldo visual elegante si aún no se ha copiado src/static/img/logo.png -->
           <div id="logo-fallback" class="hidden flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-full bg-copgreen-600 flex items-center justify-center text-white font-extrabold text-base shadow-inner border-2 border-red-500">
-              C
-            </div>
+            <div class="w-10 h-10 rounded-full bg-copgreen-600 flex items-center justify-center text-white font-extrabold text-base shadow-inner border-2 border-red-500">C</div>
             <div class="leading-none">
               <div class="text-lg font-extrabold tracking-wider text-copgreen-600">COPSERVIR</div>
               <div class="text-[9px] font-bold tracking-widest bg-red-600 text-white px-1.5 py-0.5 rounded-sm mt-0.5 text-center">COOPERATIVA MULTIACTIVA</div>
@@ -129,44 +154,41 @@
         </div>
 
         <div>
-          <h1 id="page-title" class="text-xl font-extrabold text-slate-800 tracking-tight uppercase">
+          <h1 id="page-title" class="text-lg md:text-xl font-extrabold text-slate-800 tracking-tight uppercase">
             PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA
           </h1>
           <p id="page-subtitle" class="text-xs text-slate-500">
-            Análisis ejecutivo de dotación óptima por Punto de Venta, simulación de productividad y control presupuestal
+            Gobierno presupuestal P&G y seguimiento trimestral de planta óptima según dinámica de ventas
           </p>
         </div>
       </div>
 
-      <!-- Botones de Acción Rápida Superior (Estilo Institucional Verde / Ámbar) -->
       <div class="flex items-center gap-2.5">
         <button onclick="exportarVistaCSV()"
                 class="bg-copgreen-600 hover:bg-copgreen-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-sm transition flex items-center gap-2">
-          <span>📥</span> Exportar Detalle CSV
+          <span>📥</span> Exportar Vista CSV
         </button>
         <button onclick="switchTab('carga')"
                 class="bg-copamber-500 hover:bg-copamber-600 text-slate-950 text-xs font-bold px-4 py-2.5 rounded-lg shadow-sm transition flex items-center gap-2">
-          <span>🔒</span> Congelar / Cargar Nuevo Ciclo
+          <span>🔒</span> Congelar / Cargar Ventas
         </button>
       </div>
     </header>
 
-    <!-- CONTENEDOR SCROLLABLE DE VISTAS -->
+    <!-- CONTENEDOR SCROLLABLE PRINCIPAL -->
     <main class="flex-1 overflow-y-auto p-6 space-y-6">
 
       <!-- =============================================================== -->
       <!-- VISTA 1: TABLERO EJECUTIVO & SIMULADOR -->
       <!-- =============================================================== -->
       <div id="view-dashboard" class="space-y-6">
-        <!-- Tarjetas KPI -->
         <section id="kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4"></section>
 
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <!-- Comparativo por Zona (8 cols) -->
           <section class="xl:col-span-8 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
             <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
               <div class="font-bold text-sm flex items-center gap-2">
-                <span>📊</span> Dotación Comparativa por Zona Geográfica
+                <span>📊</span> Dotación Comparativa por Zona Geográfica (P&G vs. Venta Real)
               </div>
               <div class="flex bg-copgreen-800/80 p-0.5 rounded-lg text-xs font-semibold">
                 <button id="tab-btn-chart" onclick="cambiarVistaZona('chart')" class="px-3 py-1 rounded-md bg-white text-copgreen-800 shadow-sm">Gráfico</button>
@@ -187,7 +209,7 @@
                       <th class="py-2.5 px-3 text-right"># PDV</th>
                       <th class="py-2.5 px-3 text-right">Planta Real</th>
                       <th class="py-2.5 px-3 text-right">PPTO Ant.</th>
-                      <th class="py-2.5 px-3 text-right">Planta Final (PPTO Vta)</th>
+                      <th class="py-2.5 px-3 text-right">Final (Base PPTO)</th>
                       <th class="py-2.5 px-3 text-right">Var. vs Real</th>
                       <th class="py-2.5 px-3 text-right">Final (Venta 12M)</th>
                     </tr>
@@ -198,7 +220,6 @@
             </div>
           </section>
 
-          <!-- Simulador de Productividad (4 cols) -->
           <section class="xl:col-span-4 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between">
             <div>
               <div class="bg-copgreen-600 text-white px-5 py-3 flex items-center justify-between">
@@ -209,7 +230,7 @@
               </div>
 
               <div class="p-5 space-y-4">
-                <p class="text-xs text-slate-500">Modifica las metas mensuales de venta por trabajador para evaluar sensibilidad antes de aprobar el presupuesto:</p>
+                <p class="text-xs text-slate-500">Evalúa sensibilidad de metas mensuales por trabajador en ambos escenarios antes de aprobar parámetros:</p>
 
                 <div>
                   <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
@@ -255,65 +276,91 @@
       </div>
 
       <!-- =============================================================== -->
-      <!-- VISTA 2: EXPLORADOR & AJUSTES MANUALES POR PDV -->
+      <!-- MOTOR UNIFICADO PARA LAS 3 PESTAÑAS EXPLORADORAS:
+           1) 'ppto'        -> Detalle Base PPTO Ventas (P&G)
+           2) 'ventas'      -> Detalle Base Venta Real 12M / Tendencia 6M-2M
+           3) 'comparativo' -> Comparativo Dual PPTO vs Venta Real + CRUD Decisión -->
       <!-- =============================================================== -->
-      <div id="view-pdvs" class="hidden space-y-6">
+      <div id="view-explorador-dual" class="hidden space-y-5">
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="font-bold text-sm flex items-center gap-2">
-              <span>🏪</span> Maestro de Revisión y Ajuste Manual por Punto de Venta
+          <div id="exp-header-bar" class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="font-bold text-sm flex items-center gap-2" id="exp-header-title">
+              <span>🎯</span> Análisis Detallado por Punto de Venta
             </div>
-            <span id="contador-pdvs" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">Cargando...</span>
+            <div class="flex items-center gap-2">
+              <!-- Conmutador rápido entre las 3 lentes analíticas sin perder filtros activos -->
+              <div class="hidden md:flex bg-black/20 p-0.5 rounded-lg text-[11px] font-semibold">
+                <button onclick="switchTab('ppto')" id="pill-ppto" class="px-2.5 py-1 rounded-md">Base PPTO</button>
+                <button onclick="switchTab('ventas')" id="pill-ventas" class="px-2.5 py-1 rounded-md">Base Ventas</button>
+                <button onclick="switchTab('comparativo')" id="pill-comparativo" class="px-2.5 py-1 rounded-md">Comparativo Dual</button>
+              </div>
+              <span id="contador-pdvs" class="text-xs bg-black/25 px-3 py-1 rounded-full font-semibold">Cargando...</span>
+            </div>
           </div>
 
           <div class="p-5 space-y-4">
-            <!-- Filtros -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              <input id="buscar-pdv" type="text" placeholder="🔍 Código, nombre PDV o ciudad..."
+            <!-- Filtros Compartidos (Se conservan al pasar de PPTO -> Ventas -> Comparativo) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+              <input id="buscar-pdv" type="text" placeholder="🔍 Código o nombre PDV..."
                      oninput="cargarPDVs()"
                      class="border border-slate-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-copgreen-600" />
 
-              <select id="filtro-zona" onchange="cargarPDVs()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              <select id="filtro-zona" onchange="alCambiarZona()" class="border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
                 <option value="">Todas las Zonas</option>
               </select>
 
-              <select id="filtro-formato" onchange="cargarPDVs()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              <select id="filtro-ciudad" onchange="cargarPDVs()" class="border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
+                <option value="">Todas las Ciudades</option>
+              </select>
+
+              <select id="filtro-formato" onchange="cargarPDVs()" class="border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
                 <option value="">Todos los Formatos</option>
                 <option value="AUTOSERVICIO">AUTOSERVICIO (PLUS)</option>
                 <option value="TRADICIONAL">TRADICIONAL</option>
                 <option value="BASICO">BÁSICO</option>
               </select>
 
-              <select id="filtro-estado" onchange="cargarPDVs()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              <select id="filtro-diagnostico" onchange="cargarPDVs()" class="border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
+                <option value="">Toda Dinámica Comercial</option>
+                <option value="VENTA_SUPERA_PPTO">🔥 Venta Real > PPTO</option>
+                <option value="ACELERACION_COMERCIAL">📈 Tendencia Alza (6M / 2M)</option>
+                <option value="ENFRIAMIENTO_RIESGO_PYG">📉 Tendencia Baja (Riesgo P&G)</option>
+                <option value="ESTABLE_ALINEADO">✅ Estable / Alineado</option>
+              </select>
+
+              <select id="filtro-estado" onchange="cargarPDVs()" class="border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
                 <option value="">Todos los Estados</option>
-                <option value="AJUSTADOS">Con Ajuste Manual Activo</option>
-                <option value="VARIACION">Con Variación vs. Planta Real</option>
-                <option value="24H">Operación 24 Horas</option>
+                <option value="DIVERGENCIA_ESCENARIOS">⚖️ Divergencia PPTO vs Venta</option>
+                <option value="AJUSTADOS">✏️ Con Ajuste Manual</option>
+                <option value="VARIACION_PPTO">Δ Variación PPTO vs Real</option>
+                <option value="VARIACION_VTAR">Δ Variación Venta vs Real</option>
+                <option value="24H">🌙 Operación 24 Horas</option>
               </select>
 
               <button onclick="limpiarFiltros()" class="border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg px-3 py-2 text-xs font-semibold">
-                Limpiar Filtros
+                Limpiar
               </button>
             </div>
 
-            <!-- Tabla PDVs -->
-            <div class="overflow-x-auto max-h-[580px] border border-slate-200 rounded-lg">
+            <!-- CINTA TOTALIZADORA DINÁMICA (ADAPTA SUS TARJETAS SEGÚN LA PESTAÑA ACTIVA) -->
+            <div id="barra-totalizadora" class="bg-gradient-to-r from-copgreen-50 via-white to-slate-50 border border-copgreen-600/30 rounded-xl p-4 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-copgreen-600/15 pb-2.5 mb-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-copgreen-600"></span>
+                  <span class="text-xs font-extrabold uppercase tracking-wide text-copgreen-800" id="tot-contexto">Consolidado Nacional</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="tot-divergentes-badge" class="text-[11px] font-semibold text-indigo-800 bg-indigo-100 px-2.5 py-0.5 rounded-full"></span>
+                  <span id="tot-ajustados-badge" class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full"></span>
+                </div>
+              </div>
+              <div id="tot-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-xs"></div>
+            </div>
+
+            <!-- TABLA DINÁMICA DE PDVs -->
+            <div class="overflow-x-auto max-h-[540px] border border-slate-200 rounded-lg">
               <table class="w-full text-xs text-left">
-                <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider sticky top-0 z-10 border-b border-slate-200">
-                  <tr>
-                    <th class="py-3 px-3">Cód. Cont</th>
-                    <th class="py-3 px-3">Punto de Venta</th>
-                    <th class="py-3 px-3">Ciudad / Zona</th>
-                    <th class="py-3 px-3">Formato</th>
-                    <th class="py-3 px-3 text-right">PPTO Vta Mes</th>
-                    <th class="py-3 px-3 text-right">Planta Real</th>
-                    <th class="py-3 px-3 text-right">Cálculo Auto</th>
-                    <th class="py-3 px-3 text-center">Ajuste Manual</th>
-                    <th class="py-3 px-3 text-right">Final Aprob.</th>
-                    <th class="py-3 px-3 text-right">Var.</th>
-                    <th class="py-3 px-3 text-center">Cargos (Ad / Sub / As / Aux)</th>
-                  </tr>
-                </thead>
+                <thead id="thead-explorador" class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider sticky top-0 z-10 border-b border-slate-200"></thead>
                 <tbody id="tabla-pdvs" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
@@ -322,14 +369,56 @@
       </div>
 
       <!-- =============================================================== -->
-      <!-- VISTA 3: EVOLUCIÓN HISTÓRICA MULTI-AÑO -->
+      <!-- VISTA 5: RESUMEN GLOBAL GERENCIAL (P&G vs. DESARROLLO COMERCIAL) -->
+      <!-- =============================================================== -->
+      <div id="view-global" class="hidden space-y-6">
+        <!-- Síntesis Ejecutiva Dual -->
+        <section id="global-kpis" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></section>
+
+        <!-- 4 Cuadrantes Estratégicos de Toma de Decisiones (Clicables) -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sm">🧭 Matriz de Diagnóstico Gerencial: P&G Presupuestal vs. Tendencia Comercial (12M · 6M · Últimos 2 Meses)</span>
+            <span class="text-[11px] bg-copgreen-800 px-2.5 py-0.5 rounded-full">Haz clic en un cuadrante para auditar sus droguerías</span>
+          </div>
+          <div id="global-cuadrantes" class="p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- Gráfico Comparativo Ventas/Dotación + Tabla Consolidada Dual por Zona -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm">
+            📋 Síntesis Ejecutiva por Zona: Presupuesto P&G vs. Planta Óptima por Ventas y Pulso Últimos 2 Meses
+          </div>
+          <div class="p-5 overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] border-b">
+                <tr>
+                  <th class="py-3 px-3">Zona Geográfica</th>
+                  <th class="py-3 px-3 text-right"># PDV</th>
+                  <th class="py-3 px-3 text-right">PPTO Venta Mes</th>
+                  <th class="py-3 px-3 text-right">Venta Prom 12M</th>
+                  <th class="py-3 px-3 text-right">Pulso Últ. 2 Meses</th>
+                  <th class="py-3 px-3 text-right">Planta Real</th>
+                  <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta P&G (PPTO)</th>
+                  <th class="py-3 px-3 text-right font-bold text-teal-800">Planta Óptima (Venta)</th>
+                  <th class="py-3 px-3 text-right">Brecha (PPTO - Vta)</th>
+                  <th class="py-3 px-3 text-center">Alertas (Vta>PPTO / Baja)</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-global-zonas" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- VISTA 6: EVOLUCIÓN HISTÓRICA MULTI-AÑO -->
       <!-- =============================================================== -->
       <div id="view-historico" class="hidden space-y-6">
-        <!-- Gráfico de Evolución Interanual + Versiones Guardadas -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
           <section class="xl:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm">
-              📈 Curva de Evolución Histórica de Planta (2025 → 2026 → 2027+)
+              📈 Curva de Evolución Histórica de Planta (2025 → 2026 → Seguimiento Trimestral / 2027+)
             </div>
             <div class="p-5">
               <div class="h-72 w-full">
@@ -342,16 +431,13 @@
             <div>
               <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm flex justify-between items-center">
                 <span>🗄️ Versiones Presupuestales Congeladas</span>
-                <button onclick="switchTab('carga')" class="text-[11px] bg-copamber-500 text-slate-950 font-bold px-2.5 py-1 rounded">
-                  + Nuevo Cierre
-                </button>
+                <button onclick="switchTab('carga')" class="text-[11px] bg-copamber-500 text-slate-950 font-bold px-2.5 py-1 rounded">+ Nuevo Cierre</button>
               </div>
               <div id="lista-versiones-hist" class="p-4 space-y-2.5 max-h-72 overflow-y-auto"></div>
             </div>
           </section>
         </div>
 
-        <!-- Tabla Comparativa Interanual por Zona -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap justify-between items-center gap-2">
             <span class="font-bold text-sm">📋 Comparativo de Evolución por Zona Geográfica</span>
@@ -362,13 +448,13 @@
               <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] border-b">
                 <tr>
                   <th class="py-3 px-3">Zona</th>
-                  <th class="py-3 px-3 text-right"># PDVs Activos</th>
+                  <th class="py-3 px-3 text-right"># PDVs</th>
                   <th class="py-3 px-3 text-right">Histórico Referencia</th>
                   <th class="py-3 px-3 text-right">Planta Real Activa</th>
                   <th class="py-3 px-3 text-right">Escenario en Trabajo</th>
                   <th class="py-3 px-3 text-right">Variación Neta</th>
                   <th class="py-3 px-3 text-right">% Evolución</th>
-                  <th class="py-3 px-3 text-center">Estructura Cargos Actual (Ad/Sub/As/Aux)</th>
+                  <th class="py-3 px-3 text-center">Cargos (Ad/Sub/As/Aux)</th>
                 </tr>
               </thead>
               <tbody id="tabla-evolucion-zonas" class="divide-y divide-slate-100"></tbody>
@@ -378,56 +464,48 @@
       </div>
 
       <!-- =============================================================== -->
-      <!-- VISTA 4: CARGA MASIVA DRAG & DROP Y CONGELAMIENTO HISTÓRICO -->
+      <!-- VISTA 7: CARGA DRAG & DROP Y CONGELAMIENTO HISTÓRICO -->
       <!-- =============================================================== -->
       <div id="view-carga" class="hidden space-y-6">
-
-        <!-- PASO 1: CONGELAR HISTÓRICO (Ej. PPTO INICIAL 2026) ANTES DE SUBIR NUEVO CICLO -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm flex items-center gap-2">
-            <span>🔒</span> Paso 1: Guardar / Congelar Presupuesto en Tabla Histórica
+            <span>🔒</span> Paso 1: Congelar Versión Oficial en Tabla Histórica (P&G Anual o Corte Trimestral)
           </div>
           <div class="p-5 space-y-4">
             <p class="text-xs text-slate-600">
-              Antes de cargar los archivos del nuevo ciclo (ej. <strong>Ventas 2026</strong> y <strong>PPTO 2027</strong>), guarda la fotografía oficial procesada actualmente (ej. <strong>PPTO Inicial 2026 = 3,328 personas</strong>) en la base de datos histórica para habilitar los análisis comparativos multi-año.
+              Guarda en PostgreSQL la fotografía aprobada (puedes elegir congelar en función del <strong>PPTO de Ventas para P&G</strong> o en función del <strong>Promedio de Ventas Reales para seguimiento trimestral</strong>).
             </p>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Año Presupuestal*</label>
-                <input id="hist-anio" type="number" value="2026" min="2024" max="2035"
-                       class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input id="hist-anio" type="number" value="2026" min="2024" max="2035" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre de la Versión*</label>
-                <input id="hist-nombre" type="text" value="PPTO Inicial 2026" placeholder="Ej: PPTO Inicial 2026"
-                       class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre del Cierre / Corte*</label>
+                <input id="hist-nombre" type="text" value="PPTO Inicial 2026 - P&G" placeholder="Ej: Revisión Q2 Ventas 2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Escenario a Congelar</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Base de Decisión a Congelar</label>
                 <select id="hist-escenario" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
-                  <option value="PPTO" selected>Base PPTO de Ventas (Oficial)</option>
-                  <option value="VTAR">Base Promedio Ventas Reales 12M</option>
+                  <option value="PPTO" selected>Base PPTO de Ventas (Ancla P&G)</option>
+                  <option value="VTAR">Base Ventas Reales 12M (Óptimo Operativo)</option>
                 </select>
               </div>
               <div>
-                <button onclick="congelarHistorico()"
-                        class="w-full bg-copgreen-600 hover:bg-copgreen-700 text-white font-bold text-xs py-2.5 px-4 rounded-lg shadow transition">
-                  Guardar Instantánea en BD Histórica
+                <button onclick="congelarHistorico()" class="w-full bg-copgreen-600 hover:bg-copgreen-700 text-white font-bold text-xs py-2.5 px-4 rounded-lg shadow transition">
+                  Guardar Instantánea Histórica
                 </button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- PASO 2: ZONA DRAG & DROP PARA ARCHIVOS BASE (VENTAS 2026, PPTO 2027, ETC.) -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm flex items-center justify-between">
-            <span>📂 Paso 2: Carga Drag & Drop de Archivos Base CSV (Ciclo Nuevo / Actualizaciones)</span>
+            <span>📂 Paso 2: Carga Drag & Drop de Archivos CSV (Actualización Trimestral de Ventas o Nuevo PPTO)</span>
             <span class="text-[11px] bg-copgreen-800 px-2.5 py-0.5 rounded">Actualiza PostgreSQL automáticamente</span>
           </div>
-
           <div class="p-5 space-y-5">
-            <!-- Zona Drag & Drop Múltiple -->
             <div id="dropzone-masiva"
                  ondragover="event.preventDefault(); this.classList.add('drop-active');"
                  ondragleave="this.classList.remove('drop-active');"
@@ -436,20 +514,78 @@
                  onclick="document.getElementById('input-masivo').click()">
               <input id="input-masivo" type="file" multiple accept=".csv" class="hidden" onchange="subirArchivosSeleccionados(this.files)" />
               <div class="text-3xl mb-2">📥</div>
-              <p class="text-sm font-bold text-slate-800">
-                Arrastra y suelta aquí uno o varios archivos <span class="text-copgreen-700">.csv</span> (ej. <code class="bg-slate-200 px-1.5 py-0.5 rounded text-xs">ppto_ventas_totales.csv</code>, <code class="bg-slate-200 px-1.5 py-0.5 rounded text-xs">vtas_real_12m_qlik.csv</code>)
-              </p>
-              <p class="text-xs text-slate-500 mt-1">
-                O haz clic para explorar en tu equipo. El sistema validará los encabezados, poblará PostgreSQL y recalculará todo el presupuesto.
-              </p>
+              <p class="text-sm font-bold text-slate-800">Arrastra y suelta aquí tus archivos <span class="text-copgreen-700">.csv</span></p>
+              <p class="text-xs text-slate-500 mt-1">Ideal para cargar trimestralmente <code class="bg-slate-200 px-1 rounded">vtas_real_12m_qlik.csv</code> o anualmente <code class="bg-slate-200 px-1 rounded">ppto_ventas_totales.csv</code>.</p>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Inventario de Fuentes en <code class="text-slate-700">data/base/</code></h3>
+              <div id="grid-archivos-base" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- VISTA 8: PARÁMETROS ANUALES DEL MODELO -->
+      <!-- =============================================================== -->
+      <div id="view-parametros" class="hidden space-y-6">
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden max-w-4xl">
+          <div class="bg-copgreen-600 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-sm flex items-center gap-2">
+              <span>⚙️</span> Configuración Anual de Parámetros Presupuestales y Reglas de Dotación
+            </div>
+            <span id="param-fecha-calc" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold"></span>
+          </div>
+
+          <div class="p-6 space-y-6">
+            <div class="bg-copgreen-50 border border-copgreen-600/30 rounded-xl p-4 text-xs text-copgreen-900">
+              <strong>Control de Ejecución Presupuestal:</strong> Los valores configurados aquí quedan almacenados en PostgreSQL. Al abrir la aplicación se consultan los resultados ya consolidados; los cálculos generales <strong>solo se vuelven a ejecutar cuando presionas el botón inferior</strong>.
             </div>
 
-            <!-- Estado Individual de los 10 Archivos Base con Botón de Reemplazo Directo -->
-            <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-                Inventario de Fuentes en <code class="text-slate-700">data/base/</code> (Puedes reemplazar un archivo específico aunque tenga otro nombre en tu PC)
-              </h3>
-              <div id="grid-archivos-base" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Año del Ciclo Presupuestal*</label>
+                <input id="prm-anio" type="number" min="2024" max="2040" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Meta PLUS / Autoservicio ($ miles)*</label>
+                <input id="prm-meta-auto" type="number" step="500" min="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono font-extrabold text-copgreen-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Meta Tradicional / Básico ($ miles)*</label>
+                <input id="prm-meta-trad" type="number" step="500" min="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono font-extrabold text-copgreen-700" />
+              </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Piso Mínimo por PDV</label>
+                <input id="prm-piso" type="number" step="0.5" min="1.0" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Umbral Medio Tiempo (+0.5)</label>
+                <input id="prm-umed" type="number" step="0.05" min="0.05" max="0.90" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Umbral Tiempo Completo (+1.0)</label>
+                <input id="prm-uent" type="number" step="0.05" min="0.10" max="0.99" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Adicional Servicio 24 Horas</label>
+                <input id="prm-r24" type="number" step="0.5" min="0.0" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold" />
+              </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-4 flex flex-wrap items-center justify-between gap-4">
+              <label class="inline-flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input id="prm-consolidar" type="checkbox" checked class="w-4 h-4 accent-copgreen-600 rounded" />
+                <span>Consolidar medios tiempos (.5) a personas enteras por dupla Zona - Ciudad</span>
+              </label>
+
+              <button id="btn-ejecutar-modelo" type="button" onclick="guardarYEjecutarParametros()"
+                      class="bg-copgreen-600 hover:bg-copgreen-700 text-white text-xs font-extrabold px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2">
+                <span>⚡</span> Guardar Parámetros y Ejecutar Cálculo Presupuestal
+              </button>
             </div>
           </div>
         </section>
@@ -458,17 +594,171 @@
     </main>
   </div>
 
-  <!-- Notificación Toast Flotante -->
+  <!-- =================================================================== -->
+  <!-- MODAL CRUD DUAL DE DECISIÓN (CON CONTEXTO DE AMBOS ESCENARIOS Y TENDENCIA) -->
+  <!-- =================================================================== -->
+  <div id="modal-crud" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden">
+      <div class="bg-copgreen-600 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="mdl-cod" class="font-mono text-xs bg-copgreen-800 px-2 py-0.5 rounded font-bold"></span>
+            <h3 id="mdl-nombre" class="text-base font-extrabold tracking-tight"></h3>
+          </div>
+          <p id="mdl-ubicacion" class="text-xs text-emerald-100 mt-0.5"></p>
+        </div>
+        <button onclick="cerrarModalCRUD()" class="text-white/80 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4 max-h-[84vh] overflow-y-auto">
+        <!-- Contexto Comercial Completo: PPTO vs 12M vs 6M vs Últimos 2 Meses -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+          <div>
+            <span class="text-[10px] text-slate-500 uppercase font-bold block">Formato</span>
+            <span id="mdl-formato" class="font-bold text-slate-800 text-[11px]"></span>
+          </div>
+          <div>
+            <span class="text-[10px] text-copgreen-700 uppercase font-bold block">PPTO Venta Mes</span>
+            <span id="mdl-vta-ppto" class="font-mono font-extrabold text-copgreen-700"></span>
+          </div>
+          <div>
+            <span class="text-[10px] text-teal-700 uppercase font-bold block">Prom. Real 12M</span>
+            <span id="mdl-vta-real" class="font-mono font-extrabold text-teal-700"></span>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-500 uppercase font-bold block">Prom. Últ. 6M</span>
+            <span id="mdl-vta-6m" class="font-mono font-bold text-slate-800"></span>
+          </div>
+          <div>
+            <span class="text-[10px] text-indigo-700 uppercase font-bold block">Pulso Últ. 2M</span>
+            <span id="mdl-vta-2m" class="font-mono font-extrabold text-indigo-700"></span>
+          </div>
+        </div>
+
+        <!-- Selector Rápido de Escenario Base en 1 Clic -->
+        <div class="grid grid-cols-3 gap-3 text-center text-xs">
+          <div class="border border-slate-200 rounded-xl p-2.5 bg-white">
+            <div class="text-[10px] text-slate-500 uppercase font-bold">Planta Real Activa</div>
+            <div id="mdl-ref-real" class="text-xl font-extrabold text-slate-800 mt-0.5"></div>
+            <div id="mdl-ref-real-cargos" class="text-[10px] font-mono text-slate-500"></div>
+          </div>
+
+          <div onclick="adoptarEscenarioEnModal('PPTO')" title="Clic para cargar estos cargos abajo"
+               class="border-2 border-copgreen-600/40 hover:border-copgreen-600 rounded-xl p-2.5 bg-copgreen-50/40 cursor-pointer transition">
+            <div class="text-[10px] text-copgreen-800 uppercase font-extrabold">Sugerido Base PPTO</div>
+            <div id="mdl-ref-ppto" class="text-xl font-extrabold text-copgreen-700 mt-0.5"></div>
+            <div class="text-[10px] font-bold text-copgreen-700 underline">Aplicar cargos PPTO</div>
+          </div>
+
+          <div onclick="adoptarEscenarioEnModal('VTAR')" title="Clic para cargar estos cargos abajo"
+               class="border-2 border-teal-600/40 hover:border-teal-600 rounded-xl p-2.5 bg-teal-50/40 cursor-pointer transition">
+            <div class="text-[10px] text-teal-800 uppercase font-extrabold">Sugerido Venta 12M</div>
+            <div id="mdl-ref-vtar" class="text-xl font-extrabold text-teal-700 mt-0.5"></div>
+            <div class="text-[10px] font-bold text-teal-700 underline">Aplicar cargos Venta</div>
+          </div>
+        </div>
+
+        <!-- Editor Granular por Cargo -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Decisión de Planta por Cargo</h4>
+            <span id="mdl-tendencia-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full"></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between bg-white">
+              <div>
+                <div class="text-xs font-bold text-slate-800">Administrador PDV</div>
+                <div id="mdl-real-adm" class="text-[11px] text-slate-400"></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepCargo('adm', -0.5)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm">-</button>
+                <input id="inp-cargo-adm" type="number" step="0.5" min="0" oninput="recalcularTotalModal()" class="w-16 border border-slate-300 rounded-lg py-1 text-center font-mono font-extrabold text-sm" />
+                <button type="button" onclick="stepCargo('adm', 0.5)" class="w-7 h-7 rounded-lg bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 font-bold text-sm">+</button>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between bg-white">
+              <div>
+                <div class="text-xs font-bold text-slate-800">Subadministrador PDV</div>
+                <div id="mdl-real-sub" class="text-[11px] text-slate-400"></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepCargo('sub', -0.5)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm">-</button>
+                <input id="inp-cargo-sub" type="number" step="0.5" min="0" oninput="recalcularTotalModal()" class="w-16 border border-slate-300 rounded-lg py-1 text-center font-mono font-extrabold text-sm" />
+                <button type="button" onclick="stepCargo('sub', 0.5)" class="w-7 h-7 rounded-lg bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 font-bold text-sm">+</button>
+              </div>
+            </div>
+
+            <div class="border border-copgreen-600/30 rounded-xl p-3 flex items-center justify-between bg-copgreen-50/30">
+              <div>
+                <div class="text-xs font-bold text-copgreen-900">Asesor Comercial</div>
+                <div id="mdl-real-ase" class="text-[11px] text-slate-500"></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepCargo('ase', -0.5)" class="w-7 h-7 rounded-lg bg-white border hover:bg-slate-100 font-bold text-sm">-</button>
+                <input id="inp-cargo-ase" type="number" step="0.5" min="0" oninput="recalcularTotalModal()" class="w-16 border border-copgreen-600/40 bg-white rounded-lg py-1 text-center font-mono font-extrabold text-sm text-copgreen-800" />
+                <button type="button" onclick="stepCargo('ase', 0.5)" class="w-7 h-7 rounded-lg bg-copgreen-600 hover:bg-copgreen-700 text-white font-bold text-sm">+</button>
+              </div>
+            </div>
+
+            <div class="border border-amber-400/50 rounded-xl p-3 flex items-center justify-between bg-amber-50/30">
+              <div>
+                <div class="text-xs font-bold text-amber-950">Auxiliar Comercial (AUX)</div>
+                <div id="mdl-real-aux" class="text-[11px] text-slate-500"></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepCargo('aux', -0.5)" class="w-7 h-7 rounded-lg bg-white border hover:bg-slate-100 font-bold text-sm">-</button>
+                <input id="inp-cargo-aux" type="number" step="0.5" min="0" oninput="recalcularTotalModal()" class="w-16 border border-amber-400 bg-white rounded-lg py-1 text-center font-mono font-extrabold text-sm text-amber-900" />
+                <button type="button" onclick="stepCargo('aux', 0.5)" class="w-7 h-7 rounded-lg bg-copamber-500 hover:bg-copamber-600 text-slate-950 font-bold text-sm">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Franja Verde Claro Institucional -->
+        <div class="bg-copgreen-50 border border-copgreen-600/30 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-[11px] text-copgreen-800 uppercase font-extrabold tracking-wide">Nueva Planta Total Aprobada PDV</div>
+            <div class="text-xs text-copgreen-700 font-medium mt-0.5" id="mdl-diff-texto"></div>
+          </div>
+          <div id="mdl-total-nuevo" class="text-2xl font-extrabold font-mono text-copgreen-700">0.0</div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Justificación de la Decisión (Auditoría P&G / Operaciones)</label>
+          <input id="inp-observacion" type="text" placeholder="Ej: Se adopta planta por Venta Real dado crecimiento sostenido en últimos 2 meses..."
+                 class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-copgreen-600" />
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border-t border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <button id="btn-eliminar-ajuste" type="button" onclick="restaurarAutomaticoModal()"
+                class="text-xs text-red-600 hover:bg-red-50 border border-red-200 px-3.5 py-2 rounded-lg font-bold transition">
+          🗑️ Eliminar Ajuste (Volver a Auto)
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="cerrarModalCRUD()" class="text-xs border border-slate-300 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-lg font-semibold">Cancelar</button>
+          <button id="btn-guardar-modal" type="button" onclick="guardarModalCRUD()" class="text-xs bg-copgreen-600 hover:bg-copgreen-700 text-white px-5 py-2 rounded-lg font-bold shadow transition">
+            💾 Guardar Decisión por Cargo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700 transform translate-y-24 opacity-0 transition-all duration-300 z-50"></div>
 
-  <!-- =================================================================== -->
-  <!-- LÓGICA DE INTERFAZ Y COMUNICACIÓN CON FASTAPI -->
-  <!-- =================================================================== -->
   <script>
     let sidebarCollapsed = false;
+    let modoExplorador = 'ppto'; // 'ppto' | 'ventas' | 'comparativo'
     let zonasChart = null;
     let historicoChart = null;
     let currentPDVs = [];
+    let catalogoCiudades = [];
+    let pdvActivoModal = null;
+    let parametrosOficiales = { meta_autoservicio: 45000, meta_tradicional: 37000, planta_minima: 2.0 };
 
     function mostrarToast(msg) {
       const t = document.getElementById('toast');
@@ -477,7 +767,6 @@
       setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3200);
     }
 
-    // Colapsar / Expandir Barra Lateral Izquierda con auto-ajuste del lienzo central
     function toggleSidebar() {
       sidebarCollapsed = !sidebarCollapsed;
       const sb = document.getElementById('sidebar');
@@ -486,52 +775,92 @@
       const icon = document.getElementById('icon-collapse');
 
       if (sidebarCollapsed) {
-        sb.classList.remove('w-64');
-        sb.classList.add('w-[72px]');
+        sb.classList.replace('w-64', 'w-[72px]');
         headerText.classList.add('hidden');
         labels.forEach(el => el.classList.add('hidden'));
         icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />';
       } else {
-        sb.classList.remove('w-[72px]');
-        sb.classList.add('w-64');
+        sb.classList.replace('w-[72px]', 'w-64');
         headerText.classList.remove('hidden');
         labels.forEach(el => el.classList.remove('hidden'));
         icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />';
       }
-
-      // Redimensionar gráficos Chart.js tras la animación CSS
       setTimeout(() => {
         if (zonasChart) zonasChart.resize();
         if (historicoChart) historicoChart.resize();
       }, 280);
     }
 
-    // Navegación entre Pestañas de la Barra Izquierda
     function switchTab(tab) {
-      const views = ['dashboard', 'pdvs', 'historico', 'carga'];
+      const allNavs = ['dashboard', 'ppto', 'ventas', 'comparativo', 'global', 'historico', 'carga', 'parametros'];
       const titles = {
-        dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Resumen ejecutivo, comparativo zonal y simulador de metas de productividad'],
-        pdvs: ['EXPLORADOR Y AJUSTES MANUALES POR PUNTO DE VENTA', 'Gestión detallada de dotación, filtros operativos y distribución por cargos'],
-        historico: ['EVOLUCIÓN HISTÓRICA MULTI-AÑO DE PLANTA PDV', 'Análisis comparativo interanual (2025 → 2026 → 2027+) y control de cierres presupuestales'],
-        carga: ['CENTRO DE CARGA DRAG & DROP Y CIERRE HISTÓRICO', 'Congelamiento de versiones aprobadas y actualización de insumos CSV (Ventas y Presupuesto)']
+        dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Visión ejecutiva dual, comparativo zonal y simulador de metas de productividad'],
+        ppto: ['ANÁLISIS DETALLADO EN FUNCIÓN DEL PRESUPUESTO DE VENTAS (P&G)', 'Dimensionamiento oficial para estructuración financiera y control del P&G'],
+        ventas: ['ANÁLISIS DETALLADO EN FUNCIÓN DE VENTAS REALES (12M · 6M · ÚLTIMOS 2M)', 'Planta óptima operativa para seguimiento trimestral de zonas según evolución comercial'],
+        comparativo: ['MATRIZ COMPARATIVA DUAL (PPTO vs. VENTA REAL) Y DECISIÓN DE PLANTA', 'Contraste escenario a escenario para ajuste informado por punto de venta'],
+        global: ['RESUMEN GLOBAL GERENCIAL: P&G PRESUPUESTAL vs. DINÁMICA COMERCIAL', 'Diagnóstico estratégico de brechas, tendencias semestrales y aceleración últimos 2 meses'],
+        historico: ['EVOLUCIÓN HISTÓRICA MULTI-AÑO DE PLANTA PDV', 'Trazabilidad interanual y cortes trimestrales congelados'],
+        carga: ['CENTRO DE CARGA DRAG & DROP Y CIERRE DE CICLO', 'Actualización trimestral de ventas Qlik, presupuestos anuales y congelamiento histórico'],
+        parametros: ['PARÁMETROS ANUALES DEL MODELO PRESUPUESTAL', 'Configuración de metas por formato y activación controlada del motor']
       };
 
-      views.forEach(v => {
-        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
-        const btn = document.getElementById(`nav-${v}`);
-        if (v === tab) {
-          btn.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-semibold bg-white/20 text-white shadow-sm transition';
-        } else {
-          btn.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium text-emerald-50 hover:bg-white/10 transition';
+      allNavs.forEach(n => {
+        const btn = document.getElementById(`nav-${n}`);
+        if (btn) {
+          btn.className = n === tab
+            ? 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-white/20 text-white shadow-sm transition'
+            : 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition';
         }
       });
+
+      const esExplorador = ['ppto', 'ventas', 'comparativo'].includes(tab);
+      document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+      document.getElementById('view-explorador-dual').classList.toggle('hidden', !esExplorador);
+      document.getElementById('view-global').classList.toggle('hidden', tab !== 'global');
+      document.getElementById('view-historico').classList.toggle('hidden', tab !== 'historico');
+      document.getElementById('view-carga').classList.toggle('hidden', tab !== 'carga');
+      document.getElementById('view-parametros').classList.toggle('hidden', tab !== 'parametros');
 
       document.getElementById('page-title').innerText = titles[tab][0];
       document.getElementById('page-subtitle').innerText = titles[tab][1];
 
-      if (tab === 'historico') cargarEvolucionHistorica();
-      if (tab === 'carga') cargarEstadoArchivosBase();
-      if (tab === 'pdvs') cargarPDVs();
+      if (esExplorador) {
+        modoExplorador = tab;
+        configurarCabeceraExplorador(tab);
+        cargarPDVs();
+      } else if (tab === 'global') {
+        cargarAnalisisGlobal();
+      } else if (tab === 'historico') {
+        cargarEvolucionHistorica();
+      } else if (tab === 'carga') {
+        cargarEstadoArchivosBase();
+      } else if (tab === 'parametros') {
+        cargarFormularioParametros();
+      }
+    }
+
+    function configurarCabeceraExplorador(modo) {
+      const bar = document.getElementById('exp-header-bar');
+      const title = document.getElementById('exp-header-title');
+      ['ppto', 'ventas', 'comparativo'].forEach(m => {
+        const pill = document.getElementById(`pill-${m}`);
+        if (pill) {
+          pill.className = m === modo
+            ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs font-bold'
+            : 'px-2.5 py-1 rounded-md text-white/85 hover:text-white';
+        }
+      });
+
+      if (modo === 'ppto') {
+        bar.className = 'bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
+        title.innerHTML = '<span>🎯</span> Detalle de Planta en Función del Presupuesto de Ventas (Ancla P&G)';
+      } else if (modo === 'ventas') {
+        bar.className = 'bg-teal-700 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
+        title.innerHTML = '<span>📈</span> Detalle de Planta Óptima en Función de Ventas Reales (12M y Tendencia 6M / 2M)';
+      } else {
+        bar.className = 'bg-slate-800 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
+        title.innerHTML = '<span>⚖️</span> Matriz Comparativa Dual (PPTO Ventas vs. Venta Real 12M) & Ajuste Informado';
+      }
     }
 
     function badgeVariacion(v) {
@@ -541,6 +870,13 @@
         ? 'bg-amber-50 text-amber-800 border-amber-300'
         : 'bg-copgreen-50 text-copgreen-800 border-copgreen-600/30';
       return `<span class="px-2 py-0.5 rounded-full border font-mono font-bold text-[11px] ${cls}">${num > 0 ? '+' : ''}${num.toFixed(1)}</span>`;
+    }
+
+    function badgeTendencia(pct) {
+      const n = Number(pct || 0);
+      if (n >= 5) return `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono font-bold text-[10px]">▲ +${n.toFixed(1)}%</span>`;
+      if (n <= -5) return `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-mono font-bold text-[10px]">▼ ${n.toFixed(1)}%</span>`;
+      return `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px]">${n > 0 ? '+' : ''}${n.toFixed(1)}%</span>`;
     }
 
     function badgeFormato(fmt, es24h) {
@@ -568,9 +904,45 @@
         : 'px-3 py-1 rounded-md text-emerald-100 hover:text-white';
     }
 
+    async function cargarFiltrosGeograficos() {
+      const geo = await (await fetch('/api/filtros-geograficos')).json();
+      catalogoCiudades = geo.ciudades;
+      const selZona = document.getElementById('filtro-zona');
+      selZona.innerHTML = '<option value="">Todas las Zonas</option>';
+      geo.zonas.forEach(z => {
+        const opt = document.createElement('option');
+        opt.value = z.zona;
+        opt.textContent = `${z.zona} (${z.num_pdv})`;
+        selZona.appendChild(opt);
+      });
+      poblarSelectorCiudades('');
+    }
+
+    function poblarSelectorCiudades(zonaSeleccionada) {
+      const selCiudad = document.getElementById('filtro-ciudad');
+      const valorPrevio = selCiudad.value;
+      selCiudad.innerHTML = '<option value="">Todas las Ciudades</option>';
+      const filtradas = zonaSeleccionada ? catalogoCiudades.filter(c => c.zona === zonaSeleccionada) : catalogoCiudades;
+      const mapa = new Map();
+      filtradas.forEach(c => mapa.set(c.ciudad, (mapa.get(c.ciudad) || 0) + c.num_pdv));
+      Array.from(mapa.entries()).sort((a, b) => a[0].localeCompare(b[0])).forEach(([ciudad, conteo]) => {
+        const opt = document.createElement('option');
+        opt.value = ciudad;
+        opt.textContent = `${ciudad} (${conteo})`;
+        selCiudad.appendChild(opt);
+      });
+      if (mapa.has(valorPrevio)) selCiudad.value = valorPrevio;
+    }
+
+    function alCambiarZona() {
+      poblarSelectorCiudades(document.getElementById('filtro-zona').value);
+      cargarPDVs();
+    }
+
     async function cargarResumenYKPIs() {
       const kpis = await (await fetch('/api/kpis')).json();
       const varPpto = kpis.variacion_ppto_vs_real;
+      const varVtar = kpis.variacion_vtar_vs_real;
 
       document.getElementById('kpi-cards').innerHTML = `
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copgreen-600">
@@ -583,36 +955,28 @@
           <p class="text-2xl font-extrabold text-slate-900 mt-1">${kpis.planta_real_depurada.toLocaleString()}</p>
           <p class="text-[11px] text-slate-500 mt-1">Sin móviles ni casos médicos</p>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copgreen-700">
-          <p class="text-[11px] font-bold text-copgreen-700 uppercase">Planta Final (Base PPTO Vta)</p>
+        <div onclick="switchTab('ppto')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copgreen-700">
+          <p class="text-[11px] font-bold text-copgreen-700 uppercase">Planta Final (Base PPTO Vta) ↗</p>
           <p class="text-2xl font-extrabold text-copgreen-700 mt-1">${kpis.ppto_final_ventas_2026.toLocaleString()}</p>
           <p class="text-[11px] font-semibold ${varPpto > 0 ? 'text-amber-700' : 'text-copgreen-700'} mt-1">
-            ${varPpto >= 0 ? '+' : ''}${varPpto.toFixed(1)} vs. Planta Real
+            ${varPpto >= 0 ? '+' : ''}${varPpto.toFixed(1)} vs. Planta Real (Ancla P&G)
           </p>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-teal-600">
-          <p class="text-[11px] font-bold text-teal-700 uppercase">Planta Final (Venta Real 12M)</p>
-          <p class="text-2xl font-extrabold text-slate-900 mt-1">${kpis.ppto_final_venta_real_12m.toLocaleString()}</p>
-          <p class="text-[11px] text-slate-500 mt-1">Ref. PPTO Ant: ${kpis.planta_ppto_anterior.toLocaleString()}</p>
+        <div onclick="switchTab('ventas')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-teal-600">
+          <p class="text-[11px] font-bold text-teal-700 uppercase">Planta Final (Venta Real 12M) ↗</p>
+          <p class="text-2xl font-extrabold text-teal-800 mt-1">${kpis.ppto_final_venta_real_12m.toLocaleString()}</p>
+          <p class="text-[11px] font-semibold ${varVtar > 0 ? 'text-amber-700' : 'text-teal-700'} mt-1">
+            ${varVtar >= 0 ? '+' : ''}${varVtar.toFixed(1)} vs. Real (Óptimo Operativo)
+          </p>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copamber-500">
-          <p class="text-[11px] font-bold text-amber-700 uppercase">Ajustes Manuales</p>
+        <div onclick="switchTab('comparativo')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copamber-500">
+          <p class="text-[11px] font-bold text-amber-700 uppercase">Decisiones Manuales ↗</p>
           <p class="text-2xl font-extrabold text-slate-900 mt-1">${kpis.pdvs_con_ajuste_manual}</p>
-          <p class="text-[11px] text-slate-500 mt-1">PDVs con dotación intervenida</p>
+          <p class="text-[11px] text-slate-500 mt-1">Ir a Matriz Comparativa Dual</p>
         </div>
       `;
 
       const zonas = await (await fetch('/api/resumen-zonas')).json();
-      const selZona = document.getElementById('filtro-zona');
-      if (selZona.options.length <= 1) {
-        zonas.slice().sort((a, b) => a.zona.localeCompare(b.zona)).forEach(z => {
-          const opt = document.createElement('option');
-          opt.value = z.zona;
-          opt.textContent = `${z.zona} (${z.num_pdv})`;
-          selZona.appendChild(opt);
-        });
-      }
-
       document.getElementById('tabla-zonas').innerHTML = zonas.map(z => `
         <tr onclick="irAZona('${z.zona}')" class="hover:bg-copgreen-50 cursor-pointer transition">
           <td class="py-2.5 px-3 font-bold text-slate-800">${z.zona}</td>
@@ -621,7 +985,7 @@
           <td class="py-2.5 px-3 text-right text-slate-500">${z.planta_ppto_anterior.toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right font-extrabold text-copgreen-700">${z.ppto_final_base_ppto.toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right">${badgeVariacion(z.variacion_vs_real)}</td>
-          <td class="py-2.5 px-3 text-right font-semibold text-teal-700">${z.ppto_final_base_vtar.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-extrabold text-teal-700">${z.ppto_final_base_vtar.toLocaleString()}</td>
         </tr>
       `).join('');
 
@@ -633,8 +997,8 @@
           labels: zonas.map(z => z.zona.replace('ZONA ', '')),
           datasets: [
             { label: 'Planta Real Depurada', data: zonas.map(z => z.planta_real), backgroundColor: '#94a3b8', borderRadius: 4 },
-            { label: 'Planta Final (Base PPTO Ventas)', data: zonas.map(z => z.ppto_final_base_ppto), backgroundColor: '#198754', borderRadius: 4 },
-            { label: 'Planta Final (Base Venta Real 12M)', data: zonas.map(z => z.ppto_final_base_vtar), backgroundColor: '#f59e0b', borderRadius: 4 }
+            { label: 'Base PPTO Ventas (P&G)', data: zonas.map(z => z.ppto_final_base_ppto), backgroundColor: '#198754', borderRadius: 4 },
+            { label: 'Base Venta Real 12M (Operativo)', data: zonas.map(z => z.ppto_final_base_vtar), backgroundColor: '#0f766e', borderRadius: 4 }
           ]
         },
         options: {
@@ -651,103 +1015,541 @@
 
     function irAZona(zona) {
       document.getElementById('filtro-zona').value = zona;
-      switchTab('pdvs');
-      mostrarToast(`Filtrando puntos de venta de ${zona}`);
+      poblarSelectorCiudades(zona);
+      switchTab('comparativo');
+      mostrarToast(`Comparando escenarios en ${zona}`);
+    }
+
+    function filtrarCuadranteGlobal(diag) {
+      limpiarFiltrosSinRecargar();
+      document.getElementById('filtro-diagnostico').value = diag;
+      switchTab('comparativo');
+      mostrarToast(`Filtrando cuadrante: ${diag}`);
+    }
+
+    function limpiarFiltrosSinRecargar() {
+      document.getElementById('buscar-pdv').value = '';
+      document.getElementById('filtro-zona').value = '';
+      poblarSelectorCiudades('');
+      document.getElementById('filtro-ciudad').value = '';
+      document.getElementById('filtro-formato').value = '';
+      document.getElementById('filtro-diagnostico').value = '';
+      document.getElementById('filtro-estado').value = '';
     }
 
     function limpiarFiltros() {
-      document.getElementById('buscar-pdv').value = '';
-      document.getElementById('filtro-zona').value = '';
-      document.getElementById('filtro-formato').value = '';
-      document.getElementById('filtro-estado').value = '';
+      limpiarFiltrosSinRecargar();
       cargarPDVs();
     }
 
+    // ===================================================================
+    // RENDERIZADO ADAPTATIVO DE LAS 3 PESTAÑAS EXPLORADORAS
+    // ===================================================================
     async function cargarPDVs() {
       const q = document.getElementById('buscar-pdv').value;
       const zona = document.getElementById('filtro-zona').value;
+      const ciudad = document.getElementById('filtro-ciudad').value;
       const formato = document.getElementById('filtro-formato').value;
+      const diag = document.getElementById('filtro-diagnostico').value;
       const estado = document.getElementById('filtro-estado').value;
 
-      const params = new URLSearchParams({ limit: 400 });
+      const params = new URLSearchParams({ limit: 500 });
       if (q) params.append('buscar', q);
       if (zona) params.append('zona', zona);
+      if (ciudad) params.append('ciudad', ciudad);
       if (formato) params.append('formato', formato);
+      if (diag) params.append('diagnostico', diag);
       if (estado) params.append('estado', estado);
 
       const data = await (await fetch(`/api/pdvs?${params.toString()}`)).json();
       currentPDVs = data.items;
       document.getElementById('contador-pdvs').innerText = `Mostrando ${data.items.length} de ${data.total_filtrados} PDVs`;
 
-      document.getElementById('tabla-pdvs').innerHTML = data.items.map(p => {
-        const tieneAjuste = p.ajuste_manual !== '' && p.ajuste_manual !== null;
-        const rowBg = tieneAjuste ? 'bg-amber-50/50 hover:bg-amber-50' : 'hover:bg-slate-50';
-        const vtaTotal = Number(p.ppto_vta_sin_24h || 0) + Number(p.ppto_vta_24h || 0);
+      const t = data.totales;
+      document.getElementById('tot-contexto').innerText = t.contexto;
+      document.getElementById('tot-divergentes-badge').innerText = `${t.pdvs_divergentes} con diferencia PPTO vs Venta`;
+      document.getElementById('tot-ajustados-badge').innerText = `${t.pdvs_ajustados} con decisión manual`;
 
-        return `
-          <tr class="${rowBg} transition">
-            <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${p.cod_contable}</td>
-            <td class="py-2.5 px-3">
-              <div class="font-bold text-slate-800">${p.punto_de_venta}</div>
-              <div class="text-[10px] text-slate-400">Cód. Comercial: ${p.cod_com}</div>
-            </td>
-            <td class="py-2.5 px-3">
-              <div class="text-slate-700 font-semibold">${p.ciudad}</div>
-              <div class="text-[10px] text-slate-400">${p.zona}</div>
-            </td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${badgeFormato(p.unidad_negocio, p.servicio_24h)}</td>
-            <td class="py-2.5 px-3 text-right font-mono text-slate-600">$${Math.round(vtaTotal).toLocaleString()}</td>
-            <td class="py-2.5 px-3 text-right font-mono">${p.planta_real_sin_medicos}</td>
-            <td class="py-2.5 px-3 text-right font-mono text-slate-500">${p.planta_calc_ppto}</td>
-            <td class="py-2.5 px-3">
-              <div class="flex items-center justify-center gap-1">
-                <input id="aj-${p.cod_contable}" type="number" step="0.5" min="0"
-                       value="${tieneAjuste ? p.ajuste_manual : ''}" placeholder="Auto"
-                       class="w-16 border ${tieneAjuste ? 'border-amber-500 bg-white font-extrabold text-amber-800' : 'border-slate-300 bg-slate-50'} rounded px-1.5 py-1 text-right text-xs focus:outline-none focus:ring-2 focus:ring-copgreen-600" />
-                <button onclick="guardarAjuste('${p.cod_contable}')" title="Guardar"
-                        class="bg-copgreen-600 hover:bg-copgreen-700 text-white px-2 py-1 rounded text-[11px] font-bold">✓</button>
-                ${tieneAjuste ? `<button onclick="borrarAjuste('${p.cod_contable}')" title="Restaurar cálculo automático" class="text-slate-400 hover:text-red-600 px-1 font-bold">✕</button>` : ''}
-              </div>
-            </td>
-            <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm text-copgreen-700">${p.planta_final_base_ppto}</td>
-            <td class="py-2.5 px-3 text-right">${badgeVariacion(p.variacion)}</td>
-            <td class="py-2.5 px-3 text-center whitespace-nowrap">
-              <span class="inline-flex gap-1 text-[10px] font-mono">
-                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">Ad:${p.ppto_admon}</span>
-                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">Sb:${p.ppto_subadmon}</span>
-                <span class="px-1.5 py-0.5 rounded bg-copgreen-50 text-copgreen-800 font-bold">As:${p.ppto_asesor}</span>
-                <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">Ax:${p.ppto_auxiliar}</span>
-              </span>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      renderizarTotalizadorContextual(t);
+      renderizarTablaContextual(data.items);
     }
 
-    async function guardarAjuste(cod) {
-      const val = document.getElementById(`aj-${cod}`).value;
-      const num = val === '' ? null : parseFloat(val);
-      await fetch('/api/ajustes', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({cod_contable: cod, planta_ajustada: num, observacion: 'Ajuste UI COPSERVIR'})
-      });
-      mostrarToast(num ? `PDV ${cod}: Dotación ajustada a ${num}` : `PDV ${cod}: Restaurado a cálculo automático`);
+    function renderizarTotalizadorContextual(t) {
+      const grid = document.getElementById('tot-cards-grid');
+      if (modoExplorador === 'ppto') {
+        const vNeta = t.variacion_ppto;
+        grid.innerHTML = `
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PDVs Selección</div><div class="text-lg font-extrabold mt-0.5">${t.num_pdvs.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PPTO Venta Mes</div><div class="text-lg font-extrabold text-copgreen-700 mt-0.5">$${Math.round(t.vta_ppto_mes).toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Planta Real</div><div class="text-lg font-extrabold mt-0.5">${t.planta_real.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Sugerido Auto PPTO</div><div class="text-lg font-extrabold text-slate-600 mt-0.5">${t.planta_calc_ppto.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border-2 border-copgreen-600/40"><div class="text-[10px] text-copgreen-700 uppercase font-extrabold">Final Base PPTO</div><div class="text-lg font-extrabold text-copgreen-700 mt-0.5">${t.planta_final_ppto.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Var. vs Real</div><div class="text-lg font-extrabold mt-0.5 ${vNeta > 0 ? 'text-amber-700' : 'text-copgreen-700'}">${vNeta > 0 ? '+' : ''}${vNeta.toFixed(1)}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border text-[11px] font-mono font-bold flex flex-col justify-center">
+            <div class="text-[10px] text-slate-500 uppercase font-sans">Cargos PPTO</div>
+            <div>Ad:${t.ppto_admon} · Sb:${t.ppto_subadmon}</div>
+            <div>As:<span class="text-copgreen-700">${t.ppto_asesor}</span> · Ax:<span class="text-amber-700">${t.ppto_auxiliar}</span></div>
+          </div>
+        `;
+      } else if (modoExplorador === 'ventas') {
+        const vNeta = t.variacion_vtar;
+        grid.innerHTML = `
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PDVs Selección</div><div class="text-lg font-extrabold mt-0.5">${t.num_pdvs.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-teal-700 uppercase font-bold">Venta Prom 12M</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">$${Math.round(t.vta_real_12m).toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-indigo-700 uppercase font-bold">Pulso Últ. 2 Meses</div><div class="text-lg font-extrabold text-indigo-700 mt-0.5">$${Math.round(t.vta_ultimos_2m).toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Planta Real</div><div class="text-lg font-extrabold mt-0.5">${t.planta_real.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border-2 border-teal-600/40"><div class="text-[10px] text-teal-700 uppercase font-extrabold">Óptimo Base Ventas</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">${t.planta_final_vtar.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Var. vs Real</div><div class="text-lg font-extrabold mt-0.5 ${vNeta > 0 ? 'text-amber-700' : 'text-teal-700'}">${vNeta > 0 ? '+' : ''}${vNeta.toFixed(1)}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border text-[11px] font-mono font-bold flex flex-col justify-center">
+            <div class="text-[10px] text-slate-500 uppercase font-sans">Cargos Venta</div>
+            <div>Ad:${t.vtar_admon} · Sb:${t.vtar_subadmon}</div>
+            <div>As:<span class="text-teal-700">${t.vtar_asesor}</span> · Ax:<span class="text-amber-700">${t.vtar_auxiliar}</span></div>
+          </div>
+        `;
+      } else {
+        const brecha = t.planta_final_ppto - t.planta_final_vtar;
+        grid.innerHTML = `
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PDVs Selección</div><div class="text-lg font-extrabold mt-0.5">${t.num_pdvs.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-copgreen-700 uppercase font-bold">PPTO Venta Mes</div><div class="text-base font-extrabold text-copgreen-700 mt-0.5">$${Math.round(t.vta_ppto_mes).toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-teal-700 uppercase font-bold">Venta Real 12M</div><div class="text-base font-extrabold text-teal-700 mt-0.5">$${Math.round(t.vta_real_12m).toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Planta Real Activa</div><div class="text-lg font-extrabold mt-0.5">${t.planta_real.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border-2 border-copgreen-600/40"><div class="text-[10px] text-copgreen-700 uppercase font-extrabold">Planta Base PPTO</div><div class="text-lg font-extrabold text-copgreen-700 mt-0.5">${t.planta_final_ppto.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border-2 border-teal-600/40"><div class="text-[10px] text-teal-700 uppercase font-extrabold">Planta Base Ventas</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">${t.planta_final_vtar.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Brecha (PPTO - Vta)</div><div class="text-lg font-extrabold text-indigo-700 mt-0.5">${brecha > 0 ? '+' : ''}${brecha.toFixed(1)}</div></div>
+        `;
+      }
+    }
+
+    function renderizarTablaContextual(items) {
+      const thead = document.getElementById('thead-explorador');
+      const tbody = document.getElementById('tabla-pdvs');
+
+      if (modoExplorador === 'ppto') {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-3">Cód.</th>
+            <th class="py-3 px-3">Punto de Venta</th>
+            <th class="py-3 px-3">Ciudad / Zona</th>
+            <th class="py-3 px-3">Formato</th>
+            <th class="py-3 px-3 text-right">PPTO Vta Mes</th>
+            <th class="py-3 px-3 text-right">Planta Real</th>
+            <th class="py-3 px-3 text-right">Sugerido PPTO</th>
+            <th class="py-3 px-3 text-center">Origen</th>
+            <th class="py-3 px-3 text-right">Final PPTO</th>
+            <th class="py-3 px-3 text-right">Var. vs Real</th>
+            <th class="py-3 px-3 text-center">Cargos PPTO (Ad/Sub/As/Aux)</th>
+            <th class="py-3 px-3 text-center">Gestión</th>
+          </tr>`;
+        tbody.innerHTML = items.map((p, idx) => filaSimpleHTML(p, idx, 'ppto')).join('');
+
+      } else if (modoExplorador === 'ventas') {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-3">Cód.</th>
+            <th class="py-3 px-3">Punto de Venta</th>
+            <th class="py-3 px-3">Ciudad / Zona</th>
+            <th class="py-3 px-3">Formato</th>
+            <th class="py-3 px-3 text-right">Venta Prom 12M</th>
+            <th class="py-3 px-3 text-right">Últ. 6M (Tend.)</th>
+            <th class="py-3 px-3 text-right">Últ. 2M (Pulso)</th>
+            <th class="py-3 px-3 text-right">Planta Real</th>
+            <th class="py-3 px-3 text-right">Óptimo Venta</th>
+            <th class="py-3 px-3 text-right">Var. vs Real</th>
+            <th class="py-3 px-3 text-center">Cargos Venta (Ad/Sub/As/Aux)</th>
+            <th class="py-3 px-3 text-center">Gestión</th>
+          </tr>`;
+        tbody.innerHTML = items.map((p, idx) => filaVentasHTML(p, idx)).join('');
+
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-3">Cód.</th>
+            <th class="py-3 px-3">Droguería / Ciudad</th>
+            <th class="py-3 px-3 text-right">PPTO Vta Mes</th>
+            <th class="py-3 px-3 text-right">Venta 12M</th>
+            <th class="py-3 px-3 text-center">Tend. 6M / 2M</th>
+            <th class="py-3 px-3 text-right">Real</th>
+            <th class="py-3 px-3 text-right bg-copgreen-50 text-copgreen-900">Sug. PPTO</th>
+            <th class="py-3 px-3 text-right bg-teal-50 text-teal-900">Sug. Venta</th>
+            <th class="py-3 px-3 text-center">Brecha</th>
+            <th class="py-3 px-3 text-right font-extrabold">Decisión Final</th>
+            <th class="py-3 px-3 text-center">Cargos Finales</th>
+            <th class="py-3 px-3 text-center">Decidir</th>
+          </tr>`;
+        tbody.innerHTML = items.map((p, idx) => filaComparativaHTML(p, idx)).join('');
+      }
+    }
+
+    function filaSimpleHTML(p, idx) {
+      const tieneAjuste = p.ajuste_manual !== '' && p.ajuste_manual !== null;
+      const rowBg = tieneAjuste ? 'bg-amber-50/45 hover:bg-amber-50' : 'hover:bg-slate-50';
+      const badgeOrigen = tieneAjuste
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">Manual</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">Auto</span>`;
+
+      return `
+        <tr class="${rowBg} transition">
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${p.cod_contable}</td>
+          <td class="py-2.5 px-3"><div class="font-bold text-slate-800">${p.punto_de_venta}</div><div class="text-[10px] text-slate-400">Com: ${p.cod_com}</div></td>
+          <td class="py-2.5 px-3"><div class="font-semibold text-slate-700">${p.ciudad}</div><div class="text-[10px] text-slate-400">${p.zona}</div></td>
+          <td class="py-2.5 px-3 whitespace-nowrap">${badgeFormato(p.unidad_negocio, p.servicio_24h)}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-slate-700">$${Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold">${p.planta_real_sin_medicos}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-slate-500">${p.planta_calc_ppto}</td>
+          <td class="py-2.5 px-3 text-center">${badgeOrigen}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm text-copgreen-700">${p.planta_final_base_ppto}</td>
+          <td class="py-2.5 px-3 text-right">${badgeVariacion(p.variacion_ppto)}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono text-[10px]">
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">Ad:${p.ppto_admon}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">Sb:${p.ppto_subadmon}</span>
+            <span class="px-1.5 py-0.5 rounded bg-copgreen-50 text-copgreen-800 font-bold">As:${p.ppto_asesor}</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">Ax:${p.ppto_auxiliar}</span>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <button onclick="abrirModalCRUD(${idx})" class="bg-white hover:bg-copgreen-50 text-copgreen-700 border border-copgreen-600/40 px-2.5 py-1 rounded-lg text-[11px] font-bold">✏️ Editar</button>
+          </td>
+        </tr>`;
+    }
+
+    function filaVentasHTML(p, idx) {
+      const tieneAjuste = p.ajuste_manual !== '' && p.ajuste_manual !== null;
+      const rowBg = tieneAjuste ? 'bg-amber-50/45 hover:bg-amber-50' : 'hover:bg-slate-50';
+      return `
+        <tr class="${rowBg} transition">
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${p.cod_contable}</td>
+          <td class="py-2.5 px-3"><div class="font-bold text-slate-800">${p.punto_de_venta}</div><div class="text-[10px] text-slate-400">Com: ${p.cod_com}</div></td>
+          <td class="py-2.5 px-3"><div class="font-semibold text-slate-700">${p.ciudad}</div><div class="text-[10px] text-slate-400">${p.zona}</div></td>
+          <td class="py-2.5 px-3 whitespace-nowrap">${badgeFormato(p.unidad_negocio, p.servicio_24h)}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold text-teal-800">$${Math.round(Number(p.vta_real_prom_mes || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono">
+            <div>$${Math.round(Number(p.vta_prom_ultimos_6m || 0)).toLocaleString()}</div>
+            <div>${badgeTendencia(p.tendencia_6m_pct)}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono">
+            <div>$${Math.round(Number(p.vta_prom_ultimos_2m || 0)).toLocaleString()}</div>
+            <div>${badgeTendencia(p.impulso_2m_pct)}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold">${p.planta_real_sin_medicos}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm text-teal-700">${p.planta_final_base_vtar}</td>
+          <td class="py-2.5 px-3 text-right">${badgeVariacion(p.variacion_vtar)}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono text-[10px]">
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">Ad:${p.vtar_admon}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-100">Sb:${p.vtar_subadmon}</span>
+            <span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 font-bold">As:${p.vtar_asesor}</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">Ax:${p.vtar_auxiliar}</span>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <button onclick="abrirModalCRUD(${idx})" class="bg-white hover:bg-teal-50 text-teal-700 border border-teal-600/40 px-2.5 py-1 rounded-lg text-[11px] font-bold">✏️ Editar</button>
+          </td>
+        </tr>`;
+    }
+
+    function filaComparativaHTML(p, idx) {
+      const tieneAjuste = p.ajuste_manual !== '' && p.ajuste_manual !== null;
+      const diffEsc = Number(p.planta_calc_ppto || 0) - Number(p.planta_calc_vtar || 0);
+      const rowBg = tieneAjuste
+        ? 'bg-amber-50/50 hover:bg-amber-50'
+        : (diffEsc !== 0 ? 'bg-indigo-50/25 hover:bg-indigo-50/50' : 'hover:bg-slate-50');
+
+      const vtaSupera = Number(p.vta_real_prom_mes || 0) > Number(p.ppto_vta_total_mes || 0);
+
+      return `
+        <tr class="${rowBg} transition">
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${p.cod_contable}</td>
+          <td class="py-2.5 px-3">
+            <div class="font-bold text-slate-800 flex items-center gap-1.5">
+              <span>${p.punto_de_venta}</span>
+              ${p.servicio_24h === 'SI' ? '<span class="px-1 py-0.2 text-[9px] font-extrabold bg-amber-100 text-amber-900 rounded">24H</span>' : ''}
+            </div>
+            <div class="text-[10px] text-slate-500">${p.ciudad} · ${p.unidad_negocio}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">$${Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono ${vtaSupera ? 'font-extrabold text-teal-700 underline' : 'text-slate-600'}">
+            $${Math.round(Number(p.vta_real_prom_mes || 0)).toLocaleString()}
+          </td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <div class="text-[10px] text-slate-500">6M: ${badgeTendencia(p.tendencia_6m_pct)}</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">2M: ${badgeTendencia(p.impulso_2m_pct)}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold">${p.planta_real_sin_medicos}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold bg-copgreen-50/60 text-copgreen-800">${p.planta_calc_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold bg-teal-50/60 text-teal-800">${p.planta_calc_vtar}</td>
+          <td class="py-2.5 px-3 text-center">${badgeVariacion(diffEsc)}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm ${tieneAjuste ? 'text-amber-800' : 'text-slate-900'}">
+            ${p.planta_final_base_ppto} ${tieneAjuste ? '★' : ''}
+          </td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono text-[10px]">
+            ${p.ppto_admon}/${p.ppto_subadmon}/<strong>${p.ppto_asesor}</strong>/${p.ppto_auxiliar}
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <button onclick="abrirModalCRUD(${idx})" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-2xs">
+              ⚖️ Decidir
+            </button>
+          </td>
+        </tr>`;
+    }
+
+    // ===================================================================
+    // VISTA 5: RESUMEN GLOBAL GERENCIAL (P&G vs. COMERCIAL)
+    // ===================================================================
+    async function cargarAnalisisGlobal() {
+      const d = await (await fetch('/api/analisis-global')).json();
+      const m = d.metricas_globales;
+      const c = d.cuadrantes;
+
+      document.getElementById('global-kpis').innerHTML = `
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-copgreen-600">
+          <div class="text-[11px] font-bold text-copgreen-700 uppercase">Escenario P&G (Base PPTO Ventas)</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${m.planta_ppto.toLocaleString()} pers.</div>
+          <div class="text-xs text-slate-500 mt-1">Venta PPTO: $${Math.round(m.vta_ppto_mes).toLocaleString()}/mes · Prod: $${m.prod_por_persona_ppto.toLocaleString()}/pers</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-teal-600">
+          <div class="text-[11px] font-bold text-teal-700 uppercase">Escenario Operativo (Venta Real 12M)</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${m.planta_vtar.toLocaleString()} pers.</div>
+          <div class="text-xs text-slate-500 mt-1">Venta 12M: $${Math.round(m.vta_real_12m).toLocaleString()}/mes · Prod: $${m.prod_por_persona_vtar.toLocaleString()}/pers</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-indigo-600">
+          <div class="text-[11px] font-bold text-indigo-700 uppercase">Desarrollo Últimos 2 Meses</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">$${Math.round(m.vta_ultimos_2m).toLocaleString()}</div>
+          <div class="text-xs text-slate-500 mt-1">Prom. Últimos 6M: $${Math.round(m.vta_ultimos_6m).toLocaleString()}/mes</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-amber-500">
+          <div class="text-[11px] font-bold text-amber-700 uppercase">Brecha de Dotación (PPTO vs Venta)</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${m.brecha_ppto_vs_vtar >= 0 ? '+' : ''}${m.brecha_ppto_vs_vtar.toFixed(1)} pers.</div>
+          <div class="text-xs text-slate-500 mt-1">Planta Real Hoy: ${m.planta_real.toLocaleString()} personas</div>
+        </div>
+      `;
+
+      document.getElementById('global-cuadrantes').innerHTML = `
+        <div onclick="filtrarCuadranteGlobal('VENTA_SUPERA_PPTO')" class="cursor-pointer border-2 border-teal-600/30 hover:border-teal-600 bg-teal-50/40 rounded-xl p-4 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-teal-900">🔥 VENTA REAL SUPERA AL PPTO</span><span class="text-xl font-extrabold text-teal-800">${c.VENTA_SUPERA_PPTO}</span></div>
+          <p class="text-[11px] text-slate-600 mt-1.5">Droguerías cuyo promedio real 12M supera al presupuesto. Riesgo de subdotación comercial si se limita solo por PPTO.</p>
+        </div>
+        <div onclick="filtrarCuadranteGlobal('ACELERACION_COMERCIAL')" class="cursor-pointer border-2 border-emerald-600/30 hover:border-emerald-600 bg-emerald-50/40 rounded-xl p-4 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-emerald-900">📈 ACELERACIÓN (ÚLT. 6M / 2M)</span><span class="text-xl font-extrabold text-emerald-800">${c.ACELERACION_COMERCIAL}</span></div>
+          <p class="text-[11px] text-slate-600 mt-1.5">Tiendas mejorando su tendencia comercial en el último semestre o últimos 2 meses (+6% o más). Candidatas a refuerzo trimestral.</p>
+        </div>
+        <div onclick="filtrarCuadranteGlobal('ENFRIAMIENTO_RIESGO_PYG')" class="cursor-pointer border-2 border-rose-500/30 hover:border-rose-500 bg-rose-50/40 rounded-xl p-4 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-rose-900">📉 ENFRIAMIENTO / RIESGO P&G</span><span class="text-xl font-extrabold text-rose-800">${c.ENFRIAMIENTO_RIESGO_PYG}</span></div>
+          <p class="text-[11px] text-slate-600 mt-1.5">Tiendas con caída de tendencia en últimos 6M o 2M. Asignar planta por encima de su venta real deteriora el margen del P&G.</p>
+        </div>
+        <div onclick="filtrarCuadranteGlobal('ESTABLE_ALINEADO')" class="cursor-pointer border border-slate-200 hover:border-slate-400 bg-slate-50 rounded-xl p-4 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-slate-700">✅ ESTABLES Y ALINEADAS</span><span class="text-xl font-extrabold text-slate-800">${c.ESTABLE_ALINEADO}</span></div>
+          <p class="text-[11px] text-slate-600 mt-1.5">Puntos de venta donde el presupuesto y la tracción reciente de ventas guardan coherencia operativa.</p>
+        </div>
+      `;
+
+      document.getElementById('tabla-global-zonas').innerHTML = d.zonas_dual.map(z => `
+        <tr onclick="irAZona('${z.zona}')" class="hover:bg-slate-50 cursor-pointer transition">
+          <td class="py-2.5 px-3 font-bold text-slate-800">${z.zona}</td>
+          <td class="py-2.5 px-3 text-right">${z.num_pdv}</td>
+          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(z.vta_ppto_mes).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(z.vta_real_12m).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(z.vta_ultimos_2m).toLocaleString()} ${badgeTendencia(z.impulso_2m_zona_pct)}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold">${z.planta_real}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${z.planta_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${z.planta_vtar}</td>
+          <td class="py-2.5 px-3 text-right">${badgeVariacion(z.brecha_planta)}</td>
+          <td class="py-2.5 px-3 text-center font-mono text-[11px]">
+            <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-bold" title="Venta Real > PPTO">🔥 ${z.pdvs_vta_supera_ppto}</span>
+            <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 font-bold ml-1" title="Enfriamiento">📉 ${z.pdvs_enfriamiento}</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ===================================================================
+    // MODAL CRUD DUAL (ADOPCIÓN DE ESCENARIO PPTO / VENTA O PERSONALIZADO)
+    // ===================================================================
+    function abrirModalCRUD(idx) {
+      const p = currentPDVs[idx];
+      if (!p) return;
+      pdvActivoModal = p;
+      const tieneAjuste = p.ajuste_manual !== '' && p.ajuste_manual !== null;
+
+      document.getElementById('mdl-cod').innerText = `CÓD. ${p.cod_contable} | COM. ${p.cod_com}`;
+      document.getElementById('mdl-nombre').innerText = p.punto_de_venta;
+      document.getElementById('mdl-ubicacion').innerText = `${p.ciudad} · ${p.zona} · SPN: ${p.municipios_comparten_spn || p.ciudad}`;
+      document.getElementById('mdl-formato').innerText = `${p.unidad_negocio} ${p.servicio_24h === 'SI' ? '(24H)' : ''}`;
+      document.getElementById('mdl-vta-ppto').innerText = '$' + Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString();
+      document.getElementById('mdl-vta-real').innerText = '$' + Math.round(Number(p.vta_real_prom_mes || 0)).toLocaleString();
+      document.getElementById('mdl-vta-6m').innerText = '$' + Math.round(Number(p.vta_prom_ultimos_6m || 0)).toLocaleString();
+      document.getElementById('mdl-vta-2m').innerText = '$' + Math.round(Number(p.vta_prom_ultimos_2m || 0)).toLocaleString();
+
+      document.getElementById('mdl-ref-real').innerText = p.planta_real_sin_medicos;
+      document.getElementById('mdl-ref-real-cargos').innerText = `Ad:${p.real_admon} Sb:${p.real_subadmon} As:${p.real_asesor} Ax:${p.real_auxiliar}`;
+      document.getElementById('mdl-ref-ppto').innerText = p.planta_calc_ppto;
+      document.getElementById('mdl-ref-vtar').innerText = p.planta_calc_vtar;
+
+      document.getElementById('mdl-tendencia-pill').innerHTML =
+        `Tendencia 6M: ${badgeTendencia(p.tendencia_6m_pct)} &nbsp;|&nbsp; Pulso 2M: ${badgeTendencia(p.impulso_2m_pct)}`;
+
+      document.getElementById('mdl-real-adm').innerText = `Real: ${p.real_admon} | PPTO: ${p.sug_ppto_admon} | Vta: ${p.sug_vtar_admon}`;
+      document.getElementById('mdl-real-sub').innerText = `Real: ${p.real_subadmon} | PPTO: ${p.sug_ppto_subadmon} | Vta: ${p.sug_vtar_subadmon}`;
+      document.getElementById('mdl-real-ase').innerText = `Real: ${p.real_asesor} | PPTO: ${p.sug_ppto_asesor} | Vta: ${p.sug_vtar_asesor}`;
+      document.getElementById('mdl-real-aux').innerText = `Real: ${p.real_auxiliar} | PPTO: ${p.sug_ppto_auxiliar} | Vta: ${p.sug_vtar_auxiliar}`;
+
+      // Si estamos en la pestaña 'ventas' y no tiene ajuste manual previo, precargar cargos de ventas; si no, los de PPTO/aprobados
+      const pref = (!tieneAjuste && modoExplorador === 'ventas') ? 'vtar' : 'ppto';
+      document.getElementById('inp-cargo-adm').value = Number(p[`${pref}_admon`] || 0);
+      document.getElementById('inp-cargo-sub').value = Number(p[`${pref}_subadmon`] || 0);
+      document.getElementById('inp-cargo-ase').value = Number(p[`${pref}_asesor`] || 0);
+      document.getElementById('inp-cargo-aux').value = Number(p[`${pref}_auxiliar`] || 0);
+      document.getElementById('inp-observacion').value = p.observacion || '';
+
+      document.getElementById('btn-eliminar-ajuste').classList.toggle('hidden', !tieneAjuste);
+      recalcularTotalModal();
+
+      const modal = document.getElementById('modal-crud');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function adoptarEscenarioEnModal(origen) {
+      if (!pdvActivoModal) return;
+      const pref = origen === 'VTAR' ? 'sug_vtar' : 'sug_ppto';
+      document.getElementById('inp-cargo-adm').value = Number(pdvActivoModal[`${pref}_admon`] || 0);
+      document.getElementById('inp-cargo-sub').value = Number(pdvActivoModal[`${pref}_subadmon`] || 0);
+      document.getElementById('inp-cargo-ase').value = Number(pdvActivoModal[`${pref}_asesor`] || 0);
+      document.getElementById('inp-cargo-aux').value = Number(pdvActivoModal[`${pref}_auxiliar`] || 0);
+      document.getElementById('inp-observacion').value = origen === 'VTAR'
+        ? 'Decisión Gerencial: Se adopta planta óptima por Venta Real 12M'
+        : 'Decisión Gerencial: Se adopta planta sugerida por PPTO de Ventas';
+      recalcularTotalModal();
+    }
+
+    function cerrarModalCRUD() {
+      const modal = document.getElementById('modal-crud');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pdvActivoModal = null;
+    }
+
+    function stepCargo(clave, delta) {
+      const inp = document.getElementById(`inp-cargo-${clave}`);
+      inp.value = Math.max(0, parseFloat(inp.value || '0') + delta);
+      recalcularTotalModal();
+    }
+
+    function recalcularTotalModal() {
+      if (!pdvActivoModal) return;
+      const adm = parseFloat(document.getElementById('inp-cargo-adm').value || '0');
+      const sub = parseFloat(document.getElementById('inp-cargo-sub').value || '0');
+      const ase = parseFloat(document.getElementById('inp-cargo-ase').value || '0');
+      const aux = parseFloat(document.getElementById('inp-cargo-aux').value || '0');
+      const tot = adm + sub + ase + aux;
+
+      document.getElementById('mdl-total-nuevo').innerText = tot.toFixed(1);
+      const dReal = tot - Number(pdvActivoModal.planta_real_sin_medicos || 0);
+      const dPpto = tot - Number(pdvActivoModal.planta_calc_ppto || 0);
+      const dVtar = tot - Number(pdvActivoModal.planta_calc_vtar || 0);
+      document.getElementById('mdl-diff-texto').innerText =
+        `${dReal >= 0 ? '+' : ''}${dReal.toFixed(1)} vs Real  |  ${dPpto >= 0 ? '+' : ''}${dPpto.toFixed(1)} vs Sug. PPTO  |  ${dVtar >= 0 ? '+' : ''}${dVtar.toFixed(1)} vs Sug. Venta`;
+    }
+
+    async function guardarModalCRUD() {
+      if (!pdvActivoModal) return;
+      const btn = document.getElementById('btn-guardar-modal');
+      const txtOrig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Guardando...';
+
+      try {
+        const payload = {
+          cod_contable: String(pdvActivoModal.cod_contable),
+          admon_ajustado: parseFloat(document.getElementById('inp-cargo-adm').value || '0'),
+          subadmon_ajustado: parseFloat(document.getElementById('inp-cargo-sub').value || '0'),
+          asesor_ajustado: parseFloat(document.getElementById('inp-cargo-ase').value || '0'),
+          auxiliar_ajustado: parseFloat(document.getElementById('inp-cargo-aux').value || '0'),
+          observacion: document.getElementById('inp-observacion').value.trim() || 'Decisión registrada en Modal Dual',
+        };
+        const resp = await fetch('/api/ajustes', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload),
+        });
+        if (resp.ok) {
+          const res = await resp.json();
+          cerrarModalCRUD();
+          mostrarToast(`✅ PDV ${payload.cod_contable}: Planta fijada en ${res.planta_ajustada} trabajadores`);
+          await Promise.all([cargarResumenYKPIs(), cargarPDVs()]);
+        } else {
+          alert('No se pudo guardar: ' + (await resp.text()));
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = txtOrig;
+      }
+    }
+
+    async function restaurarAutomaticoModal() {
+      if (!pdvActivoModal) return;
+      const cod = pdvActivoModal.cod_contable;
+      await fetch(`/api/ajustes/${encodeURIComponent(cod)}`, { method: 'DELETE' });
+      cerrarModalCRUD();
+      mostrarToast(`🔄 PDV ${cod}: Restaurado a cálculo automático`);
       await Promise.all([cargarResumenYKPIs(), cargarPDVs()]);
     }
 
-    async function borrarAjuste(cod) {
-      document.getElementById(`aj-${cod}`).value = '';
-      await guardarAjuste(cod);
+    function resetSimulador() {
+      document.getElementById('sim-auto').value = parametrosOficiales.meta_autoservicio;
+      document.getElementById('sim-trad').value = parametrosOficiales.meta_tradicional;
+      document.getElementById('sim-piso').value = Number(parametrosOficiales.planta_minima).toFixed(1);
+      document.getElementById('lbl-auto').innerText = '$' + Number(parametrosOficiales.meta_autoservicio).toLocaleString();
+      document.getElementById('lbl-trad').innerText = '$' + Number(parametrosOficiales.meta_tradicional).toLocaleString();
+      document.getElementById('sim-result').classList.add('hidden');
     }
 
-    function resetSimulador() {
-      document.getElementById('sim-auto').value = 45000;
-      document.getElementById('sim-trad').value = 37000;
-      document.getElementById('sim-piso').value = '2.0';
-      document.getElementById('lbl-auto').innerText = '$45,000';
-      document.getElementById('lbl-trad').innerText = '$37,000';
-      document.getElementById('sim-result').classList.add('hidden');
+    async function cargarFormularioParametros() {
+      const p = await (await fetch('/api/parametros')).json();
+      parametrosOficiales = p;
+      document.getElementById('prm-anio').value = p.anio_presupuesto;
+      document.getElementById('prm-meta-auto').value = p.meta_autoservicio;
+      document.getElementById('prm-meta-trad').value = p.meta_tradicional;
+      document.getElementById('prm-piso').value = p.planta_minima;
+      document.getElementById('prm-umed').value = p.umbral_medio;
+      document.getElementById('prm-uent').value = p.umbral_entero;
+      document.getElementById('prm-r24').value = p.recargo_24h;
+      document.getElementById('prm-consolidar').checked = Boolean(p.consolidar_entero_ciudad);
+      document.getElementById('param-fecha-calc').innerText = `Ciclo Activo: ${p.anio_presupuesto}`;
+      resetSimulador();
+    }
+
+    async function guardarYEjecutarParametros() {
+      const btn = document.getElementById('btn-ejecutar-modelo');
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Ejecutando cálculo en PostgreSQL...';
+      try {
+        const payload = {
+          anio_presupuesto: parseInt(document.getElementById('prm-anio').value, 10),
+          meta_autoservicio: parseFloat(document.getElementById('prm-meta-auto').value),
+          meta_tradicional: parseFloat(document.getElementById('prm-meta-trad').value),
+          planta_minima: parseFloat(document.getElementById('prm-piso').value),
+          umbral_medio: parseFloat(document.getElementById('prm-umed').value),
+          umbral_entero: parseFloat(document.getElementById('prm-uent').value),
+          umbral_auxiliar: 0.60,
+          recargo_24h: parseFloat(document.getElementById('prm-r24').value),
+          consolidar_entero_ciudad: document.getElementById('prm-consolidar').checked,
+        };
+        const resp = await fetch('/api/parametros/ejecutar', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          await cargarFormularioParametros();
+          await cargarResumenYKPIs();
+          mostrarToast(`✅ Recálculo oficial completado: PPTO=${data.planta_final_ppto} | Ventas=${data.planta_final_vtar}`);
+          switchTab('dashboard');
+        } else {
+          alert('Error: ' + data.detail);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
     }
 
     async function ejecutarSimulacion() {
@@ -766,7 +1568,6 @@
       box.classList.remove('hidden');
       const dPpto = res.diferencia_ppto_2026;
       const dVtar = res.diferencia_vtar_12m;
-
       box.innerHTML = `
         <div class="flex justify-between items-center border-b border-copgreen-600/20 pb-1.5">
           <span class="font-medium text-slate-700">Escenario PPTO Ventas:</span>
@@ -779,43 +1580,26 @@
           <span class="font-extrabold text-slate-900">${res.simulado_vtar_12m.toLocaleString()} pers.
             <span class="${dVtar <= 0 ? 'text-copgreen-700' : 'text-amber-700'}">(${dVtar >= 0 ? '+' : ''}${dVtar.toFixed(1)})</span>
           </span>
-        </div>
-      `;
+        </div>`;
     }
 
-    // ===================================================================
-    // FUNCIONES DE EVOLUCIÓN HISTÓRICA MULTI-AÑO
-    // ===================================================================
     async function cargarEvolucionHistorica() {
       const data = await (await fetch('/api/historico/evolucion')).json();
       document.getElementById('lbl-ref-hist').innerText = `Comparando contra: ${data.referencia_comparativa}`;
-
-      // Lista de versiones congeladas
       const contVer = document.getElementById('lista-versiones-hist');
       if (!data.versiones_guardadas.length) {
-        contVer.innerHTML = `
-          <div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3.5">
-            <strong>Aún no has congelado el PPTO Inicial 2026.</strong><br/>
-            Ve a la pestaña <em>Carga Base & Cierre Año</em> y presiona <strong>Guardar Instantánea en BD Histórica</strong> para dejar blindado el presupuesto 2026 antes de subir los archivos 2027.
-          </div>
-        `;
+        contVer.innerHTML = `<div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3.5"><strong>Sin cierres congelados aún.</strong> Ve a <em>Carga Base & Cierre Ciclo</em> para guardar la versión inicial P&G o trimestral.</div>`;
       } else {
         contVer.innerHTML = data.versiones_guardadas.map(v => `
           <div class="border border-slate-200 rounded-lg p-3 flex items-center justify-between bg-slate-50">
             <div>
               <div class="text-xs font-extrabold text-copgreen-800">${v.anio_ppto} · ${v.nombre_version}</div>
-              <div class="text-[11px] text-slate-500">
-                Planta Aprobada: <strong>${Number(v.planta_aprobada_ppto).toLocaleString()}</strong> pers. (${v.total_pdvs} PDVs)
-              </div>
-              <div class="text-[10px] text-slate-400">Guardado: ${v.fecha_congelamiento}</div>
+              <div class="text-[11px] text-slate-500">PPTO: <strong>${Number(v.planta_aprobada_ppto).toLocaleString()}</strong> | Venta: <strong>${Number(v.planta_aprobada_vtar).toLocaleString()}</strong> (${v.total_pdvs} PDVs)</div>
             </div>
-            <button onclick="eliminarVersion('${v.version_id}')" title="Eliminar instantánea"
-                    class="text-xs text-red-600 hover:bg-red-50 px-2 py-1 rounded font-bold">Eliminar</button>
-          </div>
-        `).join('');
+            <button onclick="eliminarVersion('${v.version_id}')" class="text-xs text-red-600 hover:bg-red-50 px-2 py-1 rounded font-bold">Eliminar</button>
+          </div>`).join('');
       }
 
-      // Gráfico de evolución
       const ctxH = document.getElementById('historicoChart').getContext('2d');
       if (historicoChart) historicoChart.destroy();
       historicoChart = new Chart(ctxH, {
@@ -823,22 +1607,16 @@
         data: {
           labels: data.serie_evolucion.map(s => s.etiqueta),
           datasets: [{
-            label: 'Dotación Total de Planta (Personas)',
+            label: 'Personas',
             data: data.serie_evolucion.map(s => s.total_planta),
-            backgroundColor: data.serie_evolucion.map(s => s.es_congelado ? '#198754' : '#f59e0b'),
+            backgroundColor: data.serie_evolucion.map(s => s.es_congelado ? '#198754' : '#0f766e'),
             borderRadius: 6,
-            barThickness: 44
+            barThickness: 42
           }]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: false } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       });
 
-      // Tabla comparativa por zona
       document.getElementById('tabla-evolucion-zonas').innerHTML = data.comparativo_zonas.map(z => `
         <tr class="hover:bg-slate-50">
           <td class="py-2.5 px-3 font-bold text-slate-800">${z.zona}</td>
@@ -847,14 +1625,9 @@
           <td class="py-2.5 px-3 text-right font-mono text-slate-600">${Number(z.planta_real).toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${Number(z.planta_actual).toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right">${badgeVariacion(z.variacion_interanual)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold ${z.variacion_pct > 0 ? 'text-amber-700' : 'text-copgreen-700'}">
-            ${z.variacion_pct > 0 ? '+' : ''}${z.variacion_pct}%
-          </td>
-          <td class="py-2.5 px-3 text-center font-mono text-[11px] text-slate-600">
-            ${z.admon} / ${z.subadmon} / <strong>${z.asesor}</strong> / ${z.auxiliar}
-          </td>
-        </tr>
-      `).join('');
+          <td class="py-2.5 px-3 text-right font-mono font-semibold">${z.variacion_pct > 0 ? '+' : ''}${z.variacion_pct}%</td>
+          <td class="py-2.5 px-3 text-center font-mono text-[11px]">${z.admon}/${z.subadmon}/<strong>${z.asesor}</strong>/${z.auxiliar}</td>
+        </tr>`).join('');
     }
 
     async function congelarHistorico() {
@@ -862,12 +1635,9 @@
         anio_ppto: parseInt(document.getElementById('hist-anio').value, 10),
         nombre_version: document.getElementById('hist-nombre').value.trim(),
         escenario_base: document.getElementById('hist-escenario').value,
-        comentario: 'Congelado desde Suite Presupuestal COPSERVIR'
+        comentario: 'Congelado desde Suite v3.0'
       };
-      if (!payload.nombre_version) {
-        mostrarToast('Escribe un nombre para la versión histórica');
-        return;
-      }
+      if (!payload.nombre_version) return mostrarToast('Ingresa un nombre para la versión');
       const resp = await fetch('/api/historico/congelar', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -877,21 +1647,15 @@
       if (resp.ok) {
         mostrarToast(`✅ Guardado en histórico: ${payload.nombre_version} (${data.planta_congelada.toLocaleString()} pers.)`);
         switchTab('historico');
-      } else {
-        mostrarToast(`❌ Error: ${data.detail}`);
       }
     }
 
     async function eliminarVersion(vid) {
       if (!confirm('¿Eliminar esta instantánea histórica?')) return;
       await fetch(`/api/historico/${vid}`, { method: 'DELETE' });
-      mostrarToast('Instantánea eliminada');
       cargarEvolucionHistorica();
     }
 
-    // ===================================================================
-    // FUNCIONES DRAG & DROP DE ARCHIVOS BASE CSV
-    // ===================================================================
     async function cargarEstadoArchivosBase() {
       const archivos = await (await fetch('/api/archivos-base')).json();
       document.getElementById('grid-archivos-base').innerHTML = archivos.map(a => `
@@ -908,31 +1672,27 @@
             Subir CSV
             <input type="file" accept=".csv" class="hidden" onchange="subirArchivoIndividual(this.files[0], '${a.filename}')" />
           </label>
-        </div>
-      `).join('');
+        </div>`).join('');
     }
 
     function manejarDropMasivo(ev) {
       ev.preventDefault();
       ev.currentTarget.classList.remove('drop-active');
-      if (ev.dataTransfer.files.length) {
-        subirArchivosSeleccionados(ev.dataTransfer.files);
-      }
+      if (ev.dataTransfer.files.length) subirArchivosSeleccionados(ev.dataTransfer.files);
     }
 
     async function subirArchivosSeleccionados(fileList) {
       const formData = new FormData();
       for (const f of fileList) formData.append('files', f);
       formData.append('recalcular_bd', 'true');
-
-      mostrarToast('⏳ Subiendo archivos y recalculando modelo en PostgreSQL...');
+      mostrarToast('⏳ Procesando archivos y recalculando tendencias...');
       const resp = await fetch('/api/upload-base', { method: 'POST', body: formData });
       const data = await resp.json();
       if (resp.ok) {
-        mostrarToast(`✅ Actualizado: ${data.resumen_corrida.pdvs_procesados} PDVs | Planta PPTO: ${data.resumen_corrida.planta_total_ppto.toLocaleString()}`);
-        await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs()]);
+        mostrarToast(`✅ Actualizado: PPTO=${data.resumen_corrida.planta_total_ppto} | Ventas=${data.resumen_corrida.planta_total_vtar}`);
+        await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs(), cargarFiltrosGeograficos()]);
       } else {
-        alert(`Error en carga: ${data.detail}`);
+        alert('Error: ' + data.detail);
       }
     }
 
@@ -942,15 +1702,14 @@
       formData.append('files', file);
       formData.append('target_filename', targetName);
       formData.append('recalcular_bd', 'true');
-
-      mostrarToast(`⏳ Cargando ${targetName} y actualizando PostgreSQL...`);
+      mostrarToast(`⏳ Cargando ${targetName}...`);
       const resp = await fetch('/api/upload-base', { method: 'POST', body: formData });
       const data = await resp.json();
       if (resp.ok) {
-        mostrarToast(`✅ ${targetName} procesado. Nueva Planta PPTO: ${data.resumen_corrida.planta_total_ppto.toLocaleString()}`);
-        await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs()]);
+        mostrarToast(`✅ ${targetName} actualizado.`);
+        await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs(), cargarFiltrosGeograficos()]);
       } else {
-        alert(`Error al procesar ${targetName}: ${data.detail}`);
+        alert('Error: ' + data.detail);
       }
     }
 
@@ -960,16 +1719,16 @@
       const rows = currentPDVs.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','));
       const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'copservir_presupuesto_planta_pdv.csv';
+      a.href = URL.createObjectURL(blob);
+      a.download = `copservir_planta_${modoExplorador}.csv`;
       a.click();
     }
 
-    // Carga inicial
+    // Inicialización rápida (sin recalcular el motor al abrir)
+    cargarFormularioParametros();
+    cargarFiltrosGeograficos();
     cargarResumenYKPIs();
-    cargarPDVs();
   </script>
 </body>
 </html>

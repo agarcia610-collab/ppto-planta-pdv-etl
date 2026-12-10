@@ -94,14 +94,18 @@ def cargar_csvs_a_bd():
     )
     fact_ant.to_sql("fact_ppto_planta_anterior", ENGINE, if_exists="replace", index=False)
 
-    # 5. Ventas Reales QLIK 12M (vtas_real_12m_qlik.csv)
+    # 5. Ventas Reales QLIK 12M + Tendencias 6M, 3M y Últimos 2 Meses
     df_qlik = leer_csv_seguro("vtas_real_12m_qlik.csv")
-    cols_m_qlik = list(df_qlik.columns[1:13])  # Mostrador + 12 meses
+    cols_m_qlik = list(df_qlik.columns[1:13])  # Mostrador + 12 meses cronológicos
     df_qlik = to_num(df_qlik, cols_m_qlik)
     fact_qlik = pd.DataFrame({
         "cod_com": df_qlik.iloc[:, 0].astype(str).str.strip().str[:3],
         "mostrador": df_qlik.iloc[:, 0].astype(str).str.strip(),
         "vta_real_prom_mes": df_qlik[cols_m_qlik].sum(axis=1) / 12.0,
+        "vta_prom_primeros_6m": df_qlik[cols_m_qlik[:6]].sum(axis=1) / 6.0,
+        "vta_prom_ultimos_6m": df_qlik[cols_m_qlik[6:]].sum(axis=1) / 6.0,
+        "vta_prom_ultimos_3m": df_qlik[cols_m_qlik[9:]].sum(axis=1) / 3.0,
+        "vta_prom_ultimos_2m": df_qlik[cols_m_qlik[10:]].sum(axis=1) / 2.0,
     }).query("cod_com != ''").drop_duplicates("cod_com")
     fact_qlik.to_sql("fact_ventas_reales_12m", ENGINE, if_exists="replace", index=False)
 
@@ -165,6 +169,10 @@ def cargar_csvs_a_bd():
         cfg_aj = pd.DataFrame({
             "cod_contable": clean_code(df_aj["cod_contable"]),
             "planta_ajustada": df_aj["planta_ajustada"],
+            "admon_ajustado": np.nan,
+            "subadmon_ajustado": np.nan,
+            "asesor_ajustado": np.nan,
+            "auxiliar_ajustado": np.nan,
             "observacion": df_aj.get("observacion", ""),
         }).query("cod_contable != '' and planta_ajustada > 0").drop_duplicates("cod_contable")
         cfg_aj.to_sql("cfg_ajustes_manuales", ENGINE, if_exists="replace", index=False)
