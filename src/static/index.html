@@ -370,6 +370,7 @@
                 <tbody id="tabla-pdvs" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+            <div id="paginacion-explorador" class="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs"></div>
           </div>
         </section>
       </div>
@@ -506,6 +507,7 @@
                 <tbody id="tabla-detalle-global-pdv" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+            <div id="paginacion-detalle-global" class="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs"></div>
           </div>
         </section>
       </div>
@@ -856,6 +858,53 @@
     let historicoChart = null;
     let detalleGlobalPieChart = null;
     let currentPDVs = [];
+    let currentDetalleGlobalItems = [];
+    const ITEMS_POR_PAGINA = 15;
+    let paginaActualExp = 1;
+    let paginaActualDG = 1;
+
+    function renderizarControlesPaginacion(containerId, paginaActual, totalItems, fnCambio) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      if (totalItems === 0) {
+        el.innerHTML = '<span class="text-slate-400">Sin resultados para los filtros seleccionados.</span>';
+        return;
+      }
+      const totalPaginas = Math.max(1, Math.ceil(totalItems / ITEMS_POR_PAGINA));
+      const inicio = (paginaActual - 1) * ITEMS_POR_PAGINA + 1;
+      const fin = Math.min(paginaActual * ITEMS_POR_PAGINA, totalItems);
+
+      const btnBase = 'px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition';
+      const btnOff = 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed';
+      const btnOn = 'bg-white hover:bg-copgreen-50 text-slate-700 hover:text-copgreen-800 border-slate-300 cursor-pointer';
+
+      el.innerHTML = `
+        <div class="text-slate-500 font-medium">
+          Mostrando <strong class="text-slate-800">${inicio}–${fin}</strong> de <strong class="text-slate-800">${totalItems}</strong> PDVs
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" ${paginaActual <= 1 ? 'disabled' : `onclick="${fnCambio}(1)"`} class="${btnBase} ${paginaActual <= 1 ? btnOff : btnOn}">« Primera</button>
+          <button type="button" ${paginaActual <= 1 ? 'disabled' : `onclick="${fnCambio}(${paginaActual - 1})"`} class="${btnBase} ${paginaActual <= 1 ? btnOff : btnOn}">‹ Anterior</button>
+          <span class="px-3 py-1.5 rounded-lg bg-copgreen-50 border border-copgreen-600/30 text-copgreen-800 font-bold">
+            Página ${paginaActual} de ${totalPaginas}
+          </span>
+          <button type="button" ${paginaActual >= totalPaginas ? 'disabled' : `onclick="${fnCambio}(${paginaActual + 1})"`} class="${btnBase} ${paginaActual >= totalPaginas ? btnOff : btnOn}">Siguiente ›</button>
+          <button type="button" ${paginaActual >= totalPaginas ? 'disabled' : `onclick="${fnCambio}(${totalPaginas})"`} class="${btnBase} ${paginaActual >= totalPaginas ? btnOff : btnOn}">Última »</button>
+        </div>
+      `;
+    }
+
+    function cambiarPaginaExp(nuevaPagina) {
+      const totalPaginas = Math.max(1, Math.ceil(currentPDVs.length / ITEMS_POR_PAGINA));
+      paginaActualExp = Math.min(Math.max(1, nuevaPagina), totalPaginas);
+      renderizarTablaContextual(currentPDVs);
+    }
+
+    function cambiarPaginaDG(nuevaPagina) {
+      const totalPaginas = Math.max(1, Math.ceil(currentDetalleGlobalItems.length / ITEMS_POR_PAGINA));
+      paginaActualDG = Math.min(Math.max(1, nuevaPagina), totalPaginas);
+      renderizarTablaDetalleGlobal();
+    }
     let catalogoCiudades = [];
     let pdvActivoModal = null;
     let parametrosOficiales = { meta_autoservicio: 45000, meta_tradicional: 37000, planta_minima: 2.0 };
@@ -1162,7 +1211,7 @@
       const diag = document.getElementById('filtro-diagnostico').value;
       const estado = document.getElementById('filtro-estado').value;
 
-      const params = new URLSearchParams({ limit: 500 });
+      const params = new URLSearchParams({ limit: 1500 });
       if (q) params.append('buscar', q);
       if (zona) params.append('zona', zona);
       if (ciudad) params.append('ciudad', ciudad);
@@ -1172,7 +1221,8 @@
 
       const data = await (await fetch(`/api/pdvs?${params.toString()}`)).json();
       currentPDVs = data.items;
-      document.getElementById('contador-pdvs').innerText = `Mostrando ${data.items.length} de ${data.total_filtrados} PDVs`;
+      paginaActualExp = 1;
+      document.getElementById('contador-pdvs').innerText = `${data.total_filtrados} PDVs encontrados`;
 
       const t = data.totales;
       document.getElementById('tot-contexto').innerText = t.contexto;
@@ -1232,6 +1282,8 @@
     function renderizarTablaContextual(items) {
       const thead = document.getElementById('thead-explorador');
       const tbody = document.getElementById('tabla-pdvs');
+      const startIdx = (paginaActualExp - 1) * ITEMS_POR_PAGINA;
+      const pageItems = items.slice(startIdx, startIdx + ITEMS_POR_PAGINA);
 
       if (modoExplorador === 'ppto') {
         thead.innerHTML = `
@@ -1249,7 +1301,7 @@
             <th class="py-3 px-3 text-center">Cargos PPTO (Ad/Sub/As/Aux)</th>
             <th class="py-3 px-3 text-center">Gestión</th>
           </tr>`;
-        tbody.innerHTML = items.map((p, idx) => filaSimpleHTML(p, idx, 'ppto')).join('');
+        tbody.innerHTML = pageItems.map((p, idx) => filaSimpleHTML(p, startIdx + idx, 'ppto')).join('');
 
       } else if (modoExplorador === 'ventas') {
         thead.innerHTML = `
@@ -1267,7 +1319,7 @@
             <th class="py-3 px-3 text-center">Cargos Venta (Ad/Sub/As/Aux)</th>
             <th class="py-3 px-3 text-center">Gestión</th>
           </tr>`;
-        tbody.innerHTML = items.map((p, idx) => filaVentasHTML(p, idx)).join('');
+        tbody.innerHTML = pageItems.map((p, idx) => filaVentasHTML(p, startIdx + idx)).join('');
 
       } else {
         thead.innerHTML = `
@@ -1287,8 +1339,9 @@
             <th class="py-3 px-3 text-center whitespace-nowrap">Cargos Finales</th>
             <th class="py-3 px-3 text-center whitespace-nowrap">Decidir</th>
           </tr>`;
-        tbody.innerHTML = items.map((p, idx) => filaComparativaHTML(p, idx)).join('');
+        tbody.innerHTML = pageItems.map((p, idx) => filaComparativaHTML(p, startIdx + idx)).join('');
       }
+      renderizarControlesPaginacion('paginacion-explorador', paginaActualExp, items.length, 'cambiarPaginaExp');
     }
 
     function filaSimpleHTML(p, idx) {
@@ -1609,8 +1662,17 @@
         }
       });
 
-      // Tabla de PDVs
-      document.getElementById('tabla-detalle-global-pdv').innerHTML = d.items.map(r => `
+      currentDetalleGlobalItems = d.items;
+      paginaActualDG = 1;
+      document.getElementById('dg-contador-tabla').innerText = `${d.total_filtrados} PDVs encontrados`;
+      renderizarTablaDetalleGlobal();
+    }
+
+    function renderizarTablaDetalleGlobal() {
+      const startIdx = (paginaActualDG - 1) * ITEMS_POR_PAGINA;
+      const pageItems = currentDetalleGlobalItems.slice(startIdx, startIdx + ITEMS_POR_PAGINA);
+
+      document.getElementById('tabla-detalle-global-pdv').innerHTML = pageItems.map(r => `
         <tr class="group hover:bg-slate-50 transition">
           <td class="py-2.5 px-3 font-mono font-bold text-slate-700 sticky left-0 z-10 bg-white group-hover:bg-slate-50 w-[72px] min-w-[72px]">${r.cod_contable}</td>
           <td class="py-2.5 px-3 sticky left-[72px] z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[195px]">
@@ -1628,6 +1690,8 @@
           <td class="py-2.5 px-3 text-right">${badgeVariacion(r.brecha_planta)}</td>
           <td class="py-2.5 px-3 text-center">${badgeConcepto(r.diagnostico_comercial)}</td>
         </tr>`).join('');
+
+      renderizarControlesPaginacion('paginacion-detalle-global', paginaActualDG, currentDetalleGlobalItems.length, 'cambiarPaginaDG');
     }
 
     // ===================================================================
