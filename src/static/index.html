@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decision Intelligence | Presupuesto Planta PDV</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+  <header class="bg-slate-900 text-white px-6 py-4 shadow">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">Retail PDV Decision Intelligence</h1>
+        <p class="text-xs text-slate-400">Motor Presupuestal de Planta & Simulador Financiero (PostgreSQL + FastAPI)</p>
+      </div>
+      <a href="/docs" target="_blank" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded font-medium">
+        Swagger API Docs
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-6 space-y-6">
+    <!-- KPIs -->
+    <section id="kpi-cards" class="grid grid-cols-2 md:grid-cols-5 gap-4"></section>
+
+    <!-- Simulador + Resumen Zonas -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <h2 class="font-semibold text-slate-800 border-b pb-2">Simulador de Productividad</h2>
+        <div>
+          <label class="block text-xs font-medium text-slate-600">Meta Autoservicio ($ miles/trabajador)</label>
+          <input id="sim-auto" type="number" value="45000" step="1000" class="mt-1 w-full border rounded px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600">Meta Tradicional ($ miles/trabajador)</label>
+          <input id="sim-trad" type="number" value="37000" step="1000" class="mt-1 w-full border rounded px-3 py-1.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600">Piso Mínimo Operativo (personas)</label>
+          <input id="sim-piso" type="number" value="2.0" step="0.5" class="mt-1 w-full border rounded px-3 py-1.5 text-sm" />
+        </div>
+        <button onclick="ejecutarSimulacion()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded">
+          Simular Impacto en Planta
+        </button>
+        <div id="sim-result" class="text-xs bg-slate-50 p-3 rounded border hidden space-y-1"></div>
+      </section>
+
+      <section class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <h2 class="font-semibold text-slate-800 border-b pb-2 mb-3">Consolidado por Zona</h2>
+        <div class="overflow-x-auto max-h-72">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 sticky top-0">
+              <tr>
+                <th class="p-2">Zona</th>
+                <th class="p-2 text-right"># PDV</th>
+                <th class="p-2 text-right">Planta Real</th>
+                <th class="p-2 text-right">PPTO Ant.</th>
+                <th class="p-2 text-right">Final (PPTO Vta)</th>
+                <th class="p-2 text-right">Final (Vta Real 12M)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-zonas" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Explorador de PDVs y Ajuste Manual -->
+    <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b pb-3">
+        <h2 class="font-semibold text-slate-800">Detalle por Punto de Venta & Ajuste Manual en Vivo</h2>
+        <div class="flex gap-2">
+          <input id="buscar-pdv" type="text" placeholder="Buscar código, PDV o ciudad..." class="border rounded px-3 py-1.5 text-sm w-64" oninput="cargarPDVs()" />
+        </div>
+      </div>
+      <div class="overflow-x-auto max-h-96">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-100 text-slate-600 sticky top-0">
+            <tr>
+              <th class="p-2">Cód. Cont</th>
+              <th class="p-2">Punto de Venta</th>
+              <th class="p-2">Ciudad</th>
+              <th class="p-2">Formato</th>
+              <th class="p-2 text-center">24H</th>
+              <th class="p-2 text-right">Real</th>
+              <th class="p-2 text-right">Calc. PPTO</th>
+              <th class="p-2 text-right">Ajuste Manual</th>
+              <th class="p-2 text-right font-bold">Planta Final</th>
+              <th class="p-2 text-center">Cargos (Ad/Sub/As/Aux)</th>
+              <th class="p-2 text-center">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-pdvs" class="divide-y"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function cargarTodo() {
+      const kpis = await (await fetch('/api/kpis')).json();
+      document.getElementById('kpi-cards').innerHTML = `
+        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs text-slate-500">Total PDVs</p><p class="text-2xl font-bold">${kpis.total_pdvs}</p></div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs text-slate-500">Planta Real Depurada</p><p class="text-2xl font-bold">${kpis.planta_real_depurada.toLocaleString()}</p></div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs text-slate-500">PPTO Final (Base Ventas 2026)</p><p class="text-2xl font-bold text-indigo-600">${kpis.ppto_final_ventas_2026.toLocaleString()}</p></div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs text-slate-500">PPTO Final (Venta Real 12M)</p><p class="text-2xl font-bold text-emerald-600">${kpis.ppto_final_venta_real_12m.toLocaleString()}</p></div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs text-slate-500">PDVs con Ajuste Manual</p><p class="text-2xl font-bold">${kpis.pdvs_con_ajuste_manual}</p></div>
+      `;
+
+      const zonas = await (await fetch('/api/resumen-zonas')).json();
+      document.getElementById('tabla-zonas').innerHTML = zonas.map(z => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2 font-medium">${z.zona}</td>
+          <td class="p-2 text-right">${z.num_pdv}</td>
+          <td class="p-2 text-right">${z.planta_real}</td>
+          <td class="p-2 text-right">${z.planta_ppto_anterior}</td>
+          <td class="p-2 text-right font-semibold text-indigo-700">${z.ppto_final_base_ppto}</td>
+          <td class="p-2 text-right font-semibold text-emerald-700">${z.ppto_final_base_vtar}</td>
+        </tr>
+      `).join('');
+
+      await cargarPDVs();
+    }
+
+    async function cargarPDVs() {
+      const q = document.getElementById('buscar-pdv').value;
+      const pdvs = await (await fetch(`/api/pdvs?limit=80&buscar=${encodeURIComponent(q)}`)).json();
+      document.getElementById('tabla-pdvs').innerHTML = pdvs.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2 font-mono">${p.cod_contable}</td>
+          <td class="p-2 font-medium">${p.punto_de_venta}</td>
+          <td class="p-2">${p.ciudad}</td>
+          <td class="p-2">${p.unidad_negocio}</td>
+          <td class="p-2 text-center">${p.servicio_24h || 'NO'}</td>
+          <td class="p-2 text-right">${p.planta_real_sin_medicos}</td>
+          <td class="p-2 text-right">${p.planta_calc_ppto}</td>
+          <td class="p-2 text-right">
+            <input id="aj-${p.cod_contable}" type="number" step="0.5" value="${p.ajuste_manual}" placeholder="-" class="w-16 border rounded px-1 py-0.5 text-right" />
+          </td>
+          <td class="p-2 text-right font-bold text-indigo-700">${p.planta_final_base_ppto}</td>
+          <td class="p-2 text-center font-mono text-slate-600">${p.ppto_admon}/${p.ppto_subadmon}/${p.ppto_asesor}/${p.ppto_auxiliar}</td>
+          <td class="p-2 text-center">
+            <button onclick="guardarAjuste('${p.cod_contable}')" class="bg-slate-800 hover:bg-slate-700 text-white px-2 py-0.5 rounded text-xs">Guardar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function guardarAjuste(cod) {
+      const val = document.getElementById(`aj-${cod}`).value;
+      const num = val === "" ? null : parseFloat(val);
+      await fetch('/api/ajustes', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({cod_contable: cod, planta_ajustada: num, observacion: 'Ajustado desde Dashboard Web'})
+      });
+      await cargarTodo();
+    }
+
+    async function ejecutarSimulacion() {
+      const payload = {
+        meta_autoservicio: parseFloat(document.getElementById('sim-auto').value),
+        meta_tradicional: parseFloat(document.getElementById('sim-trad').value),
+        planta_minima: parseFloat(document.getElementById('sim-piso').value),
+      };
+      const res = await (await fetch('/api/simular', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      })).json();
+      const box = document.getElementById('sim-result');
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <p><strong>Escenario PPTO 2026:</strong> ${res.simulado_ppto_2026.toLocaleString()} pers. (${res.diferencia_ppto_2026 >= 0 ? '+' : ''}${res.diferencia_ppto_2026.toFixed(1)} vs base)</p>
+        <p><strong>Escenario Venta Real:</strong> ${res.simulado_vtar_12m.toLocaleString()} pers. (${res.diferencia_vtar_12m >= 0 ? '+' : ''}${res.diferencia_vtar_12m.toFixed(1)} vs base)</p>
+      `;
+    }
+
+    cargarTodo();
+  </script>
+</body>
+</html>

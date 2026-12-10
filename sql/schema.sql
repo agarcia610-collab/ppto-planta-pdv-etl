@@ -1,4 +1,3 @@
--- 1. Maestro de Puntos de Venta (reemplaza IMPORTRANGE 09!A3:J)
 CREATE TABLE IF NOT EXISTS dim_pdv (
     cod_contable VARCHAR(15) PRIMARY KEY,
     cod_com VARCHAR(15) NOT NULL,
@@ -12,9 +11,7 @@ CREATE TABLE IF NOT EXISTS dim_pdv (
     sede VARCHAR(80)
 );
 
--- 2. Detalle Planta Activa (reemplaza IMPORTRANGE detalle planta pdv!A1:M)
 CREATE TABLE IF NOT EXISTS fact_planta_activa (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
     cod_contable VARCHAR(15),
     descripcion_co VARCHAR(150),
     cargo VARCHAR(120),
@@ -22,7 +19,6 @@ CREATE TABLE IF NOT EXISTS fact_planta_activa (
     es_movil VARCHAR(5)
 );
 
--- 3. Casos Médicos y Restricciones (reemplaza IMPORTRANGE Novedades Aceptadas)
 CREATE TABLE IF NOT EXISTS fact_casos_medicos (
     empleado_cc VARCHAR(30) PRIMARY KEY,
     pdv VARCHAR(150),
@@ -32,7 +28,6 @@ CREATE TABLE IF NOT EXISTS fact_casos_medicos (
     zona VARCHAR(100)
 );
 
--- 4. Presupuesto Planta Año Anterior (PPTO PLANTA TRABAJADORES - BASE)
 CREATE TABLE IF NOT EXISTS fact_ppto_planta_anterior (
     cod_com VARCHAR(15) PRIMARY KEY,
     punto_de_venta VARCHAR(150),
@@ -46,14 +41,12 @@ CREATE TABLE IF NOT EXISTS fact_ppto_planta_anterior (
     total_personas_ppto NUMERIC(10,2)
 );
 
--- 5. Ventas Reales Promedio 12 Meses QLIK (VTAS-PDV - Prom12Meses-QLIK)
 CREATE TABLE IF NOT EXISTS fact_ventas_reales_12m (
     cod_com VARCHAR(15) PRIMARY KEY,
     mostrador VARCHAR(200),
     vta_real_prom_mes NUMERIC(18,4)
 );
 
--- 6. Facturas Promedio Mes por PDV (FacturasPromedioMes-PDV)
 CREATE TABLE IF NOT EXISTS fact_facturas_prom_mes (
     cod_contable VARCHAR(15) PRIMARY KEY,
     cod_pos VARCHAR(15),
@@ -62,7 +55,6 @@ CREATE TABLE IF NOT EXISTS fact_facturas_prom_mes (
     factura_prom_mes NUMERIC(14,4)
 );
 
--- 7. Presupuesto de Ventas Totales (PPTO-VENTAS-TOTALES)
 CREATE TABLE IF NOT EXISTS fact_ppto_ventas_totales (
     cod_contable VARCHAR(15) PRIMARY KEY,
     cod_pos VARCHAR(15),
@@ -75,16 +67,14 @@ CREATE TABLE IF NOT EXISTS fact_ppto_ventas_totales (
     vta_prom_sin_24h NUMERIC(18,4)
 );
 
--- 8. Presupuesto Ventas Servicio 24 Horas + Cierres (PPTO VTA - SERVICIO 24 HORAS)
 CREATE TABLE IF NOT EXISTS fact_ppto_ventas_24h (
     cod_contable VARCHAR(15) PRIMARY KEY,
     cod_pos VARCHAR(15),
     pdv_comercial VARCHAR(200),
     vta_prom_24h_bruta NUMERIC(18,4),
-    cerrado_24h BOOLEAN DEFAULT 0
+    cerrado_24h BOOLEAN DEFAULT FALSE
 );
 
--- 9. Ajustes Manuales por PDV (Permite editar decisiones sin tocar fórmulas)
 CREATE TABLE IF NOT EXISTS cfg_ajustes_manuales (
     cod_contable VARCHAR(15) PRIMARY KEY,
     planta_ajustada NUMERIC(10,2),
@@ -92,7 +82,6 @@ CREATE TABLE IF NOT EXISTS cfg_ajustes_manuales (
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 10. Tabla de Resultados Consolidados (Salida del Motor)
 CREATE TABLE IF NOT EXISTS out_resultado_ppto_pdv (
     cod_contable VARCHAR(15) PRIMARY KEY,
     cod_com VARCHAR(15),
