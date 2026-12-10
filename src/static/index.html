@@ -364,9 +364,9 @@
             </div>
 
             <!-- TABLA DINÁMICA DE PDVs -->
-            <div class="overflow-x-auto max-h-[540px] border border-slate-200 rounded-lg">
-              <table class="w-full text-xs text-left">
-                <thead id="thead-explorador" class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider sticky top-0 z-10 border-b border-slate-200"></thead>
+            <div class="overflow-auto max-h-[540px] border border-slate-200 rounded-lg">
+              <table class="w-full min-w-[1380px] text-xs text-left">
+                <thead id="thead-explorador" class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider sticky top-0 z-20 border-b border-slate-200 shadow-2xs"></thead>
                 <tbody id="tabla-pdvs" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
@@ -1267,18 +1267,20 @@
       } else {
         thead.innerHTML = `
           <tr>
-            <th class="py-3 px-3">Cód.</th>
-            <th class="py-3 px-3">Droguería / Ciudad</th>
-            <th class="py-3 px-3 text-right">PPTO Vta Mes</th>
-            <th class="py-3 px-3 text-right">Venta 12M</th>
-            <th class="py-3 px-3 text-center">Tend. 6M / 2M</th>
-            <th class="py-3 px-3 text-right">Real</th>
-            <th class="py-3 px-3 text-right bg-copgreen-50 text-copgreen-900">Sug. PPTO</th>
-            <th class="py-3 px-3 text-right bg-teal-50 text-teal-900">Sug. Venta</th>
-            <th class="py-3 px-3 text-center">Brecha</th>
-            <th class="py-3 px-3 text-right font-extrabold">Decisión Final</th>
-            <th class="py-3 px-3 text-center">Cargos Finales</th>
-            <th class="py-3 px-3 text-center">Decidir</th>
+            <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 w-[72px] min-w-[72px]">Cód.</th>
+            <th class="py-3 px-3 sticky left-[72px] z-30 bg-slate-100 border-r border-slate-200 min-w-[195px]">Punto de Venta</th>
+            <th class="py-3 px-3 min-w-[115px]">Ciudad</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">PPTO Vta Mes</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">Venta Prom 12M</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">Pulso Últ. 6M</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">Pulso Últ. 2M</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">Real</th>
+            <th class="py-3 px-3 text-right bg-copgreen-50 text-copgreen-900 whitespace-nowrap">Sug. PPTO</th>
+            <th class="py-3 px-3 text-right bg-teal-50 text-teal-900 whitespace-nowrap">Sug. Venta</th>
+            <th class="py-3 px-3 text-center whitespace-nowrap">Brecha</th>
+            <th class="py-3 px-3 text-right font-extrabold whitespace-nowrap">Decisión Final</th>
+            <th class="py-3 px-3 text-center whitespace-nowrap">Cargos Finales</th>
+            <th class="py-3 px-3 text-center whitespace-nowrap">Decidir</th>
           </tr>`;
         tbody.innerHTML = items.map((p, idx) => filaComparativaHTML(p, idx)).join('');
       }
@@ -1352,42 +1354,45 @@
       const tieneAjuste = p.ajuste_manual !== '' && p.ajuste_manual !== null;
       const diffEsc = Number(p.planta_calc_ppto || 0) - Number(p.planta_calc_vtar || 0);
       const rowBg = tieneAjuste
-        ? 'bg-amber-50/50 hover:bg-amber-50'
-        : (diffEsc !== 0 ? 'bg-indigo-50/25 hover:bg-indigo-50/50' : 'hover:bg-slate-50');
+        ? 'group bg-amber-50/50 hover:bg-amber-50'
+        : (diffEsc !== 0 ? 'group bg-indigo-50/25 hover:bg-indigo-50/50' : 'group bg-white hover:bg-slate-50');
+      const stickyBg = tieneAjuste
+        ? 'bg-amber-50 group-hover:bg-amber-50'
+        : 'bg-white group-hover:bg-slate-50';
 
       const vtaSupera = Number(p.vta_real_prom_mes || 0) > Number(p.ppto_vta_total_mes || 0);
 
       return `
         <tr class="${rowBg} transition">
-          <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${p.cod_contable}</td>
-          <td class="py-2.5 px-3">
-            <div class="font-bold text-slate-800 flex items-center gap-1.5">
-              <span>${p.punto_de_venta}</span>
-              ${p.servicio_24h === 'SI' ? '<span class="px-1 py-0.2 text-[9px] font-extrabold bg-amber-100 text-amber-900 rounded">24H</span>' : ''}
-            </div>
-            <div class="text-[10px] text-slate-500">${p.ciudad} · ${p.unidad_negocio}</div>
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-700 sticky left-0 z-10 ${stickyBg} w-[72px] min-w-[72px]">${p.cod_contable}</td>
+          <td class="py-2.5 px-3 sticky left-[72px] z-10 ${stickyBg} border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[195px]">
+            <div class="font-bold text-slate-800">${p.punto_de_venta}</div>
+            <div class="text-[10px] text-slate-500">${p.unidad_negocio} ${p.servicio_24h === 'SI' ? '· 24H' : ''}</div>
           </td>
-          <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">$${Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono ${vtaSupera ? 'font-extrabold text-teal-700 underline' : 'text-slate-600'}">
+          <td class="py-2.5 px-3 text-[11px] font-semibold text-slate-700 whitespace-nowrap">${p.ciudad}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-copgreen-800 whitespace-nowrap">$${Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap ${vtaSupera ? 'font-extrabold text-teal-700 underline' : 'text-slate-600'}">
             $${Math.round(Number(p.vta_real_prom_mes || 0)).toLocaleString()}
           </td>
-          <td class="py-2.5 px-3 text-center whitespace-nowrap">
-            <div class="text-[10px] text-slate-500">6M: ${badgeTendencia(p.tendencia_6m_pct)}</div>
-            <div class="text-[10px] text-slate-500 mt-0.5">2M: ${badgeTendencia(p.impulso_2m_pct)}</div>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">
+            $${Math.round(Number(p.vta_prom_ultimos_6m || 0)).toLocaleString()} ${badgeTendencia(p.tendencia_6m_pct)}
           </td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold">${p.planta_real_sin_medicos}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold bg-copgreen-50/60 text-copgreen-800">${p.planta_calc_ppto}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold bg-teal-50/60 text-teal-800">${p.planta_calc_vtar}</td>
-          <td class="py-2.5 px-3 text-center">${badgeVariacion(diffEsc)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm ${tieneAjuste ? 'text-amber-800' : 'text-slate-900'}">
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">
+            $${Math.round(Number(p.vta_prom_ultimos_2m || 0)).toLocaleString()} ${badgeTendencia(p.impulso_2m_pct)}
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold whitespace-nowrap">${p.planta_real_sin_medicos}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold bg-copgreen-50/60 text-copgreen-800 whitespace-nowrap">${p.planta_calc_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold bg-teal-50/60 text-teal-800 whitespace-nowrap">${p.planta_calc_vtar}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">${badgeVariacion(diffEsc)}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm whitespace-nowrap ${tieneAjuste ? 'text-amber-800' : 'text-slate-900'}">
             ${p.planta_final_base_ppto} ${tieneAjuste ? '★' : ''}
           </td>
           <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono text-[10px]">
             ${p.ppto_admon}/${p.ppto_subadmon}/<strong>${p.ppto_asesor}</strong>/${p.ppto_auxiliar}
           </td>
-          <td class="py-2.5 px-3 text-center">
-            <button onclick="abrirModalCRUD(${idx})" class="bg-copgreen-600 hover:bg-copgreen-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-2xs">
-              ⚖️ Decidir
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <button onclick="abrirModalCRUD(${idx})" class="inline-flex items-center gap-1 whitespace-nowrap bg-copgreen-600 hover:bg-copgreen-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shadow-2xs transition">
+              <span>⚖️</span> Decidir
             </button>
           </td>
         </tr>`;
