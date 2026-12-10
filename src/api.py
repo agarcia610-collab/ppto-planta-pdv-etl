@@ -351,6 +351,19 @@ def obtener_analisis_global_gerencial():
     """Entrega la síntesis ejecutiva P&G vs. Desarrollo Comercial (12M, 6M y Últimos 2 Meses)."""
     df, _ = leer_resultados_persistidos_bd()
 
+    if "ppto_vta_total_mes" not in df.columns:
+        df["ppto_vta_total_mes"] = df.get("ppto_vta_sin_24h", 0) + df.get("ppto_vta_24h", 0)
+    for col_def, val_def in [
+        ("vta_real_prom_mes", 0.0),
+        ("vta_prom_ultimos_6m", 0.0),
+        ("vta_prom_ultimos_2m", 0.0),
+        ("tendencia_6m_pct", 0.0),
+        ("impulso_2m_pct", 0.0),
+        ("diagnostico_comercial", "ESTABLE_ALINEADO"),
+    ]:
+        if col_def not in df.columns:
+            df[col_def] = val_def
+
     vta_ppto = float(df["ppto_vta_total_mes"].fillna(0).sum())
     vta_12m = float(df["vta_real_prom_mes"].fillna(0).sum())
     vta_6m = float(df["vta_prom_ultimos_6m"].fillna(0).sum())
@@ -402,6 +415,7 @@ def obtener_analisis_global_gerencial():
                 "tendencia_6m_pct", "impulso_2m_pct",
             ]
         ]
+        .fillna(0)
         .to_dict(orient="records")
     )
 
@@ -768,3 +782,77 @@ def eliminar_version_historica(version_id: str):
         conn.execute(text("DELETE FROM hist_presupuesto_pdv WHERE version_id = :vid"), {"vid": version_id})
         conn.execute(text("DELETE FROM hist_versiones_ppto WHERE version_id = :vid"), {"vid": version_id})
     return {"status": "ok", "eliminado": version_id}
+
+
+@app.get("/api/detalle-pdv-global")
+def obtener_detalle_pdv_global(
+    zona: Optional[str] = Query(None),
+    diagnostico: Optional[str] = Query(None),
+    buscar: Optional[str] = Query(None),
+    limit: int = Query(1000, le=1500),
+):
+    """Entrega la participación de los 4 conceptos (Nacional o por Zona) y el detalle por PDV."""
+    df, _ = leer_resultados_persistidos_bd()
+
+    if "ppto_vta_total_mes" not in df.columns:
+        df["ppto_vta_total_mes"] = df.get("ppto_vta_sin_24h", 0) + df.get("ppto_vta_24h", 0)
+    for col_def, val_def in [
+        ("vta_real_prom_mes", 0.0),
+        ("vta_prom_ultimos_6m", 0.0),
+        ("vta_prom_ultimos_2m", 0.0),
+        ("tendencia_6m_pct", 0.0),
+        ("impulso_2m_pct", 0.0),
+        ("diagnostico_comercial", "ESTABLE_ALINEADO"),
+        ("planta_real_sin_medicos", 0.0),
+    ]:
+        if col_def not in df.columns:
+            df[col_def] = val_def
+
+    # 1. Contexto geográfico para la gráfica pastel (Nacional o Zona seleccionada)
+    df_ctx = df[df["zona"] == zona].copy() if zona else df.copy()
+    total_ctx = int(len(df_ctx))
+
+    conceptos_orden = [
+        "VENTA_SUPERA_PPTO",
+        "ACELERACION_COMERCIAL",
+        "ENFRIAMIENTO_RIESGO_PYG",
+        "ESTABLE_ALINEADO",
+    ]
+    participacion = {}
+    for c in conceptos_orden:
+        cnt = int((df_ctx["diagnostico_comercial"] == c).sum())
+        pct = round((cnt / total_ctx) * 100.0, 1) if total_ctx > 0 else 0.0
+        participacion[c] = {"count": cnt, "pct": pct}
+
+    # 2. Filtros para la tabla de PDVs
+    df_filt = df_ctx.copy()
+    if diagnostico:
+        df_filt = df_filt[df_filt["diagnostico_comercial"] == diagnostico]
+    if buscar:
+        q = buscar.lower().strip()
+        mask = (
+            df_filt["cod_contable"].astype(str).str.lower().str.contains(q)
+            | df_filt["punto_de_venta"].astype(str).str.lower().str.contains(q)
+            | df_filt["ciudad"].astype(str).str.lower().str.contains(q)
+        )
+        df_filt = df_filt[mask]
+
+    df_filt["brecha_planta"] = df_filt["planta_final_base_ppto"].fillna(0) - df_filt["planta_final_base_vtar"].fillna(0)
+    df_filt = df_filt.sort_values("ppto_vta_total_mes", ascending=False)
+
+    cols = [
+        "cod_contable", "cod_com", "punto_de_venta", "ciudad", "zona",
+        "unidad_negocio", "servicio_24h", "ppto_vta_total_mes", "vta_real_prom_mes",
+        "vta_prom_ultimos_6m", "vta_prom_ultimos_2m", "tendencia_6m_pct", "impulso_2m_pct",
+        "planta_real_sin_medicos", "planta_final_base_ppto", "planta_final_base_vtar",
+        "brecha_planta", "diagnostico_comercial",
+    ]
+    cols_exist = [c for c in cols if c in df_filt.columns]
+
+    return {
+        "contexto": f"Zona: {zona}" if zona else "Consolidado Nacional",
+        "total_pdvs_contexto": total_ctx,
+        "total_filtrados": int(len(df_filt)),
+        "participacion": participacion,
+        "items": df_filt[cols_exist].head(limit).fillna(0).to_dict(orient="records"),
+    }

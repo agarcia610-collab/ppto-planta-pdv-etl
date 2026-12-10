@@ -95,6 +95,12 @@
           <span class="sidebar-label truncate">Resumen Global P&G vs Vta</span>
         </button>
 
+        <button onclick="switchTab('detalle-global')" id="nav-detalle-global"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">📍</span>
+          <span class="sidebar-label truncate">Detalle PDV P&G vs Vta</span>
+        </button>
+
         <div class="sidebar-label px-3 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200/80 border-t border-white/10 mt-2">
           Gobierno y Datos
         </div>
@@ -406,6 +412,89 @@
                 </tr>
               </thead>
               <tbody id="tabla-global-zonas" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- VISTA 5B: DETALLE PDV P&G vs VTA + GRÁFICA PASTEL DE PARTICIPACIÓN -->
+      <!-- =============================================================== -->
+      <div id="view-detalle-global" class="hidden space-y-6">
+        <!-- Barra de Filtros -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sm">📍 Filtros de Análisis: Detalle PDV P&G vs. Ventas</span>
+            <span id="dg-contexto-badge" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">Consolidado Nacional</span>
+          </div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select id="dg-filtro-zona" onchange="cargarDetallePDVGlobal()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white font-medium">
+              <option value="">Todas las Zonas (Nacional)</option>
+            </select>
+
+            <select id="dg-filtro-concepto" onchange="cargarDetallePDVGlobal()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white font-medium">
+              <option value="">Todos los Conceptos</option>
+              <option value="VENTA_SUPERA_PPTO">🔥 VENTA REAL SUPERA AL PPTO</option>
+              <option value="ACELERACION_COMERCIAL">📈 ACELERACIÓN (ÚLT. 6M / 2M)</option>
+              <option value="ENFRIAMIENTO_RIESGO_PYG">📉 ENFRIAMIENTO / RIESGO P&G</option>
+              <option value="ESTABLE_ALINEADO">✅ ESTABLES Y ALINEADAS</option>
+            </select>
+
+            <input id="dg-buscar-pdv" type="text" placeholder="🔍 Buscar código, PDV o ciudad..."
+                   oninput="cargarDetallePDVGlobal()"
+                   class="border border-slate-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-copgreen-600" />
+
+            <button onclick="limpiarFiltrosDetalleGlobal()" class="border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg px-3 py-2 text-xs font-semibold">
+              Limpiar Filtros
+            </button>
+          </div>
+        </section>
+
+        <!-- Gráfica Pastel + Tarjetas de Participación -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <section class="xl:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm flex justify-between items-center">
+              <span>🥧 Participación por Concepto (# PDV vs Total)</span>
+              <span id="dg-total-ctx" class="text-xs bg-copgreen-800 px-2.5 py-0.5 rounded-full">0 PDVs</span>
+            </div>
+            <div class="p-5 h-72 flex items-center justify-center">
+              <canvas id="detalleGlobalPieChart"></canvas>
+            </div>
+          </section>
+
+          <section class="xl:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+            <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm flex justify-between items-center">
+              <span>🧭 Distribución de Conceptos en el Contexto Seleccionado</span>
+              <span class="text-[11px] bg-copgreen-800 px-2.5 py-0.5 rounded-full">Clic para filtrar tabla</span>
+            </div>
+            <div id="dg-cards-participacion" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 items-center"></div>
+          </section>
+        </div>
+
+        <!-- Tabla de PDVs -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap justify-between items-center gap-2">
+            <span class="font-bold text-sm">🏪 Detalle por Punto de Venta: Presupuesto P&G vs. Planta Óptima por Ventas</span>
+            <span id="dg-contador-tabla" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">0 PDVs</span>
+          </div>
+          <div class="p-5 overflow-x-auto max-h-[540px]">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] sticky top-0 z-10 border-b">
+                <tr>
+                  <th class="py-3 px-3">Cód.</th>
+                  <th class="py-3 px-3">Punto de Venta / Ciudad</th>
+                  <th class="py-3 px-3">Zona</th>
+                  <th class="py-3 px-3 text-right">PPTO Venta Mes</th>
+                  <th class="py-3 px-3 text-right">Venta Prom 12M</th>
+                  <th class="py-3 px-3 text-right">Pulso Últ. 2 Meses</th>
+                  <th class="py-3 px-3 text-right">Planta Real</th>
+                  <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta P&G (PPTO)</th>
+                  <th class="py-3 px-3 text-right font-bold text-teal-800">Planta Óptima (Venta)</th>
+                  <th class="py-3 px-3 text-right">Brecha (PPTO - Vta)</th>
+                  <th class="py-3 px-3 text-center">Concepto</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-detalle-global-pdv" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </section>
@@ -755,6 +844,7 @@
     let modoExplorador = 'ppto'; // 'ppto' | 'ventas' | 'comparativo'
     let zonasChart = null;
     let historicoChart = null;
+    let detalleGlobalPieChart = null;
     let currentPDVs = [];
     let catalogoCiudades = [];
     let pdvActivoModal = null;
@@ -788,17 +878,19 @@
       setTimeout(() => {
         if (zonasChart) zonasChart.resize();
         if (historicoChart) historicoChart.resize();
+        if (detalleGlobalPieChart) detalleGlobalPieChart.resize();
       }, 280);
     }
 
     function switchTab(tab) {
-      const allNavs = ['dashboard', 'ppto', 'ventas', 'comparativo', 'global', 'historico', 'carga', 'parametros'];
+      const allNavs = ['dashboard', 'ppto', 'ventas', 'comparativo', 'global', 'detalle-global', 'historico', 'carga', 'parametros'];
       const titles = {
         dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Visión ejecutiva dual, comparativo zonal y simulador de metas de productividad'],
         ppto: ['ANÁLISIS DETALLADO EN FUNCIÓN DEL PRESUPUESTO DE VENTAS (P&G)', 'Dimensionamiento oficial para estructuración financiera y control del P&G'],
         ventas: ['ANÁLISIS DETALLADO EN FUNCIÓN DE VENTAS REALES (12M · 6M · ÚLTIMOS 2M)', 'Planta óptima operativa para seguimiento trimestral de zonas según evolución comercial'],
         comparativo: ['MATRIZ COMPARATIVA DUAL (PPTO vs. VENTA REAL) Y DECISIÓN DE PLANTA', 'Contraste escenario a escenario para ajuste informado por punto de venta'],
         global: ['RESUMEN GLOBAL GERENCIAL: P&G PRESUPUESTAL vs. DINÁMICA COMERCIAL', 'Diagnóstico estratégico de brechas, tendencias semestrales y aceleración últimos 2 meses'],
+        'detalle-global': ['DETALLE PDV: P&G PRESUPUESTAL vs. DINÁMICA COMERCIAL', 'Participación por concepto (Nacional / Zona) y auditoría punto de venta por punto de venta'],
         historico: ['EVOLUCIÓN HISTÓRICA MULTI-AÑO DE PLANTA PDV', 'Trazabilidad interanual y cortes trimestrales congelados'],
         carga: ['CENTRO DE CARGA DRAG & DROP Y CIERRE DE CICLO', 'Actualización trimestral de ventas Qlik, presupuestos anuales y congelamiento histórico'],
         parametros: ['PARÁMETROS ANUALES DEL MODELO PRESUPUESTAL', 'Configuración de metas por formato y activación controlada del motor']
@@ -817,6 +909,7 @@
       document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
       document.getElementById('view-explorador-dual').classList.toggle('hidden', !esExplorador);
       document.getElementById('view-global').classList.toggle('hidden', tab !== 'global');
+      document.getElementById('view-detalle-global').classList.toggle('hidden', tab !== 'detalle-global');
       document.getElementById('view-historico').classList.toggle('hidden', tab !== 'historico');
       document.getElementById('view-carga').classList.toggle('hidden', tab !== 'carga');
       document.getElementById('view-parametros').classList.toggle('hidden', tab !== 'parametros');
@@ -830,6 +923,8 @@
         cargarPDVs();
       } else if (tab === 'global') {
         cargarAnalisisGlobal();
+      } else if (tab === 'detalle-global') {
+        cargarDetallePDVGlobal();
       } else if (tab === 'historico') {
         cargarEvolucionHistorica();
       } else if (tab === 'carga') {
@@ -855,10 +950,10 @@
         bar.className = 'bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
         title.innerHTML = '<span>🎯</span> Detalle de Planta en Función del Presupuesto de Ventas (Ancla P&G)';
       } else if (modo === 'ventas') {
-        bar.className = 'bg-teal-700 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
+        bar.className = 'bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
         title.innerHTML = '<span>📈</span> Detalle de Planta Óptima en Función de Ventas Reales (12M y Tendencia 6M / 2M)';
       } else {
-        bar.className = 'bg-slate-800 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
+        bar.className = 'bg-copgreen-700 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
         title.innerHTML = '<span>⚖️</span> Matriz Comparativa Dual (PPTO Ventas vs. Venta Real 12M) & Ajuste Informado';
       }
     }
@@ -909,11 +1004,14 @@
       catalogoCiudades = geo.ciudades;
       const selZona = document.getElementById('filtro-zona');
       selZona.innerHTML = '<option value="">Todas las Zonas</option>';
+      const selZonaDG = document.getElementById('dg-filtro-zona');
+      if (selZonaDG) selZonaDG.innerHTML = '<option value="">Todas las Zonas (Nacional)</option>';
       geo.zonas.forEach(z => {
         const opt = document.createElement('option');
         opt.value = z.zona;
         opt.textContent = `${z.zona} (${z.num_pdv})`;
         selZona.appendChild(opt);
+        if (selZonaDG) selZonaDG.appendChild(opt.cloneNode(true));
       });
       poblarSelectorCiudades('');
     }
@@ -1282,7 +1380,7 @@
             ${p.ppto_admon}/${p.ppto_subadmon}/<strong>${p.ppto_asesor}</strong>/${p.ppto_auxiliar}
           </td>
           <td class="py-2.5 px-3 text-center">
-            <button onclick="abrirModalCRUD(${idx})" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-2xs">
+            <button onclick="abrirModalCRUD(${idx})" class="bg-copgreen-600 hover:bg-copgreen-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-2xs">
               ⚖️ Decidir
             </button>
           </td>
@@ -1293,9 +1391,14 @@
     // VISTA 5: RESUMEN GLOBAL GERENCIAL (P&G vs. COMERCIAL)
     // ===================================================================
     async function cargarAnalisisGlobal() {
-      const d = await (await fetch('/api/analisis-global')).json();
-      const m = d.metricas_globales;
-      const c = d.cuadrantes;
+      const resp = await fetch('/api/analisis-global');
+      if (!resp.ok) {
+        mostrarToast('Error cargando Resumen Global');
+        return;
+      }
+      const d = await resp.json();
+      const m = d.metricas_globales || {};
+      const c = d.cuadrantes || { VENTA_SUPERA_PPTO: 0, ACELERACION_COMERCIAL: 0, ENFRIAMIENTO_RIESGO_PYG: 0, ESTABLE_ALINEADO: 0 };
 
       document.getElementById('global-kpis').innerHTML = `
         <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-copgreen-600">
@@ -1356,6 +1459,131 @@
           </td>
         </tr>
       `).join('');
+    }
+
+    // ===================================================================
+    // VISTA 5B: DETALLE PDV P&G vs VTA + GRÁFICA PASTEL
+    // ===================================================================
+    function badgeConcepto(diag) {
+      const map = {
+        VENTA_SUPERA_PPTO: ['🔥 Venta > PPTO', 'bg-teal-50 text-teal-800 border-teal-200'],
+        ACELERACION_COMERCIAL: ['📈 Aceleración', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+        ENFRIAMIENTO_RIESGO_PYG: ['📉 Enfriamiento', 'bg-rose-50 text-rose-800 border-rose-200'],
+        ESTABLE_ALINEADO: ['✅ Estable', 'bg-slate-100 text-slate-700 border-slate-200'],
+      };
+      const [label, cls] = map[diag] || [diag, 'bg-slate-100 text-slate-600 border-slate-200'];
+      return `<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap ${cls}">${label}</span>`;
+    }
+
+    function seleccionarConceptoDG(concepto) {
+      const sel = document.getElementById('dg-filtro-concepto');
+      sel.value = (sel.value === concepto) ? '' : concepto;
+      cargarDetallePDVGlobal();
+    }
+
+    function limpiarFiltrosDetalleGlobal() {
+      document.getElementById('dg-filtro-zona').value = '';
+      document.getElementById('dg-filtro-concepto').value = '';
+      document.getElementById('dg-buscar-pdv').value = '';
+      cargarDetallePDVGlobal();
+    }
+
+    async function cargarDetallePDVGlobal() {
+      const zona = document.getElementById('dg-filtro-zona').value;
+      const concepto = document.getElementById('dg-filtro-concepto').value;
+      const buscar = document.getElementById('dg-buscar-pdv').value;
+
+      const params = new URLSearchParams();
+      if (zona) params.append('zona', zona);
+      if (concepto) params.append('diagnostico', concepto);
+      if (buscar) params.append('buscar', buscar);
+
+      const resp = await fetch(`/api/detalle-pdv-global?${params.toString()}`);
+      if (!resp.ok) return mostrarToast('Error cargando Detalle PDV P&G vs Vta');
+      const d = await resp.json();
+
+      document.getElementById('dg-contexto-badge').innerText = d.contexto;
+      document.getElementById('dg-total-ctx').innerText = `${d.total_pdvs_contexto} PDVs`;
+      document.getElementById('dg-contador-tabla').innerText = `Mostrando ${d.items.length} de ${d.total_filtrados} PDVs`;
+
+      const p = d.participacion;
+      const cardsMeta = [
+        { key: 'VENTA_SUPERA_PPTO', titulo: '🔥 VENTA REAL SUPERA AL PPTO', color: 'border-teal-600/40 bg-teal-50/40 text-teal-900', numCls: 'text-teal-800' },
+        { key: 'ACELERACION_COMERCIAL', titulo: '📈 ACELERACIÓN (ÚLT. 6M / 2M)', color: 'border-copgreen-600/40 bg-copgreen-50/40 text-copgreen-900', numCls: 'text-copgreen-700' },
+        { key: 'ENFRIAMIENTO_RIESGO_PYG', titulo: '📉 ENFRIAMIENTO / RIESGO P&G', color: 'border-rose-500/40 bg-rose-50/40 text-rose-900', numCls: 'text-rose-700' },
+        { key: 'ESTABLE_ALINEADO', titulo: '✅ ESTABLES Y ALINEADAS', color: 'border-slate-300 bg-slate-50 text-slate-800', numCls: 'text-slate-700' },
+      ];
+
+      document.getElementById('dg-cards-participacion').innerHTML = cardsMeta.map(cm => {
+        const info = p[cm.key] || { count: 0, pct: 0 };
+        const activo = concepto === cm.key ? 'ring-2 ring-copgreen-600 shadow-md' : '';
+        return `
+          <div onclick="seleccionarConceptoDG('${cm.key}')" class="cursor-pointer border-2 ${cm.color} ${activo} rounded-xl p-4 transition hover:shadow-sm">
+            <div class="text-[11px] font-extrabold">${cm.titulo}</div>
+            <div class="flex items-baseline justify-between mt-2">
+              <span class="text-2xl font-extrabold ${cm.numCls}">${info.count} <span class="text-xs font-semibold text-slate-500">PDVs</span></span>
+              <span class="text-sm font-extrabold font-mono px-2 py-0.5 rounded bg-white/80 border ${cm.numCls}">${info.pct}%</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Gráfica Pastel (Doughnut)
+      const ctxPie = document.getElementById('detalleGlobalPieChart').getContext('2d');
+      if (detalleGlobalPieChart) detalleGlobalPieChart.destroy();
+      detalleGlobalPieChart = new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+          labels: [
+            `Venta > PPTO (${p.VENTA_SUPERA_PPTO.pct}%)`,
+            `Aceleración 6M/2M (${p.ACELERACION_COMERCIAL.pct}%)`,
+            `Enfriamiento P&G (${p.ENFRIAMIENTO_RIESGO_PYG.pct}%)`,
+            `Estables (${p.ESTABLE_ALINEADO.pct}%)`
+          ],
+          datasets: [{
+            data: [
+              p.VENTA_SUPERA_PPTO.count,
+              p.ACELERACION_COMERCIAL.count,
+              p.ENFRIAMIENTO_RIESGO_PYG.count,
+              p.ESTABLE_ALINEADO.count
+            ],
+            backgroundColor: ['#0f766e', '#198754', '#e11d48', '#64748b'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '52%',
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.raw} PDVs de ${d.total_pdvs_contexto}`
+              }
+            }
+          }
+        }
+      });
+
+      // Tabla de PDVs
+      document.getElementById('tabla-detalle-global-pdv').innerHTML = d.items.map(r => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${r.cod_contable}</td>
+          <td class="py-2.5 px-3">
+            <div class="font-bold text-slate-800">${r.punto_de_venta}</div>
+            <div class="text-[10px] text-slate-500">${r.ciudad} · ${r.unidad_negocio} ${r.servicio_24h === 'SI' ? '· 24H' : ''}</div>
+          </td>
+          <td class="py-2.5 px-3 text-[11px] font-semibold text-slate-600">${r.zona}</td>
+          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(Number(r.ppto_vta_total_mes || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(Number(r.vta_real_prom_mes || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(Number(r.vta_prom_ultimos_2m || 0)).toLocaleString()} ${badgeTendencia(r.impulso_2m_pct)}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold">${r.planta_real_sin_medicos}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${r.planta_final_base_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${r.planta_final_base_vtar}</td>
+          <td class="py-2.5 px-3 text-right">${badgeVariacion(r.brecha_planta)}</td>
+          <td class="py-2.5 px-3 text-center">${badgeConcepto(r.diagnostico_comercial)}</td>
+        </tr>`).join('');
     }
 
     // ===================================================================
