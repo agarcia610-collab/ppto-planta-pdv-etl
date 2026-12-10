@@ -487,6 +487,7 @@
                   <th class="py-3 px-3">Zona</th>
                   <th class="py-3 px-3 text-right">PPTO Venta Mes</th>
                   <th class="py-3 px-3 text-right">Venta Prom 12M</th>
+                  <th class="py-3 px-3 text-right">Pulso Últ. 6 Meses</th>
                   <th class="py-3 px-3 text-right">Pulso Últ. 2 Meses</th>
                   <th class="py-3 px-3 text-right">Planta Real</th>
                   <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta P&G (PPTO)</th>
@@ -1579,6 +1580,7 @@
           <td class="py-2.5 px-3 text-[11px] font-semibold text-slate-600">${r.zona}</td>
           <td class="py-2.5 px-3 text-right font-mono">$${Math.round(Number(r.ppto_vta_total_mes || 0)).toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right font-mono">$${Math.round(Number(r.vta_real_prom_mes || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(Number(r.vta_prom_ultimos_6m || 0)).toLocaleString()} ${badgeTendencia(r.tendencia_6m_pct)}</td>
           <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(Number(r.vta_prom_ultimos_2m || 0)).toLocaleString()} ${badgeTendencia(r.impulso_2m_pct)}</td>
           <td class="py-2.5 px-3 text-right font-mono font-semibold">${r.planta_real_sin_medicos}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${r.planta_final_base_ppto}</td>

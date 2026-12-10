@@ -838,7 +838,16 @@ def obtener_detalle_pdv_global(
         df_filt = df_filt[mask]
 
     df_filt["brecha_planta"] = df_filt["planta_final_base_ppto"].fillna(0) - df_filt["planta_final_base_vtar"].fillna(0)
-    df_filt = df_filt.sort_values("ppto_vta_total_mes", ascending=False)
+    if diagnostico == "ENFRIAMIENTO_RIESGO_PYG":
+        df_filt = df_filt.sort_values("impulso_2m_pct", ascending=True)
+    elif diagnostico == "ESTABLE_ALINEADO":
+        df_filt = df_filt.sort_values("vta_prom_ultimos_2m", ascending=False)
+    elif diagnostico == "VENTA_SUPERA_PPTO":
+        df_filt = df_filt.sort_values("vta_real_prom_mes", ascending=False)
+    elif diagnostico == "ACELERACION_COMERCIAL":
+        df_filt = df_filt.sort_values("vta_prom_ultimos_2m", ascending=False)
+    else:
+        df_filt = df_filt.sort_values("ppto_vta_total_mes", ascending=False)
 
     cols = [
         "cod_contable", "cod_com", "punto_de_venta", "ciudad", "zona",
