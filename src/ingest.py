@@ -15,9 +15,13 @@ def clean_code(series: pd.Series) -> pd.Series:
 
 def leer_csv_seguro(filename: str) -> pd.DataFrame:
     path = BASE_DIR / filename
-    # Detecta separador automáticamente (, o ;) y lee todo inicialmente como texto limpio
-    df = pd.read_csv(path, sep=None, engine="python", dtype=str, encoding="utf-8-sig")
-    df.columns = [c.strip() for c in df.columns]
+    with open(path, "r", encoding="utf-8-sig") as f:
+        muestra = f.read(4096)
+    # Detecta coma o punto y coma y usa el motor C nativo (soporta encabezados multilínea)
+    sep = ";" if muestra.count(";") > muestra.count(",") else ","
+    df = pd.read_csv(path, sep=sep, dtype=str, encoding="utf-8-sig")
+    # Limpia saltos de línea internos en los nombres de columnas
+    df.columns = [" ".join(str(c).split()) for c in df.columns]
     return df
 
 def to_num(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
