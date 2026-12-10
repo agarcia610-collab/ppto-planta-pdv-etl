@@ -65,40 +65,40 @@
           Análisis y Decisión
         </div>
 
-        <button onclick="switchTab('dashboard')" id="nav-dashboard"
-                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-white/20 text-white shadow-sm transition">
-          <span class="text-base shrink-0">📊</span>
-          <span class="sidebar-label truncate">Tablero & Simulador</span>
-        </button>
-
-        <button onclick="switchTab('ppto')" id="nav-ppto"
-                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
-          <span class="text-base shrink-0">🎯</span>
-          <span class="sidebar-label truncate">Detalle Base PPTO (P&G)</span>
-        </button>
-
-        <button onclick="switchTab('ventas')" id="nav-ventas"
-                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
-          <span class="text-base shrink-0">📈</span>
-          <span class="sidebar-label truncate">Detalle Base Venta Real</span>
-        </button>
-
-        <button onclick="switchTab('comparativo')" id="nav-comparativo"
-                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
-          <span class="text-base shrink-0">⚖️</span>
-          <span class="sidebar-label truncate">Comparativo & Decisión</span>
-        </button>
-
         <button onclick="switchTab('global')" id="nav-global"
-                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-white/20 text-white shadow-sm transition">
           <span class="text-base shrink-0">🌐</span>
-          <span class="sidebar-label truncate">Resumen Global P&G vs Vta</span>
+          <span class="sidebar-label truncate">Resumen Global Gerencial</span>
         </button>
 
         <button onclick="switchTab('detalle-global')" id="nav-detalle-global"
                 class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">📍</span>
-          <span class="sidebar-label truncate">Detalle PDV P&G vs Vta</span>
+          <span class="sidebar-label truncate">PPTO Ventas vs. Dinámica</span>
+        </button>
+
+        <button onclick="switchTab('comparativo')" id="nav-comparativo"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">⚖️</span>
+          <span class="sidebar-label truncate">Matriz Comparativa Dual</span>
+        </button>
+
+        <button onclick="switchTab('ventas')" id="nav-ventas"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">📈</span>
+          <span class="sidebar-label truncate">Análisis Ventas Reales</span>
+        </button>
+
+        <button onclick="switchTab('ppto')" id="nav-ppto"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">🎯</span>
+          <span class="sidebar-label truncate">Análisis PPTO de Ventas</span>
+        </button>
+
+        <button onclick="switchTab('dashboard')" id="nav-dashboard"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">📊</span>
+          <span class="sidebar-label truncate">Panel & Simulador</span>
         </button>
 
         <div class="sidebar-label px-3 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200/80 border-t border-white/10 mt-2">
@@ -194,7 +194,7 @@
             </div>
 
             <div class="p-5 flex-1">
-              <div id="zona-chart-container" class="h-80 w-full">
+              <div id="zona-chart-container" class="h-[430px] w-full">
                 <canvas id="zonasChart"></canvas>
               </div>
 
@@ -942,7 +942,7 @@
         ventas: ['ANÁLISIS DETALLADO EN FUNCIÓN DE VENTAS REALES (12M · 6M · ÚLTIMOS 2M)', 'Planta óptima operativa para seguimiento trimestral de zonas según evolución comercial'],
         comparativo: ['MATRIZ COMPARATIVA DUAL (PPTO vs. VENTA REAL) Y DECISIÓN DE PLANTA', 'Contraste escenario a escenario para ajuste informado por punto de venta'],
         global: ['RESUMEN GLOBAL GERENCIAL: P&G PRESUPUESTAL vs. DINÁMICA COMERCIAL', 'Diagnóstico estratégico de brechas, tendencias semestrales y aceleración últimos 2 meses'],
-        'detalle-global': ['DETALLE PDV: P&G PRESUPUESTAL vs. DINÁMICA COMERCIAL', 'Participación por concepto (Nacional / Zona) y auditoría punto de venta por punto de venta'],
+        'detalle-global': ['PPTO VENTAS vs. DINÁMICA COMERCIAL', 'Participación por concepto (Nacional / Zona / Ciudad) y auditoría punto de venta por punto de venta'],
         historico: ['EVOLUCIÓN HISTÓRICA MULTI-AÑO DE PLANTA PDV', 'Trazabilidad interanual y cortes trimestrales congelados'],
         carga: ['CENTRO DE CARGA DRAG & DROP Y CIERRE DE CICLO', 'Actualización trimestral de ventas Qlik, presupuestos anuales y congelamiento histórico'],
         parametros: ['PARÁMETROS ANUALES DEL MODELO PRESUPUESTAL', 'Configuración de metas por formato y activación controlada del motor']
@@ -1147,18 +1147,28 @@
         data: {
           labels: zonas.map(z => z.zona.replace('ZONA ', '')),
           datasets: [
-            { label: 'Planta Real Depurada', data: zonas.map(z => z.planta_real), backgroundColor: '#94a3b8', borderRadius: 4 },
-            { label: 'Base PPTO Ventas (P&G)', data: zonas.map(z => z.ppto_final_base_ppto), backgroundColor: '#198754', borderRadius: 4 },
-            { label: 'Base Venta Real 12M (Operativo)', data: zonas.map(z => z.ppto_final_base_vtar), backgroundColor: '#0f766e', borderRadius: 4 }
+            { label: 'Planta Real Depurada', data: zonas.map(z => z.planta_real), backgroundColor: '#94a3b8', borderRadius: 3 },
+            { label: 'Base PPTO Ventas (P&G)', data: zonas.map(z => z.ppto_final_base_ppto), backgroundColor: '#198754', borderRadius: 3 },
+            { label: 'Base Venta Real 12M (Operativo)', data: zonas.map(z => z.ppto_final_base_vtar), backgroundColor: '#0f766e', borderRadius: 3 }
           ]
         },
         options: {
+          indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } } },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } },
+            tooltip: {
+              mode: 'index',
+              intersect: false,
+              callbacks: {
+                label: (c) => ` ${c.dataset.label}: ${Number(c.raw).toLocaleString()} pers.`
+              }
+            }
+          },
           scales: {
-            x: { ticks: { font: { size: 10 } }, grid: { display: false } },
-            y: { beginAtZero: true, ticks: { font: { size: 10 } } }
+            x: { stacked: true, beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+            y: { stacked: true, ticks: { font: { size: 10, weight: '600' } }, grid: { display: false } }
           }
         }
       });
@@ -2115,6 +2125,7 @@
     cargarFormularioParametros();
     cargarFiltrosGeograficos();
     cargarResumenYKPIs();
+    switchTab('global');
   </script>
 </body>
 </html>
