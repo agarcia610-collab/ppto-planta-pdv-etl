@@ -19,3 +19,7 @@ data/output/*
 # Variables de entorno y credenciales
 .env
 *.json
+
+*.xlsx
+
+*:Zone.Identifier
