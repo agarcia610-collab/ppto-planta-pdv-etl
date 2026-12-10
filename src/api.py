@@ -355,6 +355,7 @@ def obtener_analisis_global_gerencial():
         df["ppto_vta_total_mes"] = df.get("ppto_vta_sin_24h", 0) + df.get("ppto_vta_24h", 0)
     for col_def, val_def in [
         ("vta_real_prom_mes", 0.0),
+        ("vta_prom_primeros_6m", 0.0),
         ("vta_prom_ultimos_6m", 0.0),
         ("vta_prom_ultimos_2m", 0.0),
         ("tendencia_6m_pct", 0.0),
@@ -386,6 +387,7 @@ def obtener_analisis_global_gerencial():
             num_pdv=("cod_contable", "count"),
             vta_ppto_mes=("ppto_vta_total_mes", "sum"),
             vta_real_12m=("vta_real_prom_mes", "sum"),
+            vta_primeros_6m=("vta_prom_primeros_6m", "sum"),
             vta_ultimos_6m=("vta_prom_ultimos_6m", "sum"),
             vta_ultimos_2m=("vta_prom_ultimos_2m", "sum"),
             planta_real=("planta_real_sin_medicos", "sum"),
@@ -397,6 +399,11 @@ def obtener_analisis_global_gerencial():
         .sort_values("planta_ppto", ascending=False)
     )
     zonas_dual["brecha_planta"] = zonas_dual["planta_ppto"] - zonas_dual["planta_vtar"]
+    zonas_dual["tendencia_6m_zona_pct"] = zonas_dual.apply(
+        lambda r: round(((r["vta_ultimos_6m"] - r["vta_primeros_6m"]) / r["vta_primeros_6m"]) * 100, 1)
+        if r["vta_primeros_6m"] > 0 else 0.0,
+        axis=1,
+    )
     zonas_dual["impulso_2m_zona_pct"] = zonas_dual.apply(
         lambda r: round(((r["vta_ultimos_2m"] - r["vta_real_12m"]) / r["vta_real_12m"]) * 100, 1)
         if r["vta_real_12m"] > 0 else 0.0,

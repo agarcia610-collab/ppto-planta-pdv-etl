@@ -393,7 +393,7 @@
         <!-- Gráfico Comparativo Ventas/Dotación + Tabla Consolidada Dual por Zona -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm">
-            📋 Síntesis Ejecutiva por Zona: Presupuesto P&G vs. Planta Óptima por Ventas y Pulso Últimos 2 Meses
+            📋 Síntesis Ejecutiva por Zona: Presupuesto P&G vs. Planta Óptima por Ventas (Pulso 6M y 2M)
           </div>
           <div class="p-5 overflow-x-auto">
             <table class="w-full text-xs text-left">
@@ -403,6 +403,7 @@
                   <th class="py-3 px-3 text-right"># PDV</th>
                   <th class="py-3 px-3 text-right">PPTO Venta Mes</th>
                   <th class="py-3 px-3 text-right">Venta Prom 12M</th>
+                  <th class="py-3 px-3 text-right">Pulso Últ. 6 Meses</th>
                   <th class="py-3 px-3 text-right">Pulso Últ. 2 Meses</th>
                   <th class="py-3 px-3 text-right">Planta Real</th>
                   <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta P&G (PPTO)</th>
@@ -1447,11 +1448,12 @@
 
       document.getElementById('tabla-global-zonas').innerHTML = d.zonas_dual.map(z => `
         <tr onclick="irAZona('${z.zona}')" class="hover:bg-slate-50 cursor-pointer transition">
-          <td class="py-2.5 px-3 font-bold text-slate-800">${z.zona}</td>
+          <td class="py-2.5 px-3 text-[11px] font-bold text-slate-800 leading-tight">${z.zona}</td>
           <td class="py-2.5 px-3 text-right">${z.num_pdv}</td>
           <td class="py-2.5 px-3 text-right font-mono">$${Math.round(z.vta_ppto_mes).toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right font-mono">$${Math.round(z.vta_real_12m).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(z.vta_ultimos_2m).toLocaleString()} ${badgeTendencia(z.impulso_2m_zona_pct)}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(z.vta_ultimos_6m).toLocaleString()} ${badgeTendencia(z.tendencia_6m_zona_pct)}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(z.vta_ultimos_2m).toLocaleString()} ${badgeTendencia(z.impulso_2m_zona_pct)}</td>
           <td class="py-2.5 px-3 text-right font-mono font-semibold">${z.planta_real}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${z.planta_ppto}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${z.planta_vtar}</td>
