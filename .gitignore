@@ -1,0 +1,21 @@
+# Entorno virtual y caché de Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Datos corporativos sensibles y bases de datos locales (NUNCA subir a GitHub)
+data/base/*.csv
+data/base/*.xlsx
+data/output/*
+*.db
+*.sqlite
+*.sqlite3
+
+# Mantener la estructura de carpetas vacía en Git
+!data/base/.gitkeep
+!data/output/.gitkeep
+
+# Variables de entorno y credenciales
+.env
+*.json
