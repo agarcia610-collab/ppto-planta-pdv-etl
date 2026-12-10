@@ -6,7 +6,7 @@ from typing import List, Optional
 
 import pandas as pd
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -19,6 +19,7 @@ from src.calculator import (
 from src.config import ModelConfig
 from src.database import ENGINE, init_db
 from src.ingest import BASE_DIR, cargar_csvs_a_bd
+from src.validator import NOVEDADES_DIR, generar_plantilla_csv, validar_y_depurar_csv
 
 app = FastAPI(
     title="COPSERVIR | Suite Presupuestal & Optimización Trimestral Planta PDV",
@@ -569,6 +570,27 @@ def estado_archivos_base():
     return resultado
 
 
+@app.get("/api/plantillas/{filename}")
+def descargar_plantilla_csv(filename: str):
+    if filename not in CATALOGO_ARCHIVOS_BASE:
+        raise HTTPException(status_code=404, detail=f"Plantilla '{filename}' no encontrada.")
+    contenido = generar_plantilla_csv(filename)
+    return Response(
+        content=contenido,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="plantilla_{filename}"'},
+    )
+
+
+@app.get("/api/novedades/{report_filename}")
+def descargar_reporte_novedades(report_filename: str):
+    safe_name = Path(report_filename).name
+    fpath = NOVEDADES_DIR / safe_name
+    if not fpath.exists():
+        raise HTTPException(status_code=404, detail="Reporte de novedades no encontrado.")
+    return FileResponse(path=fpath, media_type="text/csv; charset=utf-8", filename=safe_name)
+
+
 @app.post("/api/upload-base")
 async def subir_archivos_base(
     files: List[UploadFile] = File(...),
@@ -577,21 +599,31 @@ async def subir_archivos_base(
 ):
     BASE_DIR.mkdir(parents=True, exist_ok=True)
     guardados = []
+    resultados_archivos = []
 
     for up in files:
         nombre_destino = target_filename if (target_filename and len(files) == 1) else up.filename
-        if nombre_destino not in CATALOGO_ARCHIVOS_BASE:
-            raise HTTPException(
-                status_code=400,
-                detail=f"El archivo '{nombre_destino}' no coincide con ningún nombre oficial del catálogo base.",
-            )
-        dest_path = BASE_DIR / nombre_destino
-        with open(dest_path, "wb") as buffer:
-            shutil.copyfileobj(up.file, buffer)
-        guardados.append(nombre_destino)
+        raw_bytes = await up.read()
+        val = validar_y_depurar_csv(nombre_destino, raw_bytes)
+
+        # Solo sobrescribe data/base/ si el archivo es válido o tiene al menos 1 registro válido
+        if val["estado"] in ("ok", "parcial") and val["df_validos"] is not None:
+            dest_path = BASE_DIR / nombre_destino
+            val["df_validos"].to_csv(dest_path, index=False, encoding="utf-8-sig")
+            guardados.append(nombre_destino)
+
+        resultados_archivos.append({
+            "archivo": val["archivo"],
+            "estado": val["estado"],
+            "mensaje": val["mensaje"],
+            "registros_cargados": val["registros_cargados"],
+            "registros_rechazados": val["registros_rechazados"],
+            "reporte_novedades_url": f"/api/novedades/{val['reporte_novedades']}" if val["reporte_novedades"] else None,
+        })
 
     resumen_corrida = None
-    if recalcular_bd:
+    alerta_etl = None
+    if recalcular_bd and guardados:
         try:
             init_db()
             cargar_csvs_a_bd()
@@ -602,9 +634,15 @@ async def subir_archivos_base(
                 "planta_total_vtar": float(df_det["planta_final_base_vtar"].sum()),
             }
         except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"Archivos guardados, pero falló la ingesta ETL: {exc}")
+            alerta_etl = f"Los registros válidos se guardaron, pero ocurrió una alerta en el recálculo: {exc}"
 
-    return {"status": "ok", "archivos_actualizados": guardados, "resumen_corrida": resumen_corrida}
+    return {
+        "status": "ok" if guardados else "con_alertas",
+        "archivos_actualizados": guardados,
+        "resultados": resultados_archivos,
+        "resumen_corrida": resumen_corrida,
+        "alerta_etl": alerta_etl,
+    }
 
 
 @app.post("/api/historico/congelar")

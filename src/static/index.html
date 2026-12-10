@@ -618,8 +618,10 @@
               <p class="text-sm font-bold text-slate-800">Arrastra y suelta aquí tus archivos <span class="text-copgreen-700">.csv</span></p>
               <p class="text-xs text-slate-500 mt-1">Ideal para cargar trimestralmente <code class="bg-slate-200 px-1 rounded">vtas_real_12m_qlik.csv</code> o anualmente <code class="bg-slate-200 px-1 rounded">ppto_ventas_totales.csv</code>.</p>
             </div>
+            <div id="panel-resultados-carga" class="hidden space-y-2.5"></div>
+
             <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Inventario de Fuentes en <code class="text-slate-700">data/base/</code></h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Inventario de Fuentes en <code class="text-slate-700">data/base/</code> (Descarga la plantilla guía antes de cargar)</h3>
               <div id="grid-archivos-base" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </div>
           </div>
@@ -2004,10 +2006,17 @@
             <div class="text-[11px] text-slate-600 truncate mt-0.5">${a.titulo}</div>
             <div class="text-[10px] text-slate-400 mt-0.5">${a.grupo} · ${a.existe ? a.tamano_kb + ' KB · ' + a.ultima_modificacion : 'No cargado'}</div>
           </div>
-          <label class="shrink-0 bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
-            Subir CSV
-            <input type="file" accept=".csv" class="hidden" onchange="subirArchivoIndividual(this.files[0], '${a.filename}')" />
-          </label>
+          <div class="shrink-0 flex items-center gap-1.5">
+            <a href="/api/plantillas/${a.filename}" download
+               class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition"
+               title="Descargar archivo CSV guía con la estructura exacta">
+              📄 Plantilla
+            </a>
+            <label class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
+              Subir CSV
+              <input type="file" accept=".csv" class="hidden" onchange="subirArchivoIndividual(this.files[0], '${a.filename}')" />
+            </label>
+          </div>
         </div>`).join('');
     }
 
@@ -2017,18 +2026,63 @@
       if (ev.dataTransfer.files.length) subirArchivosSeleccionados(ev.dataTransfer.files);
     }
 
+    function renderizarResultadosCarga(data) {
+      const panel = document.getElementById('panel-resultados-carga');
+      if (!panel) return;
+      panel.classList.remove('hidden');
+
+      const cards = (data.resultados || []).map(r => {
+        const estilos = {
+          ok: 'bg-copgreen-50 border-copgreen-600/40 text-copgreen-900',
+          parcial: 'bg-amber-50 border-amber-400 text-amber-950',
+          rechazado: 'bg-rose-50 border-rose-400 text-rose-950',
+        }[r.estado] || 'bg-slate-50 border-slate-300 text-slate-800';
+
+        const icono = { ok: '✅', parcial: '⚠️', rechazado: '❌' }[r.estado] || 'ℹ️';
+        const btnNovedades = r.reporte_novedades_url
+          ? `<a href="${r.reporte_novedades_url}" download class="shrink-0 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition">📥 Descargar Novedades CSV (${r.registros_rechazados})</a>`
+          : '';
+
+        return `
+          <div class="border rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 ${estilos}">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold flex items-center gap-1.5">
+                <span>${icono}</span>
+                <span class="font-mono">${r.archivo}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/70 border font-bold">
+                  Cargados: ${r.registros_cargados} · Rechazados: ${r.registros_rechazados}
+                </span>
+              </div>
+              <div class="text-xs mt-1">${r.mensaje}</div>
+            </div>
+            ${btnNovedades}
+          </div>`;
+      }).join('');
+
+      const alertaEtl = data.alerta_etl
+        ? `<div class="border border-rose-400 bg-rose-50 text-rose-900 rounded-xl p-3 text-xs font-semibold">⚠️ ${data.alerta_etl}</div>`
+        : '';
+
+      panel.innerHTML = cards + alertaEtl;
+    }
+
     async function subirArchivosSeleccionados(fileList) {
       const formData = new FormData();
       for (const f of fileList) formData.append('files', f);
       formData.append('recalcular_bd', 'true');
-      mostrarToast('⏳ Procesando archivos y recalculando tendencias...');
+      mostrarToast('⏳ Validando estructura y registros...');
       const resp = await fetch('/api/upload-base', { method: 'POST', body: formData });
       const data = await resp.json();
       if (resp.ok) {
-        mostrarToast(`✅ Actualizado: PPTO=${data.resumen_corrida.planta_total_ppto} | Ventas=${data.resumen_corrida.planta_total_vtar}`);
-        await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs(), cargarFiltrosGeograficos()]);
+        renderizarResultadosCarga(data);
+        if (data.resumen_corrida) {
+          mostrarToast(`✅ Carga finalizada: PPTO=${data.resumen_corrida.planta_total_ppto} | Ventas=${data.resumen_corrida.planta_total_vtar}`);
+          await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs(), cargarFiltrosGeograficos()]);
+        } else {
+          mostrarToast('⚠️ Revisar alertas de validación en el panel de carga.');
+        }
       } else {
-        alert('Error: ' + data.detail);
+        alert('Error: ' + (data.detail || 'No se pudo procesar la carga'));
       }
     }
 
@@ -2038,14 +2092,19 @@
       formData.append('files', file);
       formData.append('target_filename', targetName);
       formData.append('recalcular_bd', 'true');
-      mostrarToast(`⏳ Cargando ${targetName}...`);
+      mostrarToast(`⏳ Validando ${targetName}...`);
       const resp = await fetch('/api/upload-base', { method: 'POST', body: formData });
       const data = await resp.json();
       if (resp.ok) {
-        mostrarToast(`✅ ${targetName} actualizado.`);
-        await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs(), cargarFiltrosGeograficos()]);
+        renderizarResultadosCarga(data);
+        if (data.resumen_corrida) {
+          mostrarToast(`✅ ${targetName} procesado.`);
+          await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs(), cargarFiltrosGeograficos()]);
+        } else {
+          mostrarToast(`⚠️ ${targetName} presentó alertas de validación.`);
+        }
       } else {
-        alert('Error: ' + data.detail);
+        alert('Error: ' + (data.detail || 'No se pudo procesar el archivo'));
       }
     }
 
