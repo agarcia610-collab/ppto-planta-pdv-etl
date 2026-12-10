@@ -1,0 +1,14 @@
+parametros_modelo:
+  anio_presupuesto: 2026
+  metas_productividad:
+    autoservicio: 45000.0
+    tradicional: 37000.0
+  reglas_redondeo_planta:
+    umbral_medio_tiempo: 0.20
+    umbral_tiempo_completo: 0.60
+    piso_minimo_operativo: 2.0
+  reglas_distribucion_cargos:
+    admon_fijo: 1.0
+    subadmon_fijo: 1.0
+    umbral_redondeo_auxiliar: 0.60
+    recargo_turno_24h: 1.0
