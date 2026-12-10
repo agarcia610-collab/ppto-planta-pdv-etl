@@ -114,3 +114,40 @@ CREATE TABLE IF NOT EXISTS out_resultado_ppto_pdv (
     vtar_auxiliar NUMERIC(10,2),
     fecha_corrida TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS hist_versiones_ppto (
+    version_id VARCHAR(60) PRIMARY KEY,
+    anio_ppto INTEGER NOT NULL,
+    nombre_version VARCHAR(120) NOT NULL,
+    meta_autoservicio NUMERIC(14,2),
+    meta_tradicional NUMERIC(14,2),
+    total_pdvs INTEGER,
+    planta_real_momento NUMERIC(12,2),
+    planta_aprobada_ppto NUMERIC(12,2),
+    planta_aprobada_vtar NUMERIC(12,2),
+    comentario TEXT,
+    fecha_congelamiento TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS hist_presupuesto_pdv (
+    version_id VARCHAR(60) NOT NULL,
+    anio_ppto INTEGER NOT NULL,
+    cod_contable VARCHAR(15) NOT NULL,
+    cod_com VARCHAR(15),
+    zona VARCHAR(100),
+    ciudad VARCHAR(100),
+    punto_de_venta VARCHAR(150),
+    unidad_negocio VARCHAR(50),
+    servicio_24h VARCHAR(5),
+    vta_ppto_total NUMERIC(18,4),
+    vta_real_12m NUMERIC(18,4),
+    planta_real_sin_medicos NUMERIC(10,2),
+    planta_calc_ppto NUMERIC(10,2),
+    ajuste_manual NUMERIC(10,2),
+    planta_final_aprobada NUMERIC(10,2),
+    admon NUMERIC(10,2),
+    subadmon NUMERIC(10,2),
+    asesor NUMERIC(10,2),
+    auxiliar NUMERIC(10,2),
+    PRIMARY KEY (version_id, cod_contable)
+);
