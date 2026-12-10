@@ -354,11 +354,11 @@ def ejecutar_calculo_desde_bd(
     # Clasificación Gerencial de Cuadrante Comercial
     cond_vta_supera_ppto = (df["vta_real_prom_mes"] > df["ppto_vta_total_mes"] * 1.02) & (df["ppto_vta_total_mes"] > 0)
     cond_aceleracion_reciente = (df["impulso_2m_pct"] >= 6.0) | (df["tendencia_6m_pct"] >= 6.0)
-    cond_enfriamiento = (df["tendencia_6m_pct"] <= -6.0) | (df["impulso_2m_pct"] <= -8.0)
+    cond_enfriamiento = (df["tendencia_6m_pct"] <= -5.0) | (df["impulso_2m_pct"] <= -5.0)
 
     df["diagnostico_comercial"] = np.select(
-        [cond_vta_supera_ppto, cond_aceleracion_reciente, cond_enfriamiento],
-        ["VENTA_SUPERA_PPTO", "ACELERACION_COMERCIAL", "ENFRIAMIENTO_RIESGO_PYG"],
+        [cond_enfriamiento, cond_vta_supera_ppto, cond_aceleracion_reciente],
+        ["ENFRIAMIENTO_RIESGO_PYG", "VENTA_SUPERA_PPTO", "ACELERACION_COMERCIAL"],
         default="ESTABLE_ALINEADO",
     )
 
