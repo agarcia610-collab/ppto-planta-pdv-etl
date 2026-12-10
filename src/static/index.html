@@ -430,9 +430,13 @@
             <span class="font-bold text-sm">📍 Filtros de Análisis: Detalle PDV P&G vs. Ventas</span>
             <span id="dg-contexto-badge" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">Consolidado Nacional</span>
           </div>
-          <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <select id="dg-filtro-zona" onchange="cargarDetallePDVGlobal()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white font-medium">
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <select id="dg-filtro-zona" onchange="alCambiarZonaDG()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white font-medium">
               <option value="">Todas las Zonas (Nacional)</option>
+            </select>
+
+            <select id="dg-filtro-ciudad" onchange="cargarDetallePDVGlobal()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white font-medium">
+              <option value="">Todas las Ciudades</option>
             </select>
 
             <select id="dg-filtro-concepto" onchange="cargarDetallePDVGlobal()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white font-medium">
@@ -1020,6 +1024,7 @@
         if (selZonaDG) selZonaDG.appendChild(opt.cloneNode(true));
       });
       poblarSelectorCiudades('');
+      poblarSelectorCiudadesDG('');
     }
 
     function poblarSelectorCiudades(zonaSeleccionada) {
@@ -1493,8 +1498,32 @@
       cargarDetallePDVGlobal();
     }
 
+    function poblarSelectorCiudadesDG(zonaSeleccionada) {
+      const selCiudad = document.getElementById('dg-filtro-ciudad');
+      if (!selCiudad) return;
+      const valorPrevio = selCiudad.value;
+      selCiudad.innerHTML = '<option value="">Todas las Ciudades</option>';
+      const filtradas = zonaSeleccionada ? catalogoCiudades.filter(c => c.zona === zonaSeleccionada) : catalogoCiudades;
+      const mapa = new Map();
+      filtradas.forEach(c => mapa.set(c.ciudad, (mapa.get(c.ciudad) || 0) + c.num_pdv));
+      Array.from(mapa.entries()).sort((a, b) => a[0].localeCompare(b[0])).forEach(([ciudad, conteo]) => {
+        const opt = document.createElement('option');
+        opt.value = ciudad;
+        opt.textContent = `${ciudad} (${conteo})`;
+        selCiudad.appendChild(opt);
+      });
+      if (mapa.has(valorPrevio)) selCiudad.value = valorPrevio;
+    }
+
+    function alCambiarZonaDG() {
+      poblarSelectorCiudadesDG(document.getElementById('dg-filtro-zona').value);
+      cargarDetallePDVGlobal();
+    }
+
     function limpiarFiltrosDetalleGlobal() {
       document.getElementById('dg-filtro-zona').value = '';
+      poblarSelectorCiudadesDG('');
+      document.getElementById('dg-filtro-ciudad').value = '';
       document.getElementById('dg-filtro-concepto').value = '';
       document.getElementById('dg-buscar-pdv').value = '';
       cargarDetallePDVGlobal();
@@ -1502,11 +1531,13 @@
 
     async function cargarDetallePDVGlobal() {
       const zona = document.getElementById('dg-filtro-zona').value;
+      const ciudad = document.getElementById('dg-filtro-ciudad').value;
       const concepto = document.getElementById('dg-filtro-concepto').value;
       const buscar = document.getElementById('dg-buscar-pdv').value;
 
       const params = new URLSearchParams();
       if (zona) params.append('zona', zona);
+      if (ciudad) params.append('ciudad', ciudad);
       if (concepto) params.append('diagnostico', concepto);
       if (buscar) params.append('buscar', buscar);
 

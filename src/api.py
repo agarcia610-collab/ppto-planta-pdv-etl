@@ -794,6 +794,7 @@ def eliminar_version_historica(version_id: str):
 @app.get("/api/detalle-pdv-global")
 def obtener_detalle_pdv_global(
     zona: Optional[str] = Query(None),
+    ciudad: Optional[str] = Query(None),
     diagnostico: Optional[str] = Query(None),
     buscar: Optional[str] = Query(None),
     limit: int = Query(1000, le=1500),
@@ -815,8 +816,10 @@ def obtener_detalle_pdv_global(
         if col_def not in df.columns:
             df[col_def] = val_def
 
-    # 1. Contexto geográfico para la gráfica pastel (Nacional o Zona seleccionada)
+    # 1. Contexto geográfico para la gráfica pastel (Nacional, Zona y/o Ciudad)
     df_ctx = df[df["zona"] == zona].copy() if zona else df.copy()
+    if ciudad:
+        df_ctx = df_ctx[df_ctx["ciudad"] == ciudad].copy()
     total_ctx = int(len(df_ctx))
 
     conceptos_orden = [
@@ -866,7 +869,7 @@ def obtener_detalle_pdv_global(
     cols_exist = [c for c in cols if c in df_filt.columns]
 
     return {
-        "contexto": f"Zona: {zona}" if zona else "Consolidado Nacional",
+        "contexto": " · ".join([p for p in [f"Zona: {zona}" if zona else "", f"Ciudad: {ciudad}" if ciudad else ""] if p]) or "Consolidado Nacional",
         "total_pdvs_contexto": total_ctx,
         "total_filtrados": int(len(df_filt)),
         "participacion": participacion,
