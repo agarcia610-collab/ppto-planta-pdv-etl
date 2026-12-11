@@ -134,6 +134,15 @@ def calcular_spn_completo() -> dict[str, Any]:
     clusters["spn_asesor_vtar"] = _round_half_up(clusters["vtar_asesor"] / factor)
     clusters["spn_auxiliar_vtar"] = _round_half_up(clusters["vtar_auxiliar"] / factor)
 
+    # Regla de respaldo: si un cluster queda con 0 SPN pero su planta fija total es >= 8, asignar +1 SPN a Ad/Sub
+    planta_fija_ppto_c = clusters["ppto_admon_sub"] + clusters["ppto_asesor"] + clusters["ppto_auxiliar"]
+    sin_spn_ppto = (clusters["spn_admon_ppto"] + clusters["spn_asesor_ppto"] + clusters["spn_auxiliar_ppto"]) == 0
+    clusters["spn_admon_ppto"] = np.where(sin_spn_ppto & (planta_fija_ppto_c >= 8.0), 1.0, clusters["spn_admon_ppto"])
+
+    planta_fija_vtar_c = clusters["vtar_admon_sub"] + clusters["vtar_asesor"] + clusters["vtar_auxiliar"]
+    sin_spn_vtar = (clusters["spn_admon_vtar"] + clusters["spn_asesor_vtar"] + clusters["spn_auxiliar_vtar"]) == 0
+    clusters["spn_admon_vtar"] = np.where(sin_spn_vtar & (planta_fija_vtar_c >= 8.0), 1.0, clusters["spn_admon_vtar"])
+
     # 3. Aplicar Bolsa Anual Congelada si existe (conserva SPN inicial aunque se cierren PDVs)
     try:
         bolsa = pd.read_sql("SELECT * FROM cfg_spn_bolsa_congelada WHERE usar_bolsa_congelada = TRUE", ENGINE)
