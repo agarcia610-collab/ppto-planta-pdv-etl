@@ -804,17 +804,36 @@
               <strong>Reglas de Operación:</strong> Si desmarcas <strong>Activo</strong> (cierre de PDV en el año) y tienes la <em>Bolsa Anual Congelada</em>, el SPN del cluster se redistribuye automáticamente entre los PDVs activos restantes. Si desmarcas <strong>Participa en Distribución</strong>, el PDV suma al cálculo del cluster pero queda en <code>0</code> de gasto SPN.
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <select id="gspn-filtro-zona" onchange="cargarGobiernoSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <select id="gspn-filtro-zona" onchange="alCambiarZonaGSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
                 <option value="">Todas las Zonas</option>
               </select>
+
+              <!-- Filtro Multiselección de Clusters -->
+              <div class="relative" id="gspn-cluster-dropdown-wrap">
+                <button type="button" onclick="toggleDropdownClustersGSPN()"
+                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white flex items-center justify-between text-left hover:border-copgreen-600">
+                  <span id="gspn-clusters-btn-lbl" class="truncate text-slate-700 font-medium">Todos los Clusters SPN</span>
+                  <span class="text-slate-400 ml-2">▾</span>
+                </button>
+                <div id="gspn-clusters-dropdown" class="hidden absolute left-0 mt-1 w-full min-w-[290px] bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-2.5 space-y-2">
+                  <div class="flex items-center gap-1.5">
+                    <input id="gspn-cluster-search" type="text" placeholder="Filtrar clusters..." oninput="renderizarOpcionesClustersGSPN()"
+                           class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-copgreen-600" />
+                    <button type="button" onclick="limpiarClustersSeleccionadosGSPN()" class="text-[11px] text-rose-600 hover:underline font-bold px-1.5 shrink-0">Limpiar</button>
+                  </div>
+                  <div id="gspn-clusters-list" class="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+                </div>
+              </div>
+
               <select id="gspn-filtro-estado" onchange="cargarGobiernoSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
                 <option value="">Todos los PDVs</option>
                 <option value="ACTIVOS">Solo Activos</option>
                 <option value="CERRADOS">🔴 PDVs Cerrados en el Año</option>
                 <option value="EXCLUIDOS_DIST">🛡️ Excluidos de Distribución (Favor Gasto)</option>
               </select>
-              <input id="gspn-buscar" type="text" placeholder="🔍 Buscar código, PDV, ciudad o cluster..." oninput="cargarGobiernoSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+
+              <input id="gspn-buscar" type="text" placeholder="🔍 Buscar código, PDV o ciudad..." oninput="cargarGobiernoSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
             </div>
 
             <div class="overflow-x-auto border border-slate-200 rounded-lg">
@@ -990,6 +1009,48 @@
             💾 Guardar Decisión por Cargo
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL SELECTOR DE MUNICIPIOS DEL CLUSTER SPN (SIN ESCRITURA LIBRE) -->
+  <!-- =================================================================== -->
+  <div id="modal-cluster-spn" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="bg-copgreen-600 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 id="mcspn-titulo" class="text-sm font-extrabold">Reasignar Cluster SPN</h3>
+          <p id="mcspn-subtitulo" class="text-[11px] text-emerald-100 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="cerrarModalClusterSPN()" class="text-white/80 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-700">Marca los municipios que comparten SPN:</span>
+          <button type="button" onclick="dejarSoloEnSuMunicipio()"
+                  class="text-[11px] bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 px-2.5 py-1 rounded-lg font-bold transition">
+            📍 Dejar solo en su municipio
+          </button>
+        </div>
+
+        <input id="mcspn-buscar-mun" type="text" placeholder="🔍 Filtrar municipios de la zona..." oninput="renderizarCheckboxesMunicipiosModal()"
+               class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-copgreen-600" />
+
+        <div id="mcspn-lista-municipios" class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl p-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-50"></div>
+
+        <div class="bg-copgreen-50 border border-copgreen-600/30 rounded-xl p-3">
+          <div class="text-[10px] font-extrabold uppercase text-copgreen-800">Nombre Canónico Resultante (Automático)</div>
+          <div id="mcspn-preview" class="text-xs font-mono font-bold text-copgreen-900 mt-1 break-words"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border-t border-slate-200 px-5 py-3 flex justify-end gap-2">
+        <button type="button" onclick="cerrarModalClusterSPN()" class="text-xs border border-slate-300 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-lg font-semibold">Cancelar</button>
+        <button type="button" onclick="confirmarModalClusterSPN()" class="text-xs bg-copgreen-600 hover:bg-copgreen-700 text-white px-4 py-2 rounded-lg font-bold shadow-xs">
+          💾 Aplicar y Guardar Cluster
+        </button>
       </div>
     </div>
   </div>
@@ -2407,16 +2468,84 @@
       }
     }
 
+    let gspnClustersDisponibles = [];
+    let gspnClustersSeleccionados = new Set();
+    let gspnCiudadesPorZona = {};
+    let gspnPdvModal = null;
+    let gspnMunicipiosMarcados = new Set();
+
+    function toggleDropdownClustersGSPN() {
+      document.getElementById('gspn-clusters-dropdown').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (ev) => {
+      const wrap = document.getElementById('gspn-cluster-dropdown-wrap');
+      const dd = document.getElementById('gspn-clusters-dropdown');
+      if (wrap && dd && !wrap.contains(ev.target)) dd.classList.add('hidden');
+    });
+
+    function actualizarLabelClustersGSPN() {
+      const lbl = document.getElementById('gspn-clusters-btn-lbl');
+      const n = gspnClustersSeleccionados.size;
+      if (n === 0) lbl.innerText = 'Todos los Clusters SPN';
+      else if (n === 1) lbl.innerText = Array.from(gspnClustersSeleccionados)[0];
+      else lbl.innerText = `${n} Clusters seleccionados`;
+    }
+
+    function renderizarOpcionesClustersGSPN() {
+      const q = (document.getElementById('gspn-cluster-search').value || '').toLowerCase().trim();
+      const lista = document.getElementById('gspn-clusters-list');
+      const filtrados = gspnClustersDisponibles.filter(c => c.toLowerCase().includes(q));
+      if (!filtrados.length) {
+        lista.innerHTML = '<div class="p-2 text-slate-400">Sin clusters coincidentes</div>';
+        return;
+      }
+      lista.innerHTML = filtrados.map(c => {
+        const checked = gspnClustersSeleccionados.has(c) ? 'checked' : '';
+        const safe = c.replace(/'/g, "\\'");
+        return `
+          <label class="flex items-center gap-2 py-1.5 px-1.5 hover:bg-copgreen-50 rounded cursor-pointer">
+            <input type="checkbox" ${checked} onchange="toggleClusterFiltroGSPN('${safe}', this.checked)" class="w-3.5 h-3.5 accent-copgreen-600 shrink-0" />
+            <span class="text-slate-700 leading-tight">${c}</span>
+          </label>`;
+      }).join('');
+    }
+
+    function toggleClusterFiltroGSPN(cluster, isChecked) {
+      if (isChecked) gspnClustersSeleccionados.add(cluster);
+      else gspnClustersSeleccionados.delete(cluster);
+      actualizarLabelClustersGSPN();
+      cargarGobiernoSPN();
+    }
+
+    function limpiarClustersSeleccionadosGSPN() {
+      gspnClustersSeleccionados.clear();
+      actualizarLabelClustersGSPN();
+      renderizarOpcionesClustersGSPN();
+      cargarGobiernoSPN();
+    }
+
+    function alCambiarZonaGSPN() {
+      gspnClustersSeleccionados.clear();
+      actualizarLabelClustersGSPN();
+      cargarGobiernoSPN();
+    }
+
     async function cargarGobiernoSPN() {
       const zona = document.getElementById('gspn-filtro-zona').value;
       const estado = document.getElementById('gspn-filtro-estado').value;
       const buscar = document.getElementById('gspn-buscar').value;
       const params = new URLSearchParams();
       if (zona) params.append('zona', zona);
+      gspnClustersSeleccionados.forEach(c => params.append('clusters', c));
       if (estado) params.append('estado', estado);
       if (buscar) params.append('buscar', buscar);
 
       const d = await (await fetch(`/api/spn/reglas-pdv?${params.toString()}`)).json();
+      gspnClustersDisponibles = d.clusters_disponibles || [];
+      gspnCiudadesPorZona = d.ciudades_por_zona || {};
+      renderizarOpcionesClustersGSPN();
+
       currentGobiernoSpn = d.items;
       paginaActualGspn = 1;
       document.getElementById('gspn-contador').innerText = `${d.total} PDVs`;
@@ -2426,7 +2555,7 @@
     function renderizarTablaGobiernoSpn() {
       const start = (paginaActualGspn - 1) * ITEMS_POR_PAGINA;
       const slice = currentGobiernoSpn.slice(start, start + ITEMS_POR_PAGINA);
-      document.getElementById('tabla-gobierno-spn').innerHTML = slice.map(r => `
+      document.getElementById('tabla-gobierno-spn').innerHTML = slice.map((r, idx) => `
         <tr class="${!r.activo_operacion ? 'bg-rose-50/40' : (!r.participa_distribucion ? 'bg-amber-50/40' : 'hover:bg-slate-50')}">
           <td class="py-2 px-3 font-mono font-bold text-slate-700">${r.cod_contable}</td>
           <td class="py-2 px-3">
@@ -2434,8 +2563,13 @@
             <div class="text-[10px] text-slate-500">${r.ciudad} · ${r.zona}</div>
           </td>
           <td class="py-2 px-3">
-            <input id="gspn-mun-${r.cod_contable}" type="text" value="${r.municipios_comparten_spn}"
-                   class="w-full border border-slate-300 rounded px-2 py-1 text-xs" />
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">${r.municipios_comparten_spn}</span>
+              <button type="button" onclick="abrirModalClusterSPN(${start + idx})"
+                      class="shrink-0 bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 px-2 py-1 rounded-lg text-[11px] font-bold transition">
+                🧩 Reasignar
+              </button>
+            </div>
           </td>
           <td class="py-2 px-3 text-center">
             <input id="gspn-act-${r.cod_contable}" type="checkbox" ${r.activo_operacion ? 'checked' : ''} class="w-4 h-4 accent-copgreen-600 cursor-pointer" />
@@ -2445,7 +2579,8 @@
           </td>
           <td class="py-2 px-3 text-right font-mono font-bold text-copgreen-700">${Number(r.dist_total_ppto).toFixed(2)}</td>
           <td class="py-2 px-3 text-center">
-            <button onclick="guardarReglaSPN('${r.cod_contable}')" class="bg-copgreen-600 hover:bg-copgreen-700 text-white px-2.5 py-1 rounded text-[11px] font-bold">
+            <button type="button" onclick="guardarReglaSPN('${r.cod_contable}', '${r.municipios_comparten_spn.replace(/'/g, "\\'")}')"
+                    class="bg-copgreen-600 hover:bg-copgreen-700 text-white px-2.5 py-1 rounded text-[11px] font-bold">
               💾 Guardar
             </button>
           </td>
@@ -2453,20 +2588,88 @@
       renderizarControlesPaginacion('paginacion-gobierno-spn', paginaActualGspn, currentGobiernoSpn.length, 'cambiarPaginaGspn');
     }
 
-    async function guardarReglaSPN(cod) {
+    function abrirModalClusterSPN(idx) {
+      const r = currentGobiernoSpn[idx];
+      if (!r) return;
+      gspnPdvModal = r;
+      gspnMunicipiosMarcados = new Set(
+        String(r.municipios_comparten_spn || r.ciudad).split('-').map(s => s.trim()).filter(Boolean)
+      );
+      document.getElementById('mcspn-titulo').innerText = `Cluster SPN · ${r.punto_de_venta} (${r.cod_contable})`;
+      document.getElementById('mcspn-subtitulo').innerText = `Municipio base: ${r.ciudad} · ${r.zona}`;
+      document.getElementById('mcspn-buscar-mun').value = '';
+      renderizarCheckboxesMunicipiosModal();
+      const modal = document.getElementById('modal-cluster-spn');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function cerrarModalClusterSPN() {
+      const modal = document.getElementById('modal-cluster-spn');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      gspnPdvModal = null;
+    }
+
+    function renderizarCheckboxesMunicipiosModal() {
+      if (!gspnPdvModal) return;
+      const q = (document.getElementById('mcspn-buscar-mun').value || '').toLowerCase().trim();
+      const baseZona = gspnCiudadesPorZona[gspnPdvModal.zona] || [];
+      const todos = Array.from(new Set([...baseZona, ...Array.from(gspnMunicipiosMarcados)])).sort((a, b) => a.localeCompare(b));
+      const filtrados = todos.filter(m => m.toLowerCase().includes(q));
+
+      document.getElementById('mcspn-lista-municipios').innerHTML = filtrados.map(m => {
+        const chk = gspnMunicipiosMarcados.has(m) ? 'checked' : '';
+        const safe = m.replace(/'/g, "\\'");
+        const esPropio = m === gspnPdvModal.ciudad ? ' <span class="text-[10px] text-copgreen-700 font-bold">(Propio)</span>' : '';
+        return `
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-copgreen-600 cursor-pointer text-xs">
+            <input type="checkbox" ${chk} onchange="toggleMunicipioModal('${safe}', this.checked)" class="w-4 h-4 accent-copgreen-600 shrink-0" />
+            <span class="truncate font-medium text-slate-800">${m}${esPropio}</span>
+          </label>`;
+      }).join('');
+
+      const canonico = Array.from(gspnMunicipiosMarcados).sort((a, b) => a.localeCompare(b)).join(' - ');
+      document.getElementById('mcspn-preview').innerText = canonico || '⚠️ Selecciona al menos un municipio';
+    }
+
+    function toggleMunicipioModal(mun, isChecked) {
+      if (isChecked) gspnMunicipiosMarcados.add(mun);
+      else gspnMunicipiosMarcados.delete(mun);
+      renderizarCheckboxesMunicipiosModal();
+    }
+
+    function dejarSoloEnSuMunicipio() {
+      if (!gspnPdvModal) return;
+      gspnMunicipiosMarcados = new Set([gspnPdvModal.ciudad]);
+      renderizarCheckboxesMunicipiosModal();
+    }
+
+    async function confirmarModalClusterSPN() {
+      if (!gspnPdvModal) return;
+      const canonico = Array.from(gspnMunicipiosMarcados).sort((a, b) => a.localeCompare(b)).join(' - ');
+      if (!canonico) return alert('Debes marcar al menos un municipio.');
+      const cod = gspnPdvModal.cod_contable;
+      cerrarModalClusterSPN();
+      await guardarReglaSPN(cod, canonico);
+    }
+
+    async function guardarReglaSPN(cod, clusterCanonico) {
       const payload = {
         cod_contable: cod,
-        municipios_comparten_spn: document.getElementById(`gspn-mun-${cod}`).value.trim(),
+        municipios_comparten_spn: clusterCanonico,
         activo_operacion: document.getElementById(`gspn-act-${cod}`).checked,
         participa_distribucion: document.getElementById(`gspn-part-${cod}`).checked,
-        observacion: 'Actualizado desde Gestión Clusters SPN',
+        observacion: 'Actualizado desde Gestión Clusters SPN (Selector Canónico)',
       };
       const resp = await fetch('/api/spn/reglas-pdv', {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
       });
       if (resp.ok) {
-        mostrarToast(`✅ PDV ${cod} actualizado. Distribución SPN recalculada.`);
+        mostrarToast(`✅ PDV ${cod} actualizado -> ${clusterCanonico}`);
         cargarGobiernoSPN();
+      } else {
+        alert('No se pudo guardar: ' + (await resp.text()));
       }
     }
 

@@ -1021,14 +1021,24 @@ def gestionar_bolsa_congelada(activar: bool = Query(True)):
 @app.get("/api/spn/reglas-pdv")
 def listar_reglas_spn_pdv(
     zona: Optional[str] = Query(None),
+    clusters: Optional[List[str]] = Query(None),
     estado: Optional[str] = Query(None),
     buscar: Optional[str] = Query(None),
 ):
     res = calcular_spn_completo()
-    df = res["pdvs_df"].copy()
+    df_all = res["pdvs_df"].copy()
 
-    if zona:
-        df = df[df["zona"] == zona]
+    # Catálogo oficial de municipios por zona (para el selector por checkboxes)
+    ciudades_por_zona = {
+        z: sorted(grp["ciudad"].dropna().astype(str).str.strip().unique().tolist())
+        for z, grp in df_all.groupby("zona")
+    }
+
+    df = df_all[df_all["zona"] == zona].copy() if zona else df_all.copy()
+    clusters_disponibles = sorted(df["municipios_comparten_spn"].dropna().astype(str).unique().tolist())
+
+    if clusters:
+        df = df[df["municipios_comparten_spn"].isin(clusters)]
     if estado == "CERRADOS":
         df = df[~df["activo_operacion"]]
     elif estado == "EXCLUIDOS_DIST":
@@ -1049,10 +1059,10 @@ def listar_reglas_spn_pdv(
         "municipios_comparten_spn", "activo_operacion", "participa_distribucion",
         "obs_spn", "ppto_planta_act", "dist_total_ppto", "fin_total_ppto",
     ]
-    clusters_disponibles = sorted(res["clusters_df"]["municipios_comparten_spn"].unique().tolist())
     return {
         "total": int(len(df)),
         "clusters_disponibles": clusters_disponibles,
+        "ciudades_por_zona": ciudades_por_zona,
         "items": df[cols].fillna("").to_dict(orient="records"),
     }
 
@@ -1060,6 +1070,12 @@ def listar_reglas_spn_pdv(
 @app.post("/api/spn/reglas-pdv")
 def guardar_regla_spn_pdv(payload: ReglaSpnPdvInput):
     cod = payload.cod_contable.strip()
+    # Normalización canónica: elimina espacios extras, duplicados y ordena alfabéticamente
+    partes = sorted({p.strip() for p in payload.municipios_comparten_spn.split("-") if p.strip()})
+    if not partes:
+        raise HTTPException(status_code=400, detail="Debe seleccionar al menos un municipio para el cluster.")
+    cluster_canonico = " - ".join(partes)
+
     with ENGINE.begin() as conn:
         conn.execute(text("DELETE FROM cfg_spn_pdv_reglas WHERE cod_contable = :cod"), {"cod": cod})
         conn.execute(
@@ -1073,13 +1089,13 @@ def guardar_regla_spn_pdv(payload: ReglaSpnPdvInput):
             ),
             {
                 "cod": cod,
-                "mun": payload.municipios_comparten_spn.strip(),
+                "mun": cluster_canonico,
                 "act": payload.activo_operacion,
                 "part": payload.participa_distribucion,
                 "obs": payload.observacion.strip(),
             },
         )
-    return {"status": "ok", "cod_contable": cod}
+    return {"status": "ok", "cod_contable": cod, "municipios_comparten_spn": cluster_canonico}
 
 
 @app.get("/api/spn/historico")
