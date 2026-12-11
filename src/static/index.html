@@ -206,28 +206,9 @@
             </div>
 
             <div class="p-5 flex-1">
-              <div id="zona-chart-container" class="w-full space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                <span id="zona-chart-subtitulo" class="text-[11px] text-slate-600 font-medium">
-                  Escala real por zona · Afuera: <strong>Total Personas</strong> · Adentro: <strong>Variación % (y Δ pers.) vs. Planta Real</strong>
-                </span>
-                <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-[11px] font-bold">
-                  <button type="button" id="btn-zchart-escenarios" onclick="cambiarModoGraficoZonas('escenarios')"
-                          class="px-2.5 py-1 rounded-md bg-copgreen-600 text-white transition">
-                    📊 Comparativo Escenarios
-                  </button>
-                  <button type="button" id="btn-zchart-cargos" onclick="cambiarModoGraficoZonas('cargos')"
-                          class="px-2.5 py-1 rounded-md text-slate-600 hover:bg-slate-100 transition">
-                    🧩 Composición por Cargo (%)
-                  </button>
-                </div>
-              </div>
-              <div id="zona-chart-canvas-wrap" class="h-[620px] w-full">
-                <canvas id="zonasChart"></canvas>
-              </div>
-            </div>
+              
 
-              <div id="zona-table-container" class="hidden overflow-x-auto max-h-80">
+              <div id="zona-table-container" class="overflow-x-auto max-h-[560px] border border-slate-200 rounded-lg">
                 <table class="w-full text-xs text-left">
                   <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] sticky top-0 border-b">
                     <tr>
@@ -236,8 +217,9 @@
                       <th class="py-2.5 px-3 text-right">Planta Real</th>
                       <th class="py-2.5 px-3 text-right">PPTO Ant.</th>
                       <th class="py-2.5 px-3 text-right">Final (Base PPTO)</th>
-                      <th class="py-2.5 px-3 text-right">Var. vs Real</th>
-                      <th class="py-2.5 px-3 text-right">Final (Venta 12M)</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. PPTO vs Real</th>
+                    <th class="py-2.5 px-3 text-right">Final (Venta 12M)</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. Venta vs Real</th>
                     </tr>
                   </thead>
                   <tbody id="tabla-zonas" class="divide-y divide-slate-100"></tbody>
@@ -1383,13 +1365,14 @@
           <td class="py-2.5 px-3 text-right font-extrabold text-copgreen-700">${z.ppto_final_base_ppto.toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right">${badgeVariacion(z.variacion_vs_real)}</td>
           <td class="py-2.5 px-3 text-right font-extrabold text-teal-700">${z.ppto_final_base_vtar.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(z.ppto_final_base_vtar || 0) - Number(z.planta_real || 0))}</td>
         </tr>
       `).join('');
 
       const ctx = document.getElementById('zonasChart').getContext('2d');
-      if (zonasChart) zonasChart.destroy();
+      if (typeof zonasChart !== 'undefined' && zonasChart) zonasChart.destroy();
       window._ultimasZonasResumen = zonas;
-      await dibujarGraficoZonasEjecutivo();
+      // Gráfico zonal retirado: Tabla Resumen activa por defecto
     }
 
     function irAZona(zona) {
@@ -2744,7 +2727,7 @@
       const canvas = document.getElementById('zonasChart');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      if (zonasChart) zonasChart.destroy();
+      if (typeof zonasChart !== 'undefined' && zonasChart) zonasChart.destroy();
 
       const labels = zonas.map(z => z.zona.replace('ZONA ', ''));
 
