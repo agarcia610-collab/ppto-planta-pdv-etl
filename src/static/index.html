@@ -209,7 +209,7 @@
               <div id="zona-chart-container" class="w-full space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
                 <span id="zona-chart-subtitulo" class="text-[11px] text-slate-600 font-medium">
-                  Escala real por zona · Etiqueta externa: <strong>Personas</strong> · Etiqueta interna: <strong>% Cobertura vs. Planta Real</strong>
+                  Escala real por zona · Afuera: <strong>Total Personas</strong> · Adentro: <strong>Variación % (y Δ pers.) vs. Planta Real</strong>
                 </span>
                 <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-[11px] font-bold">
                   <button type="button" id="btn-zchart-escenarios" onclick="cambiarModoGraficoZonas('escenarios')"
@@ -2727,7 +2727,7 @@
       if (nuevoModo === 'escenarios') {
         bEsc.className = 'px-2.5 py-1 rounded-md bg-copgreen-600 text-white transition';
         bCar.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:bg-slate-100 transition';
-        sub.innerHTML = 'Escala real por zona · Etiqueta externa: <strong>Personas</strong> · Etiqueta interna: <strong>% Cobertura vs. Planta Real</strong>';
+        sub.innerHTML = 'Escala real por zona · Afuera: <strong>Total Personas</strong> · Adentro: <strong>Variación % (y Δ pers.) vs. Planta Real</strong>';
         wrap.className = 'h-[620px] w-full';
       } else {
         bCar.className = 'px-2.5 py-1 rounded-md bg-copgreen-600 text-white transition';
@@ -2752,6 +2752,7 @@
         const reales = zonas.map(z => Number(z.planta_real || 0));
         const pptos = zonas.map(z => Number(z.ppto_final_base_ppto || 0));
         const vtas = zonas.map(z => Number(z.ppto_final_base_vtar || 0));
+        const totalRealNac = reales.reduce((a, b) => a + b, 0) || 1;
         const maxVal = Math.max(...reales, ...pptos, ...vtas, 100);
 
         const pluginEscenarios = {
@@ -2768,18 +2769,30 @@
                 const xStart = bar.base;
                 const width = xEnd - xStart;
 
+                // Afuera: Total exacto de personas
                 c.font = 'bold 9.5px Inter, sans-serif';
                 c.fillStyle = '#1e293b';
                 c.textAlign = 'left';
                 c.textBaseline = 'middle';
-                c.fillText(`${Math.round(val)}`, xEnd + 5, bar.y);
+                c.fillText(`${Number.isInteger(val) ? val : val.toFixed(1)}`, xEnd + 5, bar.y);
 
-                if (dsIdx > 0 && width >= 44) {
-                  const pct = ((val / baseReal) * 100).toFixed(0) + '%';
+                // Adentro: Peso nacional en barra gris | Variación % y brecha en PPTO y Venta
+                if (width >= 62) {
+                  let txtInterno = '';
+                  if (dsIdx === 0) {
+                    txtInterno = `${((val / totalRealNac) * 100).toFixed(1)}% nac.`;
+                  } else {
+                    const diff = Math.round((val - baseReal) * 10) / 10;
+                    const varPct = ((val - baseReal) / baseReal) * 100;
+                    const signo = diff > 0 ? '+' : '';
+                    txtInterno = diff === 0
+                      ? '0.0% (0)'
+                      : `${signo}${varPct.toFixed(1)}% (${signo}${diff})`;
+                  }
                   c.font = 'bold 8.5px Inter, sans-serif';
                   c.fillStyle = '#ffffff';
                   c.textAlign = 'center';
-                  c.fillText(pct, xStart + width / 2, bar.y);
+                  c.fillText(txtInterno, xStart + width / 2, bar.y);
                 }
               });
             });
@@ -2810,11 +2823,13 @@
                   label: (c) => {
                     const val = Number(c.raw || 0);
                     const r = reales[c.dataIndex] || 1;
-                    const diff = val - r;
-                    const pct = ((val / r) * 100).toFixed(1);
+                    const diff = Math.round((val - r) * 10) / 10;
+                    const varPct = (((val - r) / r) * 100).toFixed(1);
+                    const partNac = ((val / totalRealNac) * 100).toFixed(1);
+                    const signo = diff > 0 ? '+' : '';
                     return c.datasetIndex === 0
-                      ? ` ${c.dataset.label}: ${val} pers. (100%)`
-                      : ` ${c.dataset.label}: ${val} pers. (${pct}% de Real | ${diff >= 0 ? '+' : ''}${diff})`;
+                      ? ` ${c.dataset.label}: ${val} pers. (${partNac}% del total nacional)`
+                      : ` ${c.dataset.label}: ${val} pers. (Variación vs Real: ${signo}${varPct}% | ${signo}${diff} pers.)`;
                   }
                 }
               }
