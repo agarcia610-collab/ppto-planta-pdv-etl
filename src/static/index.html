@@ -368,7 +368,7 @@
 
             <!-- TABLA DINÁMICA DE PDVs -->
             <div class="overflow-auto max-h-[540px] border border-slate-200 rounded-lg">
-              <table class="w-full min-w-[1380px] text-xs text-left">
+              <table class="w-full min-w-[1520px] text-xs text-left">
                 <thead id="thead-explorador" class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider sticky top-0 z-20 border-b border-slate-200 shadow-2xs"></thead>
                 <tbody id="tabla-pdvs" class="divide-y divide-slate-100"></tbody>
               </table>
@@ -743,14 +743,17 @@
             </div>
 
             <div class="overflow-x-auto border border-slate-200 rounded-lg">
-              <table class="w-full min-w-[1100px] text-xs text-left">
+              <table class="w-full min-w-[1280px] text-xs text-left">
                 <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] border-b">
                   <tr>
                     <th class="py-3 px-3">Zona</th>
                     <th class="py-3 px-3">Municipios que Comparten SPN</th>
-                    <th class="py-3 px-3 text-center">PDVs (Act / Dist)</th>
-                    <th class="py-3 px-3 text-right">Planta PPTO</th>
-                    <th class="py-3 px-3 text-center bg-copgreen-50 text-copgreen-900">SPN PPTO (Ad/As/Ax)</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">PDVs Activos</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">PDVs Dist.</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">Planta PPTO</th>
+                    <th class="py-3 px-3 text-right bg-copgreen-50 text-copgreen-900 whitespace-nowrap">SPN Admon/Sub</th>
+                    <th class="py-3 px-3 text-right bg-copgreen-50 text-copgreen-900 whitespace-nowrap">SPN Asesor</th>
+                    <th class="py-3 px-3 text-right bg-copgreen-50 text-copgreen-900 whitespace-nowrap">SPN Auxiliar</th>
                     <th class="py-3 px-3 text-right bg-copgreen-50 text-copgreen-900 font-extrabold">Total SPN PPTO</th>
                     <th class="py-3 px-3 text-right bg-teal-50 text-teal-900 font-extrabold">Total SPN Venta</th>
                     <th class="py-3 px-3 text-right">Dist. x PDV (PPTO)</th>
@@ -1527,7 +1530,10 @@
             <th class="py-3 px-3 text-center">Origen</th>
             <th class="py-3 px-3 text-right">Final PPTO</th>
             <th class="py-3 px-3 text-right">Var. vs Real</th>
-            <th class="py-3 px-3 text-center">Cargos PPTO (Ad/Sub/As/Aux)</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Admon</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Sub-Admon</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-copgreen-800">Asesor</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
             <th class="py-3 px-3 text-center">Gestión</th>
           </tr>`;
         tbody.innerHTML = pageItems.map((p, idx) => filaSimpleHTML(p, startIdx + idx, 'ppto')).join('');
@@ -1545,7 +1551,10 @@
             <th class="py-3 px-3 text-right">Planta Real</th>
             <th class="py-3 px-3 text-right">Óptimo Venta</th>
             <th class="py-3 px-3 text-right">Var. vs Real</th>
-            <th class="py-3 px-3 text-center">Cargos Venta (Ad/Sub/As/Aux)</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Admon</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Sub-Admon</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-teal-800">Asesor</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
             <th class="py-3 px-3 text-center">Gestión</th>
           </tr>`;
         tbody.innerHTML = pageItems.map((p, idx) => filaVentasHTML(p, startIdx + idx)).join('');
@@ -1565,7 +1574,10 @@
             <th class="py-3 px-3 text-right bg-teal-50 text-teal-900 whitespace-nowrap">Sug. Venta</th>
             <th class="py-3 px-3 text-center whitespace-nowrap">Brecha</th>
             <th class="py-3 px-3 text-right font-extrabold whitespace-nowrap">Decisión Final</th>
-            <th class="py-3 px-3 text-center whitespace-nowrap">Cargos Finales</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Admon</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Sub-Admon</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-copgreen-800">Asesor</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
             <th class="py-3 px-3 text-center whitespace-nowrap">Decidir</th>
           </tr>`;
         tbody.innerHTML = pageItems.map((p, idx) => filaComparativaHTML(p, startIdx + idx)).join('');
@@ -1592,12 +1604,10 @@
           <td class="py-2.5 px-3 text-center">${badgeOrigen}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm text-copgreen-700">${p.planta_final_base_ppto}</td>
           <td class="py-2.5 px-3 text-right">${badgeVariacion(p.variacion_ppto)}</td>
-          <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono text-[10px]">
-            <span class="px-1.5 py-0.5 rounded bg-slate-100">Ad:${p.ppto_admon}</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100">Sb:${p.ppto_subadmon}</span>
-            <span class="px-1.5 py-0.5 rounded bg-copgreen-50 text-copgreen-800 font-bold">As:${p.ppto_asesor}</span>
-            <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">Ax:${p.ppto_auxiliar}</span>
-          </td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.ppto_admon}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.ppto_subadmon}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-copgreen-700">${p.ppto_asesor}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-amber-700">${p.ppto_auxiliar}</td>
           <td class="py-2.5 px-3 text-center">
             <button onclick="abrirModalCRUD(${idx})" class="bg-white hover:bg-copgreen-50 text-copgreen-700 border border-copgreen-600/40 px-2.5 py-1 rounded-lg text-[11px] font-bold">✏️ Editar</button>
           </td>
@@ -1625,12 +1635,10 @@
           <td class="py-2.5 px-3 text-right font-mono font-semibold">${p.planta_real_sin_medicos}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm text-teal-700">${p.planta_final_base_vtar}</td>
           <td class="py-2.5 px-3 text-right">${badgeVariacion(p.variacion_vtar)}</td>
-          <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono text-[10px]">
-            <span class="px-1.5 py-0.5 rounded bg-slate-100">Ad:${p.vtar_admon}</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100">Sb:${p.vtar_subadmon}</span>
-            <span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 font-bold">As:${p.vtar_asesor}</span>
-            <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">Ax:${p.vtar_auxiliar}</span>
-          </td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.vtar_admon}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.vtar_subadmon}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-teal-700">${p.vtar_asesor}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-amber-700">${p.vtar_auxiliar}</td>
           <td class="py-2.5 px-3 text-center">
             <button onclick="abrirModalCRUD(${idx})" class="bg-white hover:bg-teal-50 text-teal-700 border border-teal-600/40 px-2.5 py-1 rounded-lg text-[11px] font-bold">✏️ Editar</button>
           </td>
@@ -1674,9 +1682,10 @@
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm whitespace-nowrap ${tieneAjuste ? 'text-amber-800' : 'text-slate-900'}">
             ${p.planta_final_base_ppto} ${tieneAjuste ? '★' : ''}
           </td>
-          <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono text-[10px]">
-            ${p.ppto_admon}/${p.ppto_subadmon}/<strong>${p.ppto_asesor}</strong>/${p.ppto_auxiliar}
-          </td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.ppto_admon}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.ppto_subadmon}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-copgreen-700">${p.ppto_asesor}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-amber-700">${p.ppto_auxiliar}</td>
           <td class="py-2.5 px-3 text-center whitespace-nowrap">
             <button onclick="abrirModalCRUD(${idx})" class="inline-flex items-center gap-1 whitespace-nowrap bg-copgreen-600 hover:bg-copgreen-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shadow-2xs transition">
               <span>⚖️</span> Decidir
@@ -2420,9 +2429,12 @@
         <tr class="hover:bg-slate-50">
           <td class="py-2.5 px-3 text-[11px] font-bold text-slate-700">${c.zona}</td>
           <td class="py-2.5 px-3 font-semibold text-slate-800">${c.municipios_comparten_spn} ${c.bolsa_congelada ? '<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded ml-1">🔒</span>' : ''}</td>
-          <td class="py-2.5 px-3 text-center font-mono">${c.pdvs_activos} / <strong>${c.pdvs_participantes}</strong></td>
+          <td class="py-2.5 px-3 text-right font-mono text-slate-600">${c.pdvs_activos}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800">${c.pdvs_participantes}</td>
           <td class="py-2.5 px-3 text-right font-mono">${c.ppto_planta}</td>
-          <td class="py-2.5 px-3 text-center font-mono bg-copgreen-50/40">${c.spn_admon_ppto} / ${c.spn_asesor_ppto} / ${c.spn_auxiliar_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono bg-copgreen-50/40 text-slate-700">${c.spn_admon_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono bg-copgreen-50/40 font-bold text-copgreen-800">${c.spn_asesor_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono bg-copgreen-50/40 text-amber-800">${c.spn_auxiliar_ppto}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700 bg-copgreen-50/40">${c.total_spn_ppto}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700 bg-teal-50/40">${c.total_spn_vtar}</td>
           <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-700">${Number(c.dist_total_ppto).toFixed(2)}</td>
