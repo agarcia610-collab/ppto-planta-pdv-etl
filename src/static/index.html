@@ -1366,8 +1366,10 @@
 
     async function cargarResumenYKPIs() {
       const kpis = await (await fetch('/api/kpis')).json();
-      const varPpto = kpis.variacion_ppto_vs_real;
-      const varVtar = kpis.variacion_vtar_vs_real;
+      const sugPpto = Number(kpis.sugerido_ppto ?? kpis.ppto_final_ventas_2026);
+      const varSug = Number(kpis.variacion_sug_vs_real ?? (sugPpto - kpis.planta_real_depurada));
+      const varFinal = Number(kpis.variacion_ppto_vs_real ?? 0);
+      const diffSug = Number(kpis.diferencia_final_vs_sugerido ?? (kpis.ppto_final_ventas_2026 - sugPpto));
 
       document.getElementById('kpi-cards').innerHTML = `
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copgreen-600">
@@ -1376,22 +1378,22 @@
           <p class="text-[11px] text-slate-500 mt-1">${kpis.pdvs_24h} PDVs con turno 24 horas</p>
         </div>
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-slate-500">
-          <p class="text-[11px] font-bold text-slate-500 uppercase">Planta Real Depurada</p>
+          <p class="text-[11px] font-bold text-slate-500 uppercase">Planta Real Fija</p>
           <p class="text-2xl font-extrabold text-slate-900 mt-1">${kpis.planta_real_depurada.toLocaleString()}</p>
           <p class="text-[11px] text-slate-500 mt-1">Sin móviles ni casos médicos</p>
         </div>
         <div onclick="switchTab('ppto')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copgreen-700">
-          <p class="text-[11px] font-bold text-copgreen-700 uppercase">Planta Final (Base PPTO Vta) ↗</p>
-          <p class="text-2xl font-extrabold text-copgreen-700 mt-1">${kpis.ppto_final_ventas_2026.toLocaleString()}</p>
-          <p class="text-[11px] font-semibold ${varPpto > 0 ? 'text-amber-700' : 'text-copgreen-700'} mt-1">
-            ${varPpto >= 0 ? '+' : ''}${varPpto.toFixed(1)} vs. Planta Real (Ancla P&G)
+          <p class="text-[11px] font-bold text-copgreen-700 uppercase">Sugerido PPTO ↗</p>
+          <p class="text-2xl font-extrabold text-copgreen-700 mt-1">${sugPpto.toLocaleString()}</p>
+          <p class="text-[11px] font-semibold ${varSug > 0 ? 'text-amber-700' : 'text-copgreen-700'} mt-1">
+            ${varSug >= 0 ? '+' : ''}${varSug.toFixed(1)} vs. Real (Cálculo automático)
           </p>
         </div>
-        <div onclick="switchTab('ventas')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-teal-600">
-          <p class="text-[11px] font-bold text-teal-700 uppercase">Planta Final (Venta Real 12M) ↗</p>
-          <p class="text-2xl font-extrabold text-teal-800 mt-1">${kpis.ppto_final_venta_real_12m.toLocaleString()}</p>
-          <p class="text-[11px] font-semibold ${varVtar > 0 ? 'text-amber-700' : 'text-teal-700'} mt-1">
-            ${varVtar >= 0 ? '+' : ''}${varVtar.toFixed(1)} vs. Real (Óptimo Operativo)
+        <div onclick="switchTab('comparativo')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-amber-600">
+          <p class="text-[11px] font-bold text-amber-800 uppercase">Decisión Final ↗</p>
+          <p class="text-2xl font-extrabold text-amber-900 mt-1">${kpis.ppto_final_ventas_2026.toLocaleString()}</p>
+          <p class="text-[11px] font-semibold ${varFinal > 0 ? 'text-amber-700' : 'text-copgreen-700'} mt-1">
+            ${varFinal >= 0 ? '+' : ''}${varFinal.toFixed(1)} vs. Real · ${diffSug >= 0 ? '+' : ''}${diffSug.toFixed(1)} vs. Sugerido
           </p>
         </div>
         <div onclick="switchTab('comparativo')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copamber-500">

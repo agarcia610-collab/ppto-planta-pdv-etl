@@ -196,6 +196,7 @@ def obtener_kpis():
     cfg = ModelConfig.from_db(ENGINE)
     df_det, _ = leer_resultados_persistidos_bd()
     real = float(df_det["planta_real_sin_medicos"].fillna(0).sum())
+    sug_ppto = float(df_det["planta_calc_ppto"].fillna(0).sum())
     ppto = float(df_det["planta_final_base_ppto"].fillna(0).sum())
     vtar = float(df_det["planta_final_base_vtar"].fillna(0).sum())
     vta_ppto_mes = float(df_det["ppto_vta_total_mes"].fillna(0).sum())
@@ -210,6 +211,9 @@ def obtener_kpis():
         "pdvs_24h": int((df_det["servicio_24h"] == "SI").sum()),
         "planta_real_depurada": real,
         "planta_ppto_anterior": float(df_det["ppto_planta_anterior"].fillna(0).sum()),
+        "sugerido_ppto": sug_ppto,
+        "variacion_sug_vs_real": sug_ppto - real,
+        "diferencia_final_vs_sugerido": ppto - sug_ppto,
         "ppto_final_ventas_2026": ppto,
         "ppto_final_venta_real_12m": vtar,
         "pdvs_con_ajuste_manual": int(df_det["ajuste_manual"].notna().sum()),
