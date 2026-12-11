@@ -20,6 +20,7 @@ from src.config import ModelConfig
 from src.database import ENGINE, init_db
 from src.ingest import BASE_DIR, cargar_csvs_a_bd
 from src.validator import NOVEDADES_DIR, generar_plantilla_csv, validar_y_depurar_csv
+from src.spn_calculator import calcular_spn_completo, obtener_criterios_spn
 
 app = FastAPI(
     title="COPSERVIR | Suite Presupuestal & Optimización Trimestral Planta PDV",
@@ -913,3 +914,281 @@ def obtener_detalle_pdv_global(
         "participacion": participacion,
         "items": df_filt[cols_exist].head(limit).fillna(0).to_dict(orient="records"),
     }
+
+
+# =====================================================================
+# MÓDULO SUPERNUMERARIOS (SPN): CÁLCULO, GOBIERNO, HISTÓRICO Y ENTREGABLES
+# =====================================================================
+
+class ReglaSpnPdvInput(BaseModel):
+    cod_contable: str
+    municipios_comparten_spn: str
+    activo_operacion: bool = True
+    participa_distribucion: bool = True
+    observacion: str = ""
+
+
+class CriteriosSpnInput(BaseModel):
+    spn_vacaciones: float = Field(20.0, ge=0)
+    spn_compensatorios: float = Field(4.0, ge=0)
+    spn_incapacidades: float = Field(3.0, ge=0)
+    spn_dias_mes: float = Field(25.0, ge=15, le=31)
+
+
+class HistoricoSpnInput(BaseModel):
+    anio_ppto: int = Field(..., ge=2024, le=2040)
+    nombre_version: str = Field(..., min_length=3)
+    comentario: str = ""
+
+
+@app.get("/api/spn/resumen")
+def obtener_resumen_spn(
+    zona: Optional[str] = Query(None),
+    buscar: Optional[str] = Query(None),
+):
+    res = calcular_spn_completo()
+    df_c = res["clusters_df"].copy()
+    if zona:
+        df_c = df_c[df_c["zona"] == zona]
+    if buscar:
+        q = buscar.lower().strip()
+        df_c = df_c[
+            df_c["municipios_comparten_spn"].astype(str).str.lower().str.contains(q)
+            | df_c["zona"].astype(str).str.lower().str.contains(q)
+        ]
+    return {
+        "kpis": res["kpis"],
+        "clusters": df_c.fillna(0).to_dict(orient="records"),
+    }
+
+
+@app.post("/api/spn/criterios")
+def guardar_criterios_spn(payload: CriteriosSpnInput):
+    with ENGINE.begin() as conn:
+        exists = conn.execute(text("SELECT 1 FROM cfg_parametros_modelo WHERE id = 1")).first()
+        if not exists:
+            ModelConfig.from_yaml().save_to_db(ENGINE)
+        conn.execute(
+            text(
+                "UPDATE cfg_parametros_modelo SET spn_vacaciones=:v, spn_compensatorios=:c, "
+                "spn_incapacidades=:i, spn_dias_mes=:d WHERE id = 1"
+            ),
+            {
+                "v": payload.spn_vacaciones,
+                "c": payload.spn_compensatorios,
+                "i": payload.spn_incapacidades,
+                "d": payload.spn_dias_mes,
+            },
+        )
+    return {"status": "ok", "criterios": obtener_criterios_spn()}
+
+
+@app.post("/api/spn/bolsa-congelada")
+def gestionar_bolsa_congelada(activar: bool = Query(True)):
+    """Congela la bolsa actual de SPN por cluster (conserva total anual ante cierres de PDV) o la libera."""
+    if not activar:
+        with ENGINE.begin() as conn:
+            conn.execute(text("DELETE FROM cfg_spn_bolsa_congelada"))
+        return {"status": "ok", "bolsa_congelada": False, "mensaje": "Bolsa anual liberada: cálculo 100% dinámico."}
+
+    # Calcular sobre la planta actual sin bolsa previa para fijar el total anual inicial
+    with ENGINE.begin() as conn:
+        conn.execute(text("DELETE FROM cfg_spn_bolsa_congelada"))
+    res = calcular_spn_completo()
+    df_c = res["clusters_df"]
+
+    bolsa_df = pd.DataFrame({
+        "cluster_id": df_c["cluster_id"],
+        "zona": df_c["zona"],
+        "municipios_comparten_spn": df_c["municipios_comparten_spn"],
+        "spn_admon_ppto": df_c["spn_admon_ppto"],
+        "spn_asesor_ppto": df_c["spn_asesor_ppto"],
+        "spn_auxiliar_ppto": df_c["spn_auxiliar_ppto"],
+        "spn_admon_vtar": df_c["spn_admon_vtar"],
+        "spn_asesor_vtar": df_c["spn_asesor_vtar"],
+        "spn_auxiliar_vtar": df_c["spn_auxiliar_vtar"],
+        "usar_bolsa_congelada": True,
+    })
+    bolsa_df.to_sql("cfg_spn_bolsa_congelada", ENGINE, if_exists="append", index=False)
+    return {
+        "status": "ok",
+        "bolsa_congelada": True,
+        "clusters_congelados": int(len(bolsa_df)),
+        "total_spn_ppto": float(df_c["total_spn_ppto"].sum()),
+    }
+
+
+@app.get("/api/spn/reglas-pdv")
+def listar_reglas_spn_pdv(
+    zona: Optional[str] = Query(None),
+    estado: Optional[str] = Query(None),
+    buscar: Optional[str] = Query(None),
+):
+    res = calcular_spn_completo()
+    df = res["pdvs_df"].copy()
+
+    if zona:
+        df = df[df["zona"] == zona]
+    if estado == "CERRADOS":
+        df = df[~df["activo_operacion"]]
+    elif estado == "EXCLUIDOS_DIST":
+        df = df[df["activo_operacion"] & (~df["participa_distribucion"])]
+    elif estado == "ACTIVOS":
+        df = df[df["activo_operacion"]]
+    if buscar:
+        q = buscar.lower().strip()
+        df = df[
+            df["cod_contable"].astype(str).str.lower().str.contains(q)
+            | df["punto_de_venta"].astype(str).str.lower().str.contains(q)
+            | df["ciudad"].astype(str).str.lower().str.contains(q)
+            | df["municipios_comparten_spn"].astype(str).str.lower().str.contains(q)
+        ]
+
+    cols = [
+        "cod_contable", "cod_com", "punto_de_venta", "ciudad", "zona",
+        "municipios_comparten_spn", "activo_operacion", "participa_distribucion",
+        "obs_spn", "ppto_planta_act", "dist_total_ppto", "fin_total_ppto",
+    ]
+    clusters_disponibles = sorted(res["clusters_df"]["municipios_comparten_spn"].unique().tolist())
+    return {
+        "total": int(len(df)),
+        "clusters_disponibles": clusters_disponibles,
+        "items": df[cols].fillna("").to_dict(orient="records"),
+    }
+
+
+@app.post("/api/spn/reglas-pdv")
+def guardar_regla_spn_pdv(payload: ReglaSpnPdvInput):
+    cod = payload.cod_contable.strip()
+    with ENGINE.begin() as conn:
+        conn.execute(text("DELETE FROM cfg_spn_pdv_reglas WHERE cod_contable = :cod"), {"cod": cod})
+        conn.execute(
+            text(
+                """
+                INSERT INTO cfg_spn_pdv_reglas (
+                    cod_contable, municipios_comparten_spn, activo_operacion,
+                    participa_distribucion, observacion
+                ) VALUES (:cod, :mun, :act, :part, :obs)
+                """
+            ),
+            {
+                "cod": cod,
+                "mun": payload.municipios_comparten_spn.strip(),
+                "act": payload.activo_operacion,
+                "part": payload.participa_distribucion,
+                "obs": payload.observacion.strip(),
+            },
+        )
+    return {"status": "ok", "cod_contable": cod}
+
+
+@app.get("/api/spn/historico")
+def listar_historico_spn():
+    try:
+        df_h = pd.read_sql("SELECT * FROM hist_spn_versiones ORDER BY anio_ppto DESC, fecha_congelamiento DESC", ENGINE)
+        return df_h.fillna("").to_dict(orient="records")
+    except Exception:
+        return []
+
+
+@app.post("/api/spn/historico/congelar")
+def congelar_historico_spn(payload: HistoricoSpnInput):
+    res = calcular_spn_completo()
+    k = res["kpis"]
+    df_c = res["clusters_df"]
+
+    slug = re.sub(r"[^a-z0-9]+", "_", payload.nombre_version.lower()).strip("_")
+    vid = f"spn_{payload.anio_ppto}_{slug}"
+
+    with ENGINE.begin() as conn:
+        conn.execute(text("DELETE FROM hist_spn_detalle WHERE version_id = :vid"), {"vid": vid})
+        conn.execute(text("DELETE FROM hist_spn_versiones WHERE version_id = :vid"), {"vid": vid})
+        conn.execute(
+            text(
+                """
+                INSERT INTO hist_spn_versiones (
+                    version_id, anio_ppto, nombre_version, factor_spn,
+                    total_spn_ppto, total_spn_vtar, pdvs_activos, pdvs_excluidos_dist, comentario
+                ) VALUES (:vid, :anio, :nom, :fac, :sp_p, :sp_v, :act, :exc, :com)
+                """
+            ),
+            {
+                "vid": vid,
+                "anio": payload.anio_ppto,
+                "nom": payload.nombre_version,
+                "fac": k["criterios"]["factor_spn"],
+                "sp_p": k["total_spn_ppto"],
+                "sp_v": k["total_spn_vtar"],
+                "act": k["pdvs_activos"],
+                "exc": k["pdvs_excluidos_dist"],
+                "com": payload.comentario,
+            },
+        )
+
+    det = pd.DataFrame({
+        "version_id": vid,
+        "zona": df_c["zona"],
+        "municipios_comparten_spn": df_c["municipios_comparten_spn"],
+        "pdvs_totales": df_c["pdvs_totales"],
+        "pdvs_participantes": df_c["pdvs_participantes"],
+        "spn_ppto_total": df_c["total_spn_ppto"],
+        "spn_vtar_total": df_c["total_spn_vtar"],
+    })
+    det.to_sql("hist_spn_detalle", ENGINE, if_exists="append", index=False)
+    return {"status": "ok", "version_id": vid, "total_spn_ppto": k["total_spn_ppto"]}
+
+
+@app.get("/api/spn/exportar/{tipo}")
+def exportar_entregable_spn(tipo: str):
+    """Genera los archivos CSV oficiales para Contabilidad (Financiero) y Talento Humano."""
+    res = calcular_spn_completo()
+    df = res["pdvs_df"].copy()
+
+    if tipo in ("financiero_ppto", "financiero_vtar"):
+        pref = "ppto" if tipo == "financiero_ppto" else "vtar"
+        out = pd.DataFrame({
+            "CODIGO_CONTABLE": df["cod_contable"],
+            "COD_COMERCIAL": df["cod_com"],
+            "PUNTO_DE_VENTA": df["punto_de_venta"],
+            "CIUDAD": df["ciudad"],
+            "ZONA": df["zona"],
+            "ACTIVO": np.where(df["activo_operacion"], "SI", "NO"),
+            "PARTICIPA_DIST_SPN": np.where(df["participa_distribucion"], "SI", "NO"),
+            "ADMON_FIJO": np.where(df["activo_operacion"], df[f"{pref}_admon"], 0),
+            "SUBADMON_TOTAL": np.round(np.where(df["activo_operacion"], df[f"{pref}_subadmon"], 0) + df[f"dist_admon_{pref}"], 4),
+            "ASESOR_TOTAL": np.round(np.where(df["activo_operacion"], df[f"{pref}_asesor"], 0) + df[f"dist_asesor_{pref}"], 4),
+            "AUXILIAR_TOTAL": np.round(np.where(df["activo_operacion"], df[f"{pref}_auxiliar"], 0) + df[f"dist_auxiliar_{pref}"], 4),
+            "TOTAL_PLANTA_CON_SPN": df[f"fin_total_{pref}"],
+        })
+        fname = f"PARAFINANCIERO_BASE_{pref.upper()}.csv"
+    elif tipo in ("th_ppto", "th_vtar"):
+        pref = "ppto" if tipo == "th_ppto" else "vtar"
+        out = pd.DataFrame({
+            "CODIGO_CONTABLE": df["cod_contable"],
+            "COD_COMERCIAL": df["cod_com"],
+            "PUNTO_DE_VENTA": df["punto_de_venta"],
+            "CIUDAD": df["ciudad"],
+            "ZONA": df["zona"],
+            "CLUSTER_SPN": df["municipios_comparten_spn"],
+            "ACTIVO": np.where(df["activo_operacion"], "SI", "NO"),
+            "PARTICIPA_DIST_SPN": np.where(df["participa_distribucion"], "SI", "NO"),
+            "PLANTA_FIJA_TOTAL": df[f"{pref}_planta_act"],
+            "ADMON_FIJO": np.where(df["activo_operacion"], df[f"{pref}_admon"], 0),
+            "SUBADMON_FIJO": np.where(df["activo_operacion"], df[f"{pref}_subadmon"], 0),
+            "ASESOR_FIJO": np.where(df["activo_operacion"], df[f"{pref}_asesor"], 0),
+            "AUXILIAR_FIJO": np.where(df["activo_operacion"], df[f"{pref}_auxiliar"], 0),
+            "SPN_ADMON_SUB_DIST": df[f"dist_admon_{pref}"],
+            "SPN_ASESOR_DIST": df[f"dist_asesor_{pref}"],
+            "SPN_AUXILIAR_DIST": df[f"dist_auxiliar_{pref}"],
+            "TOTAL_SPN_DIST": df[f"dist_total_{pref}"],
+        })
+        fname = f"PARA_TH_BASE_{pref.upper()}.csv"
+    else:
+        raise HTTPException(status_code=400, detail="Tipo de entregable no válido.")
+
+    csv_bytes = out.to_csv(index=False).encode("utf-8-sig")
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )

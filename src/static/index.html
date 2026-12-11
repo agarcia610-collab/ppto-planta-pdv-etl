@@ -101,6 +101,12 @@
           <span class="sidebar-label truncate">Panel & Simulador</span>
         </button>
 
+        <button onclick="switchTab('spn')" id="nav-spn"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">🔄</span>
+          <span class="sidebar-label truncate">Supernumerarios (SPN)</span>
+        </button>
+
         <div class="sidebar-label px-3 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200/80 border-t border-white/10 mt-2">
           Gobierno y Datos
         </div>
@@ -121,6 +127,12 @@
                 class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">⚙️</span>
           <span class="sidebar-label truncate">Parámetros del Modelo</span>
+        </button>
+
+        <button onclick="switchTab('gobierno-spn')" id="nav-gobierno-spn"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
+          <span class="text-base shrink-0">🗺️</span>
+          <span class="sidebar-label truncate">Gestión Clusters SPN</span>
         </button>
       </nav>
     </div>
@@ -685,6 +697,147 @@
         </section>
       </div>
 
+      <!-- =============================================================== -->
+      <!-- VISTA 9: SUPERNUMERARIOS (SPN), ENTREGABLES E HISTÓRICO ANUAL -->
+      <!-- =============================================================== -->
+      <div id="view-spn" class="hidden space-y-6">
+        <section id="spn-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4"></section>
+
+        <!-- Barra de Gobierno: Bolsa Congelada + Entregables Contabilidad / Talento Humano -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="toggleBolsaSPN(true)" class="bg-copgreen-600 hover:bg-copgreen-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-xs transition">
+              🔒 Congelar Bolsa Anual SPN
+            </button>
+            <button onclick="toggleBolsaSPN(false)" class="border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition">
+              🔓 Liberar Bolsa (Dinámico)
+            </button>
+            <span id="spn-estado-bolsa" class="text-xs font-semibold text-slate-500"></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold uppercase text-slate-500">Entregables CSV:</span>
+            <a href="/api/spn/exportar/financiero_ppto" download class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Contabilidad (PPTO)</a>
+            <a href="/api/spn/exportar/financiero_vtar" download class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Contabilidad (Ventas)</a>
+            <a href="/api/spn/exportar/th_ppto" download class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Talento Humano (PPTO)</a>
+            <a href="/api/spn/exportar/th_vtar" download class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Talento Humano (Ventas)</a>
+          </div>
+        </section>
+
+        <!-- Tabla de Clusters SPN -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sm">🔄 Cálculo de Supernumerarios por Cluster (Zona + Municipios que Comparten SPN)</span>
+            <span id="spn-contador-clusters" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">0 Clusters</span>
+          </div>
+          <div class="p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select id="spn-filtro-zona" onchange="cargarVistaSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+                <option value="">Todas las Zonas</option>
+              </select>
+              <input id="spn-buscar" type="text" placeholder="🔍 Buscar municipio o cluster..." oninput="cargarVistaSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              <div class="flex items-center justify-end gap-2 text-xs text-slate-500">
+                <span>Factor activo:</span>
+                <strong id="spn-factor-lbl" class="text-copgreen-700 font-mono">10.1111</strong>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full min-w-[1100px] text-xs text-left">
+                <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] border-b">
+                  <tr>
+                    <th class="py-3 px-3">Zona</th>
+                    <th class="py-3 px-3">Municipios que Comparten SPN</th>
+                    <th class="py-3 px-3 text-center">PDVs (Act / Dist)</th>
+                    <th class="py-3 px-3 text-right">Planta PPTO</th>
+                    <th class="py-3 px-3 text-center bg-copgreen-50 text-copgreen-900">SPN PPTO (Ad/As/Ax)</th>
+                    <th class="py-3 px-3 text-right bg-copgreen-50 text-copgreen-900 font-extrabold">Total SPN PPTO</th>
+                    <th class="py-3 px-3 text-right bg-teal-50 text-teal-900 font-extrabold">Total SPN Venta</th>
+                    <th class="py-3 px-3 text-right">Dist. x PDV (PPTO)</th>
+                  </tr>
+                </thead>
+                <tbody id="tabla-spn-clusters" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div id="paginacion-spn-clusters" class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs"></div>
+          </div>
+        </section>
+
+        <!-- Histórico Anual de SPN -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm">🏛️ Histórico Anual de Supernumerarios</div>
+          <div class="p-5 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Año</label>
+                <input id="spn-hist-anio" type="number" value="2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del Cierre SPN</label>
+                <input id="spn-hist-nombre" type="text" value="SPN Inicial 2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Observación</label>
+                <input id="spn-hist-obs" type="text" placeholder="Ej: Bolsa inicial antes de cierres Q2" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <button onclick="guardarHistoricoSPN()" class="bg-copgreen-600 hover:bg-copgreen-700 text-white font-bold text-xs py-2.5 px-4 rounded-lg shadow-xs">
+                💾 Guardar Histórico SPN
+              </button>
+            </div>
+            <div id="lista-historico-spn" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- VISTA 10: GOBIERNO DE CLUSTERS SPN, CIERRES Y EXCLUSIÓN DE GASTO -->
+      <!-- =============================================================== -->
+      <div id="view-gobierno-spn" class="hidden space-y-6">
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sm">🗺️ Gobierno de Clusters SPN: Redistribución de Municipios, Cierres de PDV y Exclusión de Gasto</span>
+            <span id="gspn-contador" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">0 PDVs</span>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div class="bg-copgreen-50 border border-copgreen-600/30 rounded-xl p-3.5 text-xs text-copgreen-900">
+              <strong>Reglas de Operación:</strong> Si desmarcas <strong>Activo</strong> (cierre de PDV en el año) y tienes la <em>Bolsa Anual Congelada</em>, el SPN del cluster se redistribuye automáticamente entre los PDVs activos restantes. Si desmarcas <strong>Participa en Distribución</strong>, el PDV suma al cálculo del cluster pero queda en <code>0</code> de gasto SPN.
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select id="gspn-filtro-zona" onchange="cargarGobiernoSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+                <option value="">Todas las Zonas</option>
+              </select>
+              <select id="gspn-filtro-estado" onchange="cargarGobiernoSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+                <option value="">Todos los PDVs</option>
+                <option value="ACTIVOS">Solo Activos</option>
+                <option value="CERRADOS">🔴 PDVs Cerrados en el Año</option>
+                <option value="EXCLUIDOS_DIST">🛡️ Excluidos de Distribución (Favor Gasto)</option>
+              </select>
+              <input id="gspn-buscar" type="text" placeholder="🔍 Buscar código, PDV, ciudad o cluster..." oninput="cargarGobiernoSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full min-w-[1080px] text-xs text-left">
+                <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] border-b">
+                  <tr>
+                    <th class="py-3 px-3">Cód.</th>
+                    <th class="py-3 px-3">Punto de Venta / Ciudad</th>
+                    <th class="py-3 px-3">Cluster (Municipios que Comparten SPN)</th>
+                    <th class="py-3 px-3 text-center">Activo</th>
+                    <th class="py-3 px-3 text-center">Participa Dist. Gasto</th>
+                    <th class="py-3 px-3 text-right">SPN Asignado</th>
+                    <th class="py-3 px-3 text-center">Guardar</th>
+                  </tr>
+                </thead>
+                <tbody id="tabla-gobierno-spn" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div id="paginacion-gobierno-spn" class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs"></div>
+          </div>
+        </section>
+      </div>
+
     </main>
   </div>
 
@@ -935,7 +1088,7 @@
     }
 
     function switchTab(tab) {
-      const allNavs = ['dashboard', 'ppto', 'ventas', 'comparativo', 'global', 'detalle-global', 'historico', 'carga', 'parametros'];
+      const allNavs = ['dashboard', 'ppto', 'ventas', 'comparativo', 'global', 'detalle-global', 'spn', 'historico', 'carga', 'parametros', 'gobierno-spn'];
       const titles = {
         dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Visión ejecutiva dual, comparativo zonal y simulador de metas de productividad'],
         ppto: ['ANÁLISIS DETALLADO EN FUNCIÓN DEL PRESUPUESTO DE VENTAS (P&G)', 'Dimensionamiento oficial para estructuración financiera y control del P&G'],
@@ -945,7 +1098,9 @@
         'detalle-global': ['PPTO VENTAS vs. DINÁMICA COMERCIAL', 'Participación por concepto (Nacional / Zona / Ciudad) y auditoría punto de venta por punto de venta'],
         historico: ['EVOLUCIÓN HISTÓRICA MULTI-AÑO DE PLANTA PDV', 'Trazabilidad interanual y cortes trimestrales congelados'],
         carga: ['CENTRO DE CARGA DRAG & DROP Y CIERRE DE CICLO', 'Actualización trimestral de ventas Qlik, presupuestos anuales y congelamiento histórico'],
-        parametros: ['PARÁMETROS ANUALES DEL MODELO PRESUPUESTAL', 'Configuración de metas por formato y activación controlada del motor']
+        parametros: ['PARÁMETROS ANUALES DEL MODELO PRESUPUESTAL', 'Configuración de metas por formato y activación controlada del motor'],
+        spn: ['CÁLCULO Y DISTRIBUCIÓN DE SUPERNUMERARIOS (SPN)', 'Bolsa anual por cluster, entregables para Contabilidad y Talento Humano e histórico'],
+        'gobierno-spn': ['GOBIERNO DE CLUSTERS SPN Y REDISTRIBUCIÓN', 'Gestión de municipios que comparten SPN, cierres de PDV en el año y excepciones de gasto']
       };
 
       allNavs.forEach(n => {
@@ -965,6 +1120,8 @@
       document.getElementById('view-historico').classList.toggle('hidden', tab !== 'historico');
       document.getElementById('view-carga').classList.toggle('hidden', tab !== 'carga');
       document.getElementById('view-parametros').classList.toggle('hidden', tab !== 'parametros');
+      document.getElementById('view-spn').classList.toggle('hidden', tab !== 'spn');
+      document.getElementById('view-gobierno-spn').classList.toggle('hidden', tab !== 'gobierno-spn');
 
       document.getElementById('page-title').innerText = titles[tab][0];
       document.getElementById('page-subtitle').innerText = titles[tab][1];
@@ -983,6 +1140,10 @@
         cargarEstadoArchivosBase();
       } else if (tab === 'parametros') {
         cargarFormularioParametros();
+      } else if (tab === 'spn') {
+        cargarVistaSPN();
+      } else if (tab === 'gobierno-spn') {
+        cargarGobiernoSPN();
       }
     }
 
@@ -1064,6 +1225,10 @@
         opt.textContent = `${z.zona} (${z.num_pdv})`;
         selZona.appendChild(opt);
         if (selZonaDG) selZonaDG.appendChild(opt.cloneNode(true));
+        const s1 = document.getElementById('spn-filtro-zona');
+        const s2 = document.getElementById('gspn-filtro-zona');
+        if (s1) s1.appendChild(opt.cloneNode(true));
+        if (s2) s2.appendChild(opt.cloneNode(true));
       });
       poblarSelectorCiudades('');
       poblarSelectorCiudadesDG('');
@@ -2119,6 +2284,190 @@
       a.href = URL.createObjectURL(blob);
       a.download = `copservir_planta_${modoExplorador}.csv`;
       a.click();
+    }
+
+    // ===================================================================
+    // MÓDULO SUPERNUMERARIOS (SPN) Y GOBIERNO DE CLUSTERS
+    // ===================================================================
+    let currentSpnClusters = [];
+    let currentGobiernoSpn = [];
+    let paginaActualSpnC = 1;
+    let paginaActualGspn = 1;
+
+    function cambiarPaginaSpnC(p) {
+      paginaActualSpnC = p;
+      renderizarTablaSpnClusters();
+    }
+
+    function cambiarPaginaGspn(p) {
+      paginaActualGspn = p;
+      renderizarTablaGobiernoSpn();
+    }
+
+    async function cargarVistaSPN() {
+      const zona = document.getElementById('spn-filtro-zona').value;
+      const buscar = document.getElementById('spn-buscar').value;
+      const params = new URLSearchParams();
+      if (zona) params.append('zona', zona);
+      if (buscar) params.append('buscar', buscar);
+
+      const d = await (await fetch(`/api/spn/resumen?${params.toString()}`)).json();
+      const k = d.kpis;
+      document.getElementById('spn-factor-lbl').innerText = `${k.criterios.factor_spn} (${k.criterios.dias_habiles_spn_anio} / ${k.criterios.dias_no_laborados_anio} días)`;
+      document.getElementById('spn-estado-bolsa').innerText = k.clusters_congelados > 0
+        ? `🔒 Bolsa Anual Conservada Activa (${k.clusters_congelados} clusters)`
+        : 'Modo Dinámico (recalcula según planta activa)';
+
+      document.getElementById('spn-kpis').innerHTML = `
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-copgreen-600">
+          <div class="text-[11px] font-bold text-copgreen-700 uppercase">Total SPN (Base PPTO)</div>
+          <div class="text-2xl font-extrabold text-copgreen-700 mt-1">${k.total_spn_ppto}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Ad/Sub:${k.spn_admon_ppto} · As:${k.spn_asesor_ppto} · Aux:${k.spn_auxiliar_ppto}</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-teal-600">
+          <div class="text-[11px] font-bold text-teal-700 uppercase">Total SPN (Venta 12M)</div>
+          <div class="text-2xl font-extrabold text-teal-800 mt-1">${k.total_spn_vtar}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Ad/Sub:${k.spn_admon_vtar} · As:${k.spn_asesor_vtar} · Aux:${k.spn_auxiliar_vtar}</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-slate-500">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Clusters SPN</div>
+          <div class="text-2xl font-extrabold text-slate-800 mt-1">${k.total_clusters}</div>
+          <div class="text-[11px] text-slate-500 mt-1">PDVs Activos: ${k.pdvs_activos}</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-rose-500">
+          <div class="text-[11px] font-bold text-rose-700 uppercase">PDVs Cerrados (Año)</div>
+          <div class="text-2xl font-extrabold text-rose-700 mt-1">${k.pdvs_cerrados}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Redistribuidos si bolsa congelada</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-amber-500">
+          <div class="text-[11px] font-bold text-amber-700 uppercase">Excluidos de Gasto</div>
+          <div class="text-2xl font-extrabold text-amber-800 mt-1">${k.pdvs_excluidos_dist}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Suman al cálculo, $0 en dist.</div>
+        </div>`;
+
+      currentSpnClusters = d.clusters;
+      paginaActualSpnC = 1;
+      document.getElementById('spn-contador-clusters').innerText = `${d.clusters.length} Clusters`;
+      renderizarTablaSpnClusters();
+      cargarHistoricoSPN();
+    }
+
+    function renderizarTablaSpnClusters() {
+      const start = (paginaActualSpnC - 1) * ITEMS_POR_PAGINA;
+      const slice = currentSpnClusters.slice(start, start + ITEMS_POR_PAGINA);
+      document.getElementById('tabla-spn-clusters').innerHTML = slice.map(c => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 text-[11px] font-bold text-slate-700">${c.zona}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-800">${c.municipios_comparten_spn} ${c.bolsa_congelada ? '<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded ml-1">🔒</span>' : ''}</td>
+          <td class="py-2.5 px-3 text-center font-mono">${c.pdvs_activos} / <strong>${c.pdvs_participantes}</strong></td>
+          <td class="py-2.5 px-3 text-right font-mono">${c.ppto_planta}</td>
+          <td class="py-2.5 px-3 text-center font-mono bg-copgreen-50/40">${c.spn_admon_ppto} / ${c.spn_asesor_ppto} / ${c.spn_auxiliar_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700 bg-copgreen-50/40">${c.total_spn_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700 bg-teal-50/40">${c.total_spn_vtar}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-700">${Number(c.dist_total_ppto).toFixed(2)}</td>
+        </tr>`).join('');
+      renderizarControlesPaginacion('paginacion-spn-clusters', paginaActualSpnC, currentSpnClusters.length, 'cambiarPaginaSpnC');
+    }
+
+    async function toggleBolsaSPN(activar) {
+      const resp = await fetch(`/api/spn/bolsa-congelada?activar=${activar}`, { method: 'POST' });
+      const d = await resp.json();
+      mostrarToast(activar ? `🔒 Bolsa Anual SPN congelada (${d.total_spn_ppto} SPN)` : '🔓 Bolsa liberada a modo dinámico');
+      cargarVistaSPN();
+    }
+
+    async function cargarHistoricoSPN() {
+      const items = await (await fetch('/api/spn/historico')).json();
+      const el = document.getElementById('lista-historico-spn');
+      if (!items.length) {
+        el.innerHTML = '<div class="text-xs text-slate-400 col-span-3">Aún no hay cierres históricos de SPN guardados.</div>';
+        return;
+      }
+      el.innerHTML = items.map(h => `
+        <div class="border border-slate-200 rounded-lg p-3 bg-slate-50 text-xs">
+          <div class="font-extrabold text-copgreen-800">${h.anio_ppto} · ${h.nombre_version}</div>
+          <div class="text-slate-600 mt-1">SPN PPTO: <strong>${h.total_spn_ppto}</strong> | SPN Venta: <strong>${h.total_spn_vtar}</strong></div>
+          <div class="text-[10px] text-slate-400 mt-1">Factor: ${h.factor_spn} · Activos: ${h.pdvs_activos} · Excluidos: ${h.pdvs_excluidos_dist}</div>
+        </div>`).join('');
+    }
+
+    async function guardarHistoricoSPN() {
+      const payload = {
+        anio_ppto: parseInt(document.getElementById('spn-hist-anio').value, 10),
+        nombre_version: document.getElementById('spn-hist-nombre').value.trim(),
+        comentario: document.getElementById('spn-hist-obs').value.trim(),
+      };
+      if (!payload.nombre_version) return mostrarToast('Ingresa un nombre para el cierre SPN');
+      const resp = await fetch('/api/spn/historico/congelar', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+      });
+      if (resp.ok) {
+        mostrarToast('✅ Histórico de SPN guardado en PostgreSQL.');
+        cargarHistoricoSPN();
+      }
+    }
+
+    async function cargarGobiernoSPN() {
+      const zona = document.getElementById('gspn-filtro-zona').value;
+      const estado = document.getElementById('gspn-filtro-estado').value;
+      const buscar = document.getElementById('gspn-buscar').value;
+      const params = new URLSearchParams();
+      if (zona) params.append('zona', zona);
+      if (estado) params.append('estado', estado);
+      if (buscar) params.append('buscar', buscar);
+
+      const d = await (await fetch(`/api/spn/reglas-pdv?${params.toString()}`)).json();
+      currentGobiernoSpn = d.items;
+      paginaActualGspn = 1;
+      document.getElementById('gspn-contador').innerText = `${d.total} PDVs`;
+      renderizarTablaGobiernoSpn();
+    }
+
+    function renderizarTablaGobiernoSpn() {
+      const start = (paginaActualGspn - 1) * ITEMS_POR_PAGINA;
+      const slice = currentGobiernoSpn.slice(start, start + ITEMS_POR_PAGINA);
+      document.getElementById('tabla-gobierno-spn').innerHTML = slice.map(r => `
+        <tr class="${!r.activo_operacion ? 'bg-rose-50/40' : (!r.participa_distribucion ? 'bg-amber-50/40' : 'hover:bg-slate-50')}">
+          <td class="py-2 px-3 font-mono font-bold text-slate-700">${r.cod_contable}</td>
+          <td class="py-2 px-3">
+            <div class="font-bold text-slate-800">${r.punto_de_venta}</div>
+            <div class="text-[10px] text-slate-500">${r.ciudad} · ${r.zona}</div>
+          </td>
+          <td class="py-2 px-3">
+            <input id="gspn-mun-${r.cod_contable}" type="text" value="${r.municipios_comparten_spn}"
+                   class="w-full border border-slate-300 rounded px-2 py-1 text-xs" />
+          </td>
+          <td class="py-2 px-3 text-center">
+            <input id="gspn-act-${r.cod_contable}" type="checkbox" ${r.activo_operacion ? 'checked' : ''} class="w-4 h-4 accent-copgreen-600 cursor-pointer" />
+          </td>
+          <td class="py-2 px-3 text-center">
+            <input id="gspn-part-${r.cod_contable}" type="checkbox" ${r.participa_distribucion ? 'checked' : ''} class="w-4 h-4 accent-copgreen-600 cursor-pointer" />
+          </td>
+          <td class="py-2 px-3 text-right font-mono font-bold text-copgreen-700">${Number(r.dist_total_ppto).toFixed(2)}</td>
+          <td class="py-2 px-3 text-center">
+            <button onclick="guardarReglaSPN('${r.cod_contable}')" class="bg-copgreen-600 hover:bg-copgreen-700 text-white px-2.5 py-1 rounded text-[11px] font-bold">
+              💾 Guardar
+            </button>
+          </td>
+        </tr>`).join('');
+      renderizarControlesPaginacion('paginacion-gobierno-spn', paginaActualGspn, currentGobiernoSpn.length, 'cambiarPaginaGspn');
+    }
+
+    async function guardarReglaSPN(cod) {
+      const payload = {
+        cod_contable: cod,
+        municipios_comparten_spn: document.getElementById(`gspn-mun-${cod}`).value.trim(),
+        activo_operacion: document.getElementById(`gspn-act-${cod}`).checked,
+        participa_distribucion: document.getElementById(`gspn-part-${cod}`).checked,
+        observacion: 'Actualizado desde Gestión Clusters SPN',
+      };
+      const resp = await fetch('/api/spn/reglas-pdv', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+      });
+      if (resp.ok) {
+        mostrarToast(`✅ PDV ${cod} actualizado. Distribución SPN recalculada.`);
+        cargarGobiernoSPN();
+      }
     }
 
     // Inicialización rápida (sin recalcular el motor al abrir)

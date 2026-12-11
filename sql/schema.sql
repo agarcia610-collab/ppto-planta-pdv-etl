@@ -180,3 +180,55 @@ CREATE TABLE IF NOT EXISTS cfg_parametros_modelo (
     consolidar_entero_ciudad BOOLEAN DEFAULT TRUE,
     fecha_ultimo_calculo TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+
+-- ============================================================================
+-- MÓDULO SUPERNUMERARIOS (SPN): REGLAS POR PDV, BOLSA CONGELADA E HISTÓRICO
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS cfg_spn_pdv_reglas (
+    cod_contable VARCHAR(15) PRIMARY KEY,
+    municipios_comparten_spn VARCHAR(250),
+    activo_operacion BOOLEAN DEFAULT TRUE,
+    participa_distribucion BOOLEAN DEFAULT TRUE,
+    observacion TEXT,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS cfg_spn_bolsa_congelada (
+    cluster_id VARCHAR(300) PRIMARY KEY,
+    zona VARCHAR(100),
+    municipios_comparten_spn VARCHAR(250),
+    spn_admon_ppto NUMERIC(10,2) DEFAULT 0,
+    spn_asesor_ppto NUMERIC(10,2) DEFAULT 0,
+    spn_auxiliar_ppto NUMERIC(10,2) DEFAULT 0,
+    spn_admon_vtar NUMERIC(10,2) DEFAULT 0,
+    spn_asesor_vtar NUMERIC(10,2) DEFAULT 0,
+    spn_auxiliar_vtar NUMERIC(10,2) DEFAULT 0,
+    usar_bolsa_congelada BOOLEAN DEFAULT TRUE,
+    fecha_congelamiento TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS hist_spn_versiones (
+    version_id VARCHAR(60) PRIMARY KEY,
+    anio_ppto INTEGER NOT NULL,
+    nombre_version VARCHAR(120) NOT NULL,
+    factor_spn NUMERIC(10,4),
+    total_spn_ppto NUMERIC(10,2),
+    total_spn_vtar NUMERIC(10,2),
+    pdvs_activos INTEGER,
+    pdvs_excluidos_dist INTEGER,
+    comentario TEXT,
+    fecha_congelamiento TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS hist_spn_detalle (
+    version_id VARCHAR(60),
+    zona VARCHAR(100),
+    municipios_comparten_spn VARCHAR(250),
+    pdvs_totales INTEGER,
+    pdvs_participantes INTEGER,
+    spn_ppto_total NUMERIC(10,2),
+    spn_vtar_total NUMERIC(10,2),
+    PRIMARY KEY (version_id, zona, municipios_comparten_spn)
+);
