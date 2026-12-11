@@ -185,9 +185,22 @@ def calcular_spn_completo() -> dict[str, Any]:
     clusters["total_spn_ppto"] = clusters["spn_admon_ppto"] + clusters["spn_asesor_ppto"] + clusters["spn_auxiliar_ppto"]
     clusters["total_spn_vtar"] = clusters["spn_admon_vtar"] + clusters["spn_asesor_vtar"] + clusters["spn_auxiliar_vtar"]
 
+    # Unir SPN automático (PPTO Venta) al DataFrame de clusters para distribuir por PDV
+    _sug_merge = _sug_c[["cluster_id", "spn_admon_sug", "spn_asesor_sug", "spn_auxiliar_sug", "total_spn_sug"]].rename(
+        columns={
+            "spn_admon_sug": "spn_admon_sug_ppto",
+            "spn_asesor_sug": "spn_asesor_sug_ppto",
+            "spn_auxiliar_sug": "spn_auxiliar_sug_ppto",
+            "total_spn_sug": "total_spn_sug_ppto",
+        }
+    )
+    clusters = clusters.merge(_sug_merge, on="cluster_id", how="left")
+    for _c in ("spn_admon_sug_ppto", "spn_asesor_sug_ppto", "spn_auxiliar_sug_ppto", "total_spn_sug_ppto"):
+        clusters[_c] = clusters[_c].fillna(0.0)
+
     # 4. Distribución equitativa solo entre PDVs activos y participantes (entra_distribucion == True)
     denom = np.where(clusters["pdvs_participantes"] > 0, clusters["pdvs_participantes"], 1)
-    for pref in ("ppto", "vtar"):
+    for pref in ("ppto", "vtar", "sug_ppto"):
         clusters[f"dist_admon_{pref}"] = np.where(clusters["pdvs_participantes"] > 0, np.round(clusters[f"spn_admon_{pref}"] / denom, 4), 0.0)
         clusters[f"dist_asesor_{pref}"] = np.where(clusters["pdvs_participantes"] > 0, np.round(clusters[f"spn_asesor_{pref}"] / denom, 4), 0.0)
         clusters[f"dist_auxiliar_{pref}"] = np.where(clusters["pdvs_participantes"] > 0, np.round(clusters[f"spn_auxiliar_{pref}"] / denom, 4), 0.0)
@@ -198,14 +211,17 @@ def calcular_spn_completo() -> dict[str, Any]:
         "cluster_id",
         "dist_admon_ppto", "dist_asesor_ppto", "dist_auxiliar_ppto", "dist_total_ppto",
         "dist_admon_vtar", "dist_asesor_vtar", "dist_auxiliar_vtar", "dist_total_vtar",
+        "dist_admon_sug_ppto", "dist_asesor_sug_ppto", "dist_auxiliar_sug_ppto", "dist_total_sug_ppto",
     ]
     df_pdv_spn = df.merge(clusters[cols_dist], on="cluster_id", how="left")
     for c in cols_dist[1:]:
         df_pdv_spn[c] = np.where(df_pdv_spn["entra_distribucion"], df_pdv_spn[c].fillna(0.0), 0.0)
 
     # Totales para Financiero (Planta Fija + Fracción SPN distribuida)
+    df_pdv_spn["sug_ppto_planta_act"] = np.where(df_pdv_spn["activo_operacion"], df_pdv_spn["planta_calc_ppto"].fillna(0.0), 0.0)
     df_pdv_spn["fin_total_ppto"] = np.round(df_pdv_spn["ppto_planta_act"] + df_pdv_spn["dist_total_ppto"], 4)
     df_pdv_spn["fin_total_vtar"] = np.round(df_pdv_spn["vtar_planta_act"] + df_pdv_spn["dist_total_vtar"], 4)
+    df_pdv_spn["fin_total_sug_ppto"] = np.round(df_pdv_spn["sug_ppto_planta_act"] + df_pdv_spn["dist_total_sug_ppto"], 4)
 
     kpis = {
         "criterios": criterios,

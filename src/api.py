@@ -1461,20 +1461,39 @@ def exportar_entregable_spn(tipo: str):
     res = calcular_spn_completo()
     df = res["pdvs_df"].copy()
 
-    if tipo in ("financiero_ppto", "financiero_vtar"):
-        pref = "ppto" if tipo == "financiero_ppto" else "vtar"
+    if tipo in ("financiero_sug_ppto", "th_sug_ppto"):
+        for _dst, _src in [
+            ("ppto_admon", "sug_ppto_admon"),
+            ("ppto_subadmon", "sug_ppto_subadmon"),
+            ("ppto_asesor", "sug_ppto_asesor"),
+            ("ppto_auxiliar", "sug_ppto_auxiliar"),
+            ("planta_final_base_ppto", "planta_calc_ppto"),
+            ("ppto_planta_act", "sug_ppto_planta_act"),
+            ("dist_admon_ppto", "dist_admon_sug_ppto"),
+            ("dist_asesor_ppto", "dist_asesor_sug_ppto"),
+            ("dist_auxiliar_ppto", "dist_auxiliar_sug_ppto"),
+            ("dist_total_ppto", "dist_total_sug_ppto"),
+            ("fin_total_ppto", "fin_total_sug_ppto"),
+        ]:
+            if _src in df.columns:
+                df[_dst] = df[_src]
+
+    if tipo in ("financiero_ppto", "financiero_vtar", "financiero_sug_ppto"):
+        pref = "vtar" if tipo == "financiero_vtar" else "ppto"
         anio_act = obtener_anio_ppto_activo()
         xlsx_bytes = generar_excel_financiero(df, prefijo=pref, anio=anio_act)
-        fname = f"ExportableParaFinanciero_{anio_act}_BASE_{pref.upper()}.xlsx"
+        etiqueta = "PPTO_VENTA" if tipo == "financiero_sug_ppto" else ("VENTAS" if tipo == "financiero_vtar" else "DECISION_FINAL")
+        fname = f"ExportableParaFinanciero_{anio_act}_{etiqueta}.xlsx"
         return Response(
             content=xlsx_bytes,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={"Content-Disposition": f'attachment; filename="{fname}"'},
         )
-    elif tipo in ("th_ppto", "th_vtar"):
-        pref = "ppto" if tipo == "th_ppto" else "vtar"
+    elif tipo in ("th_ppto", "th_vtar", "th_sug_ppto"):
+        pref = "vtar" if tipo == "th_vtar" else "ppto"
         xlsx_bytes = generar_excel_talento_humano(df, prefijo=pref)
-        fname = f"ExportableParaTalentoHumano_BASE_{pref.upper()}.xlsx"
+        etiqueta = "PPTO_VENTA" if tipo == "th_sug_ppto" else ("VENTAS" if tipo == "th_vtar" else "DECISION_FINAL")
+        fname = f"ExportableParaTalentoHumano_{etiqueta}.xlsx"
         return Response(
             content=xlsx_bytes,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
