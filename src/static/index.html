@@ -717,10 +717,10 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-[11px] font-bold uppercase text-slate-500">Entregables CSV:</span>
-            <a href="/api/spn/exportar/financiero_ppto" download class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Contabilidad (PPTO)</a>
-            <a href="/api/spn/exportar/financiero_vtar" download class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Contabilidad (Ventas)</a>
-            <a href="/api/spn/exportar/th_ppto" download class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Talento Humano (PPTO)</a>
-            <a href="/api/spn/exportar/th_vtar" download class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Talento Humano (Ventas)</a>
+            <a href="/api/spn/exportar/financiero_ppto" download="PARAFINANCIERO_BASE_PPTO.csv" class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Contabilidad (PPTO)</a>
+            <a href="/api/spn/exportar/financiero_vtar" download="PARAFINANCIERO_BASE_VENTAS.csv" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Contabilidad (Ventas)</a>
+            <a href="/api/spn/exportar/th_ppto" download="PARA_TH_BASE_PPTO.csv" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Talento Humano (PPTO)</a>
+            <a href="/api/spn/exportar/th_vtar" download="PARA_TH_BASE_VENTAS.csv" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Talento Humano (Ventas)</a>
           </div>
         </section>
 
@@ -1520,8 +1520,8 @@
       if (modoExplorador === 'ppto') {
         thead.innerHTML = `
           <tr>
-            <th class="py-3 px-3">Cód.</th>
-            <th class="py-3 px-3">Punto de Venta</th>
+            <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 w-[72px] min-w-[72px]">Cód.</th>
+            <th class="py-3 px-3 sticky left-[72px] z-30 bg-slate-100 border-r border-slate-200 min-w-[185px]">Punto de Venta</th>
             <th class="py-3 px-3">Ciudad / Zona</th>
             <th class="py-3 px-3">Formato</th>
             <th class="py-3 px-3 text-right">PPTO Vta Mes</th>
@@ -1541,8 +1541,8 @@
       } else if (modoExplorador === 'ventas') {
         thead.innerHTML = `
           <tr>
-            <th class="py-3 px-3">Cód.</th>
-            <th class="py-3 px-3">Punto de Venta</th>
+            <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 w-[72px] min-w-[72px]">Cód.</th>
+            <th class="py-3 px-3 sticky left-[72px] z-30 bg-slate-100 border-r border-slate-200 min-w-[185px]">Punto de Venta</th>
             <th class="py-3 px-3">Ciudad / Zona</th>
             <th class="py-3 px-3">Formato</th>
             <th class="py-3 px-3 text-right">Venta Prom 12M</th>
@@ -1593,9 +1593,12 @@
         : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">Auto</span>`;
 
       return `
-        <tr class="${rowBg} transition">
-          <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${p.cod_contable}</td>
-          <td class="py-2.5 px-3"><div class="font-bold text-slate-800">${p.punto_de_venta}</div><div class="text-[10px] text-slate-400">Com: ${p.cod_com}</div></td>
+        <tr class="group ${tieneAjuste ? 'bg-amber-50/50 hover:bg-amber-50' : 'bg-white hover:bg-slate-50'} transition">
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-700 sticky left-0 z-10 ${tieneAjuste ? 'bg-amber-50 group-hover:bg-amber-50' : 'bg-white group-hover:bg-slate-50'} w-[72px] min-w-[72px]">${p.cod_contable}</td>
+          <td class="py-2.5 px-3 sticky left-[72px] z-10 ${tieneAjuste ? 'bg-amber-50 group-hover:bg-amber-50' : 'bg-white group-hover:bg-slate-50'} border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[185px]">
+            <div class="font-bold text-slate-800">${p.punto_de_venta}</div>
+            <div class="text-[10px] text-slate-400">Com: ${p.cod_com}</div>
+          </td>
           <td class="py-2.5 px-3"><div class="font-semibold text-slate-700">${p.ciudad}</div><div class="text-[10px] text-slate-400">${p.zona}</div></td>
           <td class="py-2.5 px-3 whitespace-nowrap">${badgeFormato(p.unidad_negocio, p.servicio_24h)}</td>
           <td class="py-2.5 px-3 text-right font-mono text-slate-700">$${Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString()}</td>
@@ -1618,9 +1621,12 @@
       const tieneAjuste = p.ajuste_manual !== '' && p.ajuste_manual !== null;
       const rowBg = tieneAjuste ? 'bg-amber-50/45 hover:bg-amber-50' : 'hover:bg-slate-50';
       return `
-        <tr class="${rowBg} transition">
-          <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${p.cod_contable}</td>
-          <td class="py-2.5 px-3"><div class="font-bold text-slate-800">${p.punto_de_venta}</div><div class="text-[10px] text-slate-400">Com: ${p.cod_com}</div></td>
+        <tr class="group bg-white hover:bg-slate-50 transition">
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-700 sticky left-0 z-10 bg-white group-hover:bg-slate-50 w-[72px] min-w-[72px]">${p.cod_contable}</td>
+          <td class="py-2.5 px-3 sticky left-[72px] z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[185px]">
+            <div class="font-bold text-slate-800">${p.punto_de_venta}</div>
+            <div class="text-[10px] text-slate-400">Com: ${p.cod_com}</div>
+          </td>
           <td class="py-2.5 px-3"><div class="font-semibold text-slate-700">${p.ciudad}</div><div class="text-[10px] text-slate-400">${p.zona}</div></td>
           <td class="py-2.5 px-3 whitespace-nowrap">${badgeFormato(p.unidad_negocio, p.servicio_24h)}</td>
           <td class="py-2.5 px-3 text-right font-mono font-bold text-teal-800">$${Math.round(Number(p.vta_real_prom_mes || 0)).toLocaleString()}</td>
