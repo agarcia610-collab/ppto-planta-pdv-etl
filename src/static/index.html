@@ -713,10 +713,10 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-[11px] font-bold uppercase text-slate-500">Entregables CSV:</span>
-            <a href="/api/spn/exportar/financiero_ppto" download="PARAFINANCIERO_BASE_PPTO.csv" class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Contabilidad (PPTO)</a>
-            <a href="/api/spn/exportar/financiero_vtar" download="PARAFINANCIERO_BASE_VENTAS.csv" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Contabilidad (Ventas)</a>
-            <a href="/api/spn/exportar/th_ppto" download="PARA_TH_BASE_PPTO.csv" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Talento Humano (PPTO)</a>
-            <a href="/api/spn/exportar/th_vtar" download="PARA_TH_BASE_VENTAS.csv" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg">📥 Talento Humano (Ventas)</a>
+            <button type="button" onclick="descargarEntregableSPN(\'financiero_ppto\', \'PARAFINANCIERO_BASE_PPTO.csv\')" class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (PPTO)</button>
+            <button type="button" onclick="descargarEntregableSPN(\'financiero_vtar\', \'PARAFINANCIERO_BASE_VENTAS.csv\')" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (Ventas)</button>
+            <button type="button" onclick="descargarEntregableSPN(\'th_ppto\', \'PARA_TH_BASE_PPTO.csv\')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (PPTO)</button>
+            <button type="button" onclick="descargarEntregableSPN(\'th_vtar\', \'PARA_TH_BASE_VENTAS.csv\')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (Ventas)</button>
           </div>
         </section>
 
@@ -2934,6 +2934,31 @@
         });
       });
     })();
+
+  
+    async function descargarEntregableSPN(tipo, filename) {
+      try {
+        mostrarToast(`⏳ Generando ${filename}...`);
+        const resp = await fetch(`/api/spn/exportar/${tipo}`);
+        if (!resp.ok) {
+          const errTxt = await resp.text();
+          alert(`Error al generar ${filename} (HTTP ${resp.status}):\n${errTxt}`);
+          return;
+        }
+        const blob = await resp.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        mostrarToast(`✅ ${filename} descargado correctamente.`);
+      } catch (err) {
+        alert('No fue posible conectar con el servidor para la descarga: ' + err.message);
+      }
+    }
 
   </script>
 </body>
