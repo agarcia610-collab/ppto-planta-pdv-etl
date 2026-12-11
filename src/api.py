@@ -21,7 +21,7 @@ from src.config import ModelConfig
 from src.database import ENGINE, init_db
 from src.ingest import BASE_DIR, cargar_csvs_a_bd
 from src.validator import NOVEDADES_DIR, generar_plantilla_csv, validar_y_depurar_csv
-from src.spn_calculator import calcular_spn_completo, obtener_criterios_spn
+from src.spn_calculator import calcular_spn_completo, generar_excel_financiero, obtener_criterios_spn
 
 app = FastAPI(
     title="COPSERVIR | Suite Presupuestal & Optimización Trimestral Planta PDV",
@@ -1163,21 +1163,13 @@ def exportar_entregable_spn(tipo: str):
 
     if tipo in ("financiero_ppto", "financiero_vtar"):
         pref = "ppto" if tipo == "financiero_ppto" else "vtar"
-        out = pd.DataFrame({
-            "CODIGO_CONTABLE": df["cod_contable"],
-            "COD_COMERCIAL": df["cod_com"],
-            "PUNTO_DE_VENTA": df["punto_de_venta"],
-            "CIUDAD": df["ciudad"],
-            "ZONA": df["zona"],
-            "ACTIVO": np.where(df["activo_operacion"], "SI", "NO"),
-            "PARTICIPA_DIST_SPN": np.where(df["participa_distribucion"], "SI", "NO"),
-            "ADMON_FIJO": np.where(df["activo_operacion"], df[f"{pref}_admon"], 0),
-            "SUBADMON_TOTAL": np.round(np.where(df["activo_operacion"], df[f"{pref}_subadmon"], 0) + df[f"dist_admon_{pref}"], 4),
-            "ASESOR_TOTAL": np.round(np.where(df["activo_operacion"], df[f"{pref}_asesor"], 0) + df[f"dist_asesor_{pref}"], 4),
-            "AUXILIAR_TOTAL": np.round(np.where(df["activo_operacion"], df[f"{pref}_auxiliar"], 0) + df[f"dist_auxiliar_{pref}"], 4),
-            "TOTAL_PLANTA_CON_SPN": df[f"fin_total_{pref}"],
-        })
-        fname = f"PARAFINANCIERO_BASE_{pref.upper()}.csv"
+        xlsx_bytes = generar_excel_financiero(df, prefijo=pref, anio=2026)
+        fname = f"ExportableParaFinanciero_BASE_{pref.upper()}.xlsx"
+        return Response(
+            content=xlsx_bytes,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        )
     elif tipo in ("th_ppto", "th_vtar"):
         pref = "ppto" if tipo == "th_ppto" else "vtar"
         out = pd.DataFrame({

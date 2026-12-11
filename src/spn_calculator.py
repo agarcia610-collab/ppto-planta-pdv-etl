@@ -202,3 +202,152 @@ def calcular_spn_completo() -> dict[str, Any]:
         "clusters_df": clusters,
         "pdvs_df": df_pdv_spn,
     }
+
+
+def generar_excel_financiero(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto", anio: int = 2026) -> bytes:
+    """
+    Genera el archivo .xlsx con la estructura estricta requerida por Financiero (Hoja 'PLANTA PDV'):
+      - Encabezado institucional en filas 1-4
+      - Fila 6: SUBTOTAL(9, ...) dinámico sobre los PDVs activos
+      - Fila 7: Columnas exactas A..J + cuadro de control L..N
+      - Fila 8 en adelante: únicamente PDVs activos (Planta Fija + Distribución SPN)
+    """
+    from io import BytesIO
+    import openpyxl
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+    df_act = df_pdv_spn[df_pdv_spn["activo_operacion"]].copy()
+
+    # Ordenar por código numérico/texto igual que el plantillero contable
+    def _sort_key(val):
+        s = str(val).strip()
+        return (0, int(s), s) if s.isdigit() else (1, 0, s)
+
+    df_act["_ord"] = df_act["cod_contable"].map(_sort_key)
+    df_act = df_act.sort_values("_ord").drop(columns=["_ord"]).reset_index(drop=True)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "PLANTA PDV"
+
+    # Estilos corporativos fieles a ExportableParaFinanciero.xlsx
+    fill_header = PatternFill(start_color="1F3864", end_color="1F3864", fill_type="solid")
+    fill_total = PatternFill(start_color="D9E1F2", end_color="D9E1F2", fill_type="solid")
+    font_title = Font(name="Calibri", size=11, bold=True, color="1F3864")
+    font_note = Font(name="Calibri", size=10, italic=True, color="C00000")
+    font_hdr = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    font_bold = Font(name="Calibri", size=10, bold=True, color="000000")
+    font_data = Font(name="Calibri", size=10, bold=False, color="000000")
+    thin_side = Side(border_style="thin", color="D9D9D9")
+    border_cell = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
+
+    # Filas 1-4: Encabezado institucional
+    ws["D1"] = "COPSERVIR"
+    ws["D1"].font = font_title
+    ws["D2"] = f"PRESUPUESTO {anio}"
+    ws["D2"].font = font_title
+    ws["E2"] = "NO INCLUIR NI QUITAR LOS PDV AQUI DETALLADOS"
+    ws["E2"].font = font_note
+    ws["D3"] = "PLANTA OPERATIVA PDV"
+    ws["D3"].font = font_title
+    ws["E3"] = "Los empleados supernumerarios deben ser distribuidos en los PDV donde ejecutaran su trabajo"
+    ws["E3"].font = font_note
+    ws["D4"] = "cerrado temporalmente incluir"
+    ws["D4"].font = Font(name="Calibri", size=9, italic=True, color="595959")
+
+    start_row = 8
+    last_row = max(start_row, start_row + len(df_act) - 1)
+
+    # Fila 6: Totales dinámicos con SUBTOTAL
+    ws["C6"] = "TOTAL PPTO PLANTA"
+    ws["C6"].font = font_bold
+    for col_idx, col_l in enumerate(["E", "F", "G", "H", "I", "J"], start=5):
+        c6 = ws.cell(6, col_idx, f"=SUBTOTAL(9,{col_l}{start_row}:{col_l}{last_row})")
+        c6.font = font_bold
+        c6.fill = fill_total
+        c6.number_format = "#,##0.00"
+        c6.alignment = Alignment(horizontal="right")
+
+    # Fila 7: Encabezados estrictos A..J y L..N
+    headers_main = [
+        (1, "CO NUMERICO"), (2, "CO TEXTO"), (3, "CO PDV"), (4, "PDV"),
+        (5, "ADMON"), (6, "SUBADMON"), (7, "ASESOR CCIAL"),
+        (8, "AUX CCIAL PDV"), (9, "ENFERMERO SAD"), (10, "TOTAL PLANTA"),
+    ]
+    headers_ctrl = [(12, "CARGO CR"), (13, "TOTAL"), (14, "cod pdv")]
+
+    for col_idx, title in headers_main + headers_ctrl:
+        cell = ws.cell(7, col_idx, title)
+        cell.font = font_hdr
+        cell.fill = fill_header
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = border_cell
+    ws.row_dimensions[7].height = 24
+
+    # Fila 8 en adelante: PDVs activos con Planta Fija + Distribución SPN
+    for i, row in df_act.iterrows():
+        r = start_row + i
+        cod_raw = str(row["cod_contable"]).strip()
+        co_num = int(cod_raw) if cod_raw.isdigit() else cod_raw
+        co_txt = cod_raw.zfill(3) if cod_raw.isdigit() else cod_raw
+
+        cod_com_raw = str(row.get("cod_com", "")).strip()
+        co_pdv = int(cod_com_raw) if cod_com_raw.isdigit() else cod_com_raw
+
+        admon = round(float(row.get(f"{prefijo}_admon", 0) or 0), 4)
+        subadmon = round(float(row.get(f"{prefijo}_subadmon", 0) or 0) + float(row.get(f"dist_admon_{prefijo}", 0) or 0), 4)
+        asesor = round(float(row.get(f"{prefijo}_asesor", 0) or 0) + float(row.get(f"dist_asesor_{prefijo}", 0) or 0), 4)
+        auxiliar = round(float(row.get(f"{prefijo}_auxiliar", 0) or 0) + float(row.get(f"dist_auxiliar_{prefijo}", 0) or 0), 4)
+        enfermero = 0.0
+
+        vals = [co_num, co_txt, co_pdv, str(row.get("punto_de_venta", "")).strip(), admon, subadmon, asesor, auxiliar, enfermero, f"=SUM(E{r}:I{r})"]
+        for col_idx, val in enumerate(vals, start=1):
+            cell = ws.cell(r, col_idx, val)
+            cell.font = font_bold if col_idx == 10 else font_data
+            cell.border = border_cell
+            if col_idx == 2:
+                cell.number_format = "@"
+            elif col_idx >= 5:
+                cell.number_format = "#,##0.00"
+                cell.alignment = Alignment(horizontal="right")
+
+    # Cuadro de control lateral L8:N13
+    cargos_ctrl = [
+        (8, "=E7", "=E6", f'=COUNTIF($E${start_row}:$E${last_row},">0")'),
+        (9, "=F7", "=F6", f'=COUNTIF($F${start_row}:$F${last_row},">0")'),
+        (10, "=G7", "=G6", f'=COUNTIF($G${start_row}:$G${last_row},">0")'),
+        (11, "=H7", "=H6", f'=COUNTIF($H${start_row}:$H${last_row},">0")'),
+        (12, "ENFERMERO SAD", "=I6", f'=COUNTIF($I${start_row}:$I${last_row},">0")'),
+    ]
+    for r_c, f_lbl, f_tot, f_cnt in cargos_ctrl:
+        c_l = ws.cell(r_c, 12, f_lbl)
+        c_m = ws.cell(r_c, 13, f_tot)
+        c_n = ws.cell(r_c, 14, f_cnt)
+        for cell in (c_l, c_m, c_n):
+            cell.font = font_data
+            cell.border = border_cell
+        c_m.number_format = "#,##0.00"
+        c_n.number_format = "#,##0"
+
+    c_l13 = ws.cell(13, 12, "TOTAL CR")
+    c_m13 = ws.cell(13, 13, "=SUM(M8:M12)")
+    c_n13 = ws.cell(13, 14, "")
+    for cell in (c_l13, c_m13, c_n13):
+        cell.font = font_bold
+        cell.fill = fill_total
+        cell.border = border_cell
+    c_m13.number_format = "#,##0.00"
+
+    # Anchos de columna fieles al archivo oficial
+    widths = {
+        "A": 13, "B": 11, "C": 10, "D": 42, "E": 11, "F": 12,
+        "G": 13, "H": 14, "I": 15, "J": 13, "K": 4, "L": 16, "M": 12, "N": 11,
+    }
+    for col_l, w in widths.items():
+        ws.column_dimensions[col_l].width = w
+
+    ws.freeze_panes = "E8"
+
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
