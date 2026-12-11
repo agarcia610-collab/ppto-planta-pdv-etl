@@ -481,7 +481,7 @@ def generar_excel_talento_humano(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto"
     ws["E2"] = "PLANTA FIJA + SPN"
     ws.merge_cells("E2:J2")
     ws["K2"] = "PLANTA SPN"
-    ws.merge_cells("K2:O2")
+    ws.merge_cells("K2:P2")
     ws["Q2"] = "PLANTA FIJA"
     ws.merge_cells("Q2:U2")
     for col_idx in range(1, 22):
@@ -505,8 +505,8 @@ def generar_excel_talento_humano(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto"
         (12, "SUB-ADMON", fill_verde),
         (13, "ASESOR", fill_verde),
         (14, "AUXILIAR", fill_verde),
-        (15, "# PERSONAS CASOS MEDICOS", fill_verde),
-        (16, "TOTAL FINAL", fill_ciruela),
+        (15, "ENFERMERO SAD", fill_verde),
+        (16, "TOTAL SPN", fill_ciruela),
         (17, "ADMON", fill_mostaza),
         (18, "SUB-ADMON", fill_mostaza),
         (19, "ASESOR", fill_mostaza),
@@ -524,6 +524,7 @@ def generar_excel_talento_humano(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto"
     start_row = 4
     tot_e = tot_f = tot_g = tot_h = tot_i = tot_j = 0.0
     tot_k = tot_l = tot_m = tot_n = tot_o = tot_p = 0.0
+    tot_q = tot_r = tot_s = tot_t = tot_u = 0.0
 
     for idx_row, row in df_act.iterrows():
         r = start_row + idx_row
@@ -542,19 +543,20 @@ def generar_excel_talento_humano(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto"
         i_val = 0.0
         j_val = e_val + f_val + g_val + h_val + i_val
 
-        med_r = med_by_cod.get(cod_norm, {"admon": 0.0, "sub": 0.0, "ase": 0.0, "aux": 0.0})
-        k_val = float(med_r["admon"])
-        l_val = float(med_r["sub"])
-        m_val = float(med_r["ase"])
-        n_val = float(med_r["aux"])
-        o_val = k_val + l_val + m_val + n_val
-        p_val = j_val + o_val
+        # Bloque K..P: Distribución de Supernumerarios (SPN) por cargo
+        k_val = 0.0
+        l_val = float(row.get(f"dist_admon_{prefijo}", 0) or 0)
+        m_val = float(row.get(f"dist_asesor_{prefijo}", 0) or 0)
+        n_val = float(row.get(f"dist_auxiliar_{prefijo}", 0) or 0)
+        o_val = 0.0
+        p_val = k_val + l_val + m_val + n_val + o_val
 
-        q_val = e_val + k_val
-        r_val = f_val + l_val
-        s_val = g_val + m_val
-        t_val = h_val + n_val
-        u_val = o_val
+        # Bloque Q..U: Planta Fija pura por cargo
+        q_val = float(row.get(f"{prefijo}_admon", 0) or 0)
+        r_val = float(row.get(f"{prefijo}_subadmon", 0) or 0)
+        s_val = float(row.get(f"{prefijo}_asesor", 0) or 0)
+        t_val = float(row.get(f"{prefijo}_auxiliar", 0) or 0)
+        u_val = q_val + r_val + s_val + t_val
 
         tot_e += e_val
         tot_f += f_val
@@ -568,6 +570,11 @@ def generar_excel_talento_humano(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto"
         tot_n += n_val
         tot_o += o_val
         tot_p += p_val
+        tot_q += q_val
+        tot_r += r_val
+        tot_s += s_val
+        tot_t += t_val
+        tot_u += u_val
 
         fila_vals = [
             co_num, co_txt, cod_com, pdv_nom,
@@ -585,10 +592,11 @@ def generar_excel_talento_humano(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto"
             elif col_idx >= 5:
                 c.number_format = "0.000"
 
-    # Fila 1: Totales generales de columnas E..P
+    # Fila 1: Totales generales de columnas E..U
     fila1_vals = {
         5: tot_e, 6: tot_f, 7: tot_g, 8: tot_h, 9: tot_i, 10: tot_j,
         11: tot_k, 12: tot_l, 13: tot_m, 14: tot_n, 15: tot_o, 16: tot_p,
+        17: tot_q, 18: tot_r, 19: tot_s, 20: tot_t, 21: tot_u,
     }
     for col_idx in range(1, 22):
         c1 = ws.cell(1, col_idx, fila1_vals.get(col_idx))
