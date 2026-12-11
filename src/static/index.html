@@ -266,10 +266,10 @@
                       <th class="py-2.5 px-3 text-right"># PDV</th>
                       <th class="py-2.5 px-3 text-right">Planta Real</th>
                       <th class="py-2.5 px-3 text-right">PPTO Ant.</th>
-                      <th class="py-2.5 px-3 text-right">Final (Base PPTO)</th>
-                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. PPTO vs Real</th>
-                    <th class="py-2.5 px-3 text-right">Final (Venta 12M)</th>
-                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. Venta vs Real</th>
+                      <th class="py-2.5 px-3 text-right whitespace-nowrap">Sugerido PPTO</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. Sug. vs Real</th>
+                    <th class="py-2.5 px-3 text-right whitespace-nowrap text-amber-900">Decisión Final</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. Final vs Real</th>
                     </tr>
                   </thead>
                   <tbody id="tabla-zonas" class="divide-y divide-slate-100"></tbody>
@@ -357,6 +357,10 @@
                 <div class="flex items-center gap-2">
                   <span id="tot-divergentes-badge" class="text-[11px] font-semibold text-indigo-800 bg-indigo-100 px-2.5 py-0.5 rounded-full"></span>
                   <span id="tot-ajustados-badge" class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full"></span>
+                <button id="btn-exportar-dual-xlsx" type="button" onclick="exportarMatrizDualXlsx()"
+                        class="hidden bg-copgreen-600 hover:bg-copgreen-700 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-xs transition cursor-pointer">
+                  📥 Exportar Excel (.xlsx)
+                </button>
                 </div>
               </div>
               <div id="tot-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-xs"></div>
@@ -1270,6 +1274,10 @@
         bar.className = 'bg-copgreen-700 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
         title.innerHTML = '<span>⚖️</span> Matriz Comparativa Dual (PPTO Ventas vs. Venta Real 12M) & Ajuste Informado';
       }
+      const btnDualXlsx = document.getElementById('btn-exportar-dual-xlsx');
+      if (btnDualXlsx) btnDualXlsx.classList.toggle('hidden', (modo === 'ppto' || modo === 'ventas'));
+      if (false) {
+      }
     }
 
     function badgeVariacion(v) {
@@ -1400,10 +1408,10 @@
           <td class="py-2.5 px-3 text-right">${z.num_pdv}</td>
           <td class="py-2.5 px-3 text-right">${z.planta_real.toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right text-slate-500">${z.planta_ppto_anterior.toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-extrabold text-copgreen-700">${z.ppto_final_base_ppto.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-extrabold text-copgreen-700">${Number(z.sugerido_ppto ?? z.ppto_final_base_ppto).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right">${badgeVariacion(z.variacion_sug_vs_real)}</td>
+          <td class="py-2.5 px-3 text-right font-extrabold text-amber-800">${z.ppto_final_base_ppto.toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right">${badgeVariacion(z.variacion_vs_real)}</td>
-          <td class="py-2.5 px-3 text-right font-extrabold text-teal-700">${z.ppto_final_base_vtar.toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(z.ppto_final_base_vtar || 0) - Number(z.planta_real || 0))}</td>
         </tr>
       `).join('');
 
@@ -1478,6 +1486,8 @@
 
     function renderizarTotalizadorContextual(t) {
       const grid = document.getElementById('tot-cards-grid');
+      const btnDualXlsxTop = document.getElementById('btn-exportar-dual-xlsx');
+      if (btnDualXlsxTop) btnDualXlsxTop.classList.toggle('hidden', (modoExplorador === 'ppto' || modoExplorador === 'ventas'));
       if (modoExplorador === 'ppto') {
         const vNeta = t.variacion_ppto;
         grid.innerHTML = `
@@ -1576,23 +1586,24 @@
       } else {
         thead.innerHTML = `
           <tr>
-            <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 w-[72px] min-w-[72px]">Cód.</th>
-            <th class="py-3 px-3 sticky left-[72px] z-30 bg-slate-100 border-r border-slate-200 min-w-[195px]">Punto de Venta</th>
-            <th class="py-3 px-3 min-w-[115px]">Ciudad</th>
-            <th class="py-3 px-3 text-right whitespace-nowrap">PPTO Vta Mes</th>
-            <th class="py-3 px-3 text-right whitespace-nowrap">Venta Prom 12M</th>
-            <th class="py-3 px-3 text-right whitespace-nowrap">Pulso Últ. 6M</th>
-            <th class="py-3 px-3 text-right whitespace-nowrap">Pulso Últ. 2M</th>
-            <th class="py-3 px-3 text-right whitespace-nowrap">Real</th>
-            <th class="py-3 px-3 text-right bg-copgreen-50 text-copgreen-900 whitespace-nowrap">Sug. PPTO</th>
-            <th class="py-3 px-3 text-right bg-teal-50 text-teal-900 whitespace-nowrap">Sug. Venta</th>
-            <th class="py-3 px-3 text-center whitespace-nowrap">Brecha</th>
-            <th class="py-3 px-3 text-right font-extrabold whitespace-nowrap">Decisión Final</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap">Admon</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap">Sub-Admon</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap text-copgreen-800">Asesor</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
-            <th class="py-3 px-3 text-center whitespace-nowrap">Decidir</th>
+            <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 border-r border-slate-200 min-w-[195px]">Punto de Venta</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-copgreen-800">PPTO Vta 24H</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-copgreen-800">PPTO Vts sin 24H</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap font-extrabold text-copgreen-900">PPTO Vta Mes</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Venta Prom 12M</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Pulso Últ. 6M</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Pulso Últ. 2M</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">Real</th>
+            <th class="py-3 px-2.5 text-right bg-copgreen-50 text-copgreen-900 whitespace-nowrap">Sug. PPTO</th>
+            <th class="py-3 px-2.5 text-right bg-teal-50 text-teal-900 whitespace-nowrap">Sug. Venta</th>
+            <th class="py-3 px-2.5 text-right font-extrabold bg-amber-100/70 text-amber-950 whitespace-nowrap">Decisión Final</th>
+            <th class="py-3 px-2.5 text-right bg-amber-50 text-amber-900 whitespace-nowrap">Planta Fija sin 24H</th>
+            <th class="py-3 px-2.5 text-right bg-amber-50 text-amber-900 whitespace-nowrap">Planta 24H</th>
+            <th class="py-3 px-2 text-right whitespace-nowrap">Admon</th>
+            <th class="py-3 px-2 text-right whitespace-nowrap">Sub-Admon</th>
+            <th class="py-3 px-2 text-right whitespace-nowrap text-copgreen-800">Asesor</th>
+            <th class="py-3 px-2 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
+            <th class="py-3 px-2.5 text-center whitespace-nowrap sticky right-0 z-30 bg-slate-100 border-l border-slate-200">Decidir</th>
           </tr>`;
         tbody.innerHTML = pageItems.map((p, idx) => filaComparativaHTML(p, startIdx + idx)).join('');
       }
@@ -1681,35 +1692,36 @@
 
       return `
         <tr class="${rowBg} transition">
-          <td class="py-2.5 px-3 font-mono font-bold text-slate-700 sticky left-0 z-10 ${stickyBg} w-[72px] min-w-[72px]">${p.cod_contable}</td>
-          <td class="py-2.5 px-3 sticky left-[72px] z-10 ${stickyBg} border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[195px]">
+          <td class="py-2.5 px-3 sticky left-0 z-10 ${stickyBg} border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[195px]" title="Cód: ${p.cod_contable} | ${p.ciudad} · ${p.zona}">
             <div class="font-bold text-slate-800">${p.punto_de_venta}</div>
             <div class="text-[10px] text-slate-500">${p.unidad_negocio} ${p.servicio_24h === 'SI' ? '· 24H' : ''}</div>
           </td>
-          <td class="py-2.5 px-3 text-[11px] font-semibold text-slate-700 whitespace-nowrap">${p.ciudad}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-copgreen-800 whitespace-nowrap">$${Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap ${vtaSupera ? 'font-extrabold text-teal-700 underline' : 'text-slate-600'}">
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-600 whitespace-nowrap">$${Math.round(Number(p.ppto_vta_24h || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-600 whitespace-nowrap">$${Math.round(Number(p.ppto_vta_sin_24h || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-copgreen-800 whitespace-nowrap">$${Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap ${vtaSupera ? 'font-extrabold text-teal-700 underline' : 'text-slate-600'}">
             $${Math.round(Number(p.vta_real_prom_mes || 0)).toLocaleString()}
           </td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap">
             $${Math.round(Number(p.vta_prom_ultimos_6m || 0)).toLocaleString()} ${badgeTendencia(p.tendencia_6m_pct)}
           </td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap">
             $${Math.round(Number(p.vta_prom_ultimos_2m || 0)).toLocaleString()} ${badgeTendencia(p.impulso_2m_pct)}
           </td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold whitespace-nowrap">${p.planta_real_sin_medicos}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold bg-copgreen-50/60 text-copgreen-800 whitespace-nowrap">${p.planta_calc_ppto}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold bg-teal-50/60 text-teal-800 whitespace-nowrap">${p.planta_calc_vtar}</td>
-          <td class="py-2.5 px-3 text-center whitespace-nowrap">${badgeVariacion(diffEsc)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm whitespace-nowrap ${tieneAjuste ? 'text-amber-800' : 'text-slate-900'}">
+          <td class="py-2.5 px-2.5 text-right font-mono font-semibold whitespace-nowrap">${p.planta_real_sin_medicos}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold bg-copgreen-50/60 text-copgreen-800 whitespace-nowrap">${p.planta_calc_ppto}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold bg-teal-50/60 text-teal-800 whitespace-nowrap">${p.planta_calc_vtar}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-extrabold text-sm bg-amber-50/80 whitespace-nowrap ${tieneAjuste ? 'text-amber-800' : 'text-slate-900'}">
             ${p.planta_final_base_ppto} ${tieneAjuste ? '★' : ''}
           </td>
-          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.ppto_admon}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.ppto_subadmon}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-copgreen-700">${p.ppto_asesor}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-amber-700">${p.ppto_auxiliar}</td>
-          <td class="py-2.5 px-3 text-center whitespace-nowrap">
-            <button onclick="abrirModalCRUD(${idx})" class="whitespace-nowrap inline-flex items-center gap-1 inline-flex items-center gap-1 whitespace-nowrap bg-copgreen-600 hover:bg-copgreen-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shadow-2xs transition">
+          <td class="py-2.5 px-2.5 text-right font-mono font-semibold bg-amber-50/40 text-slate-700 whitespace-nowrap">${Number(p.planta_fija_sin_24h || 0)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-semibold bg-amber-50/40 text-amber-800 whitespace-nowrap">${Number(p.planta_24h || 0)}</td>
+          <td class="py-2.5 px-2 text-right font-mono text-slate-700">${p.ppto_admon}</td>
+          <td class="py-2.5 px-2 text-right font-mono text-slate-700">${p.ppto_subadmon}</td>
+          <td class="py-2.5 px-2 text-right font-mono font-bold text-copgreen-700">${p.ppto_asesor}</td>
+          <td class="py-2.5 px-2 text-right font-mono font-bold text-amber-700">${p.ppto_auxiliar}</td>
+          <td class="py-2.5 px-2.5 text-center whitespace-nowrap sticky right-0 z-10 ${stickyBg} border-l border-slate-200 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+            <button onclick="abrirModalCRUD(${idx})" class="whitespace-nowrap inline-flex items-center gap-1 bg-copgreen-600 hover:bg-copgreen-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shadow-2xs transition">
               <span>⚖️</span> Decidir
             </button>
           </td>
@@ -1719,6 +1731,45 @@
     // ===================================================================
     // VISTA 5: RESUMEN GLOBAL GERENCIAL (P&G vs. COMERCIAL)
     // ===================================================================
+
+    async function exportarMatrizDualXlsx() {
+      try {
+        const q = document.getElementById('buscar-pdv').value;
+        const zona = document.getElementById('filtro-zona').value;
+        const ciudad = document.getElementById('filtro-ciudad').value;
+        const formato = document.getElementById('filtro-formato').value;
+        const diag = document.getElementById('filtro-diagnostico').value;
+        const estado = document.getElementById('filtro-estado').value;
+
+        const params = new URLSearchParams();
+        if (q) params.append('buscar', q);
+        if (zona) params.append('zona', zona);
+        if (ciudad) params.append('ciudad', ciudad);
+        if (formato) params.append('formato', formato);
+        if (diag) params.append('diagnostico', diag);
+        if (estado) params.append('estado', estado);
+
+        mostrarToast('⏳ Generando Matriz Comparativa Dual (.xlsx)...');
+        const resp = await fetch(`/api/pdvs/exportar-dual-xlsx?${params.toString()}`);
+        if (!resp.ok) {
+          alert('No se pudo generar el Excel: ' + (await resp.text()));
+          return;
+        }
+        const blob = await resp.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Matriz_Comparativa_Dual.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        mostrarToast('✅ Matriz Comparativa Dual (.xlsx) descargada.');
+      } catch (err) {
+        alert('Error de conexión al exportar Excel: ' + err.message);
+      }
+    }
+
     async function cargarAnalisisGlobal() {
       const resp = await fetch('/api/analisis-global');
       if (!resp.ok) {

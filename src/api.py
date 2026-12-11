@@ -240,7 +240,7 @@ def obtener_filtros_geograficos():
 
 @app.get("/api/resumen-zonas")
 def obtener_resumen_zonas():
-    _, df_res = leer_resultados_persistidos_bd()
+    df_det, df_res = leer_resultados_persistidos_bd()
     res_zona = (
         df_res.groupby("zona", as_index=False)
         .agg(
@@ -256,6 +256,14 @@ def obtener_resumen_zonas():
         )
         .sort_values("ppto_final_base_ppto", ascending=False)
     )
+    sug_zona = (
+        df_det.groupby("zona", as_index=False)["planta_calc_ppto"]
+        .sum()
+        .rename(columns={"planta_calc_ppto": "sugerido_ppto"})
+    )
+    res_zona = res_zona.merge(sug_zona, on="zona", how="left")
+    res_zona["sugerido_ppto"] = res_zona["sugerido_ppto"].fillna(res_zona["ppto_final_base_ppto"])
+    res_zona["variacion_sug_vs_real"] = res_zona["sugerido_ppto"] - res_zona["planta_real"]
     res_zona["variacion_vs_real"] = res_zona["ppto_final_base_ppto"] - res_zona["planta_real"]
     return res_zona.fillna(0).to_dict(orient="records")
 
@@ -273,6 +281,19 @@ def listar_pdvs(
     df_det, _ = leer_resultados_persistidos_bd()
     for c_num in ["planta_real_sin_medicos", "real_admon", "real_subadmon", "real_asesor", "real_auxiliar"]:
         df_det[c_num] = df_det[c_num].fillna(0) if c_num in df_det.columns else 0
+
+    df_det["ppto_vta_24h"] = df_det["ppto_vta_24h"].fillna(0.0) if "ppto_vta_24h" in df_det.columns else 0.0
+    df_det["ppto_vta_sin_24h"] = (
+        df_det["ppto_vta_sin_24h"].fillna(0.0)
+        if "ppto_vta_sin_24h" in df_det.columns
+        else (df_det["ppto_vta_total_mes"].fillna(0.0) - df_det["ppto_vta_24h"])
+    )
+    df_det["ppto_vta_total_mes"] = df_det["ppto_vta_sin_24h"] + df_det["ppto_vta_24h"]
+
+    cfg_act = ModelConfig.from_db(ENGINE)
+    recargo_24h = float(cfg_act.recargo_24h or 1.0)
+    df_det["planta_24h"] = np.where(df_det["servicio_24h"].astype(str).str.upper() == "SI", recargo_24h, 0.0)
+    df_det["planta_fija_sin_24h"] = (df_det["planta_final_base_ppto"].fillna(0.0) - df_det["planta_24h"]).clip(lower=0.0)
 
     df_det["variacion_ppto"] = df_det["planta_final_base_ppto"] - df_det["planta_real_sin_medicos"]
     df_det["variacion_vtar"] = df_det["planta_final_base_vtar"] - df_det["planta_real_sin_medicos"]
@@ -330,7 +351,11 @@ def listar_pdvs(
         "num_pdvs": int(len(df_det)),
         "pdvs_ajustados": int(df_det["ajuste_manual"].notna().sum()),
         "pdvs_divergentes": int((df_det["diferencia_escenarios"] != 0).sum()),
+        "vta_ppto_24h": float(df_det["ppto_vta_24h"].fillna(0).sum()),
+        "vta_ppto_sin_24h": float(df_det["ppto_vta_sin_24h"].fillna(0).sum()),
         "vta_ppto_mes": float(df_det["ppto_vta_total_mes"].fillna(0).sum()),
+        "planta_fija_sin_24h": float(df_det["planta_fija_sin_24h"].fillna(0).sum()),
+        "planta_24h": float(df_det["planta_24h"].fillna(0).sum()),
         "vta_real_12m": float(df_det["vta_real_prom_mes"].fillna(0).sum()),
         "vta_ultimos_6m": float(df_det["vta_prom_ultimos_6m"].fillna(0).sum()),
         "vta_ultimos_2m": float(df_det["vta_prom_ultimos_2m"].fillna(0).sum()),
@@ -359,6 +384,232 @@ def listar_pdvs(
         "items": df_det.head(limit).fillna("").to_dict(orient="records"),
     }
 
+
+
+
+@app.get("/api/pdvs/exportar-dual-xlsx")
+def exportar_matriz_dual_xlsx(
+    zona: Optional[str] = Query(None),
+    ciudad: Optional[str] = Query(None),
+    formato: Optional[str] = Query(None),
+    estado: Optional[str] = Query(None),
+    diagnostico: Optional[str] = Query(None),
+    buscar: Optional[str] = Query(None),
+):
+    """Exporta la Matriz Comparativa Dual en .xlsx con tarjetas KPI arriba y tabla con Cód., Zona y Ciudad abajo."""
+    from io import BytesIO
+    import openpyxl
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+    res_pdvs = listar_pdvs(
+        zona=zona,
+        ciudad=ciudad,
+        formato=formato,
+        estado=estado,
+        diagnostico=diagnostico,
+        buscar=buscar,
+        limit=1500,
+    )
+    items = res_pdvs["items"]
+    tot = res_pdvs["totales"]
+    anio_act = obtener_anio_ppto_activo()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "MATRIZ COMPARATIVA DUAL"
+
+    fill_title = PatternFill(start_color="006837", end_color="006837", fill_type="solid")
+    fill_card_lbl = PatternFill(start_color="E8F5E9", end_color="E8F5E9", fill_type="solid")
+    fill_card_val = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
+    fill_card_final = PatternFill(start_color="FFF8E1", end_color="FFF8E1", fill_type="solid")
+    fill_hdr = PatternFill(start_color="1F3864", end_color="1F3864", fill_type="solid")
+    fill_hdr_green = PatternFill(start_color="2E7D32", end_color="2E7D32", fill_type="solid")
+    fill_hdr_amber = PatternFill(start_color="BF9000", end_color="BF9000", fill_type="solid")
+    fill_tot = PatternFill(start_color="D9E1F2", end_color="D9E1F2", fill_type="solid")
+    fill_manual = PatternFill(start_color="FFFDE7", end_color="FFFDE7", fill_type="solid")
+
+    font_title = Font(name="Calibri", size=12, bold=True, color="FFFFFF")
+    font_sub = Font(name="Calibri", size=10, italic=True, color="334155")
+    font_card_lbl = Font(name="Calibri", size=9, bold=True, color="1B5E20")
+    font_card_val = Font(name="Calibri", size=11, bold=True, color="0F172A")
+    font_hdr = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    font_data = Font(name="Calibri", size=10, color="0F172A")
+    font_bold = Font(name="Calibri", size=10, bold=True, color="0F172A")
+
+    thin = Side(border_style="thin", color="CBD5E1")
+    med = Side(border_style="medium", color="006837")
+    bdr = Border(left=thin, right=thin, top=thin, bottom=thin)
+    bdr_card = Border(left=thin, right=thin, top=med, bottom=thin)
+
+    # Fila 1 y 2: Título institucional y contexto de filtros
+    ws.merge_cells("A1:AB1")
+    ws["A1"] = f"COPSERVIR · MATRIZ COMPARATIVA DUAL (PPTO VENTAS {anio_act} VS. VENTA REAL 12M) & AJUSTE INFORMADO"
+    ws["A1"].font = font_title
+    ws["A1"].fill = fill_title
+    ws["A1"].alignment = Alignment(horizontal="left", vertical="center")
+    ws.row_dimensions[1].height = 26
+
+    ws.merge_cells("A2:AB2")
+    ws["A2"] = f"Selección: {tot['contexto']}  |  Con diferencia PPTO vs Venta: {tot['pdvs_divergentes']}  |  Con decisión manual: {tot['pdvs_ajustados']}"
+    ws["A2"].font = font_sub
+    ws.row_dimensions[2].height = 18
+
+    start_row = 8
+    last_row = max(start_row, start_row + len(items) - 1)
+
+    # Filas 4 y 5: Tarjetas KPI superiores (enlazadas dinámicamente a la tabla inferior)
+    cards = [
+        (1, 2, "PDVs SELECCIÓN", f"=COUNTA(A{start_row}:A{last_row})", "#,##0", fill_card_val),
+        (3, 4, "PPTO VTA 24H", f"=SUM(H{start_row}:H{last_row})", "$#,##0", fill_card_val),
+        (5, 6, "PPTO VTS SIN 24H", f"=SUM(I{start_row}:I{last_row})", "$#,##0", fill_card_val),
+        (7, 8, "PPTO VENTA MES", f"=SUM(J{start_row}:J{last_row})", "$#,##0", fill_card_val),
+        (9, 10, "VENTA REAL 12M", f"=SUM(K{start_row}:K{last_row})", "$#,##0", fill_card_val),
+        (11, 12, "PLANTA REAL ACTIVA", f"=SUM(P{start_row}:P{last_row})", "#,##0.0", fill_card_val),
+        (13, 14, "SUGERIDO PPTO", f"=SUM(Q{start_row}:Q{last_row})", "#,##0.0", fill_card_val),
+        (15, 16, "SUGERIDO VENTAS", f"=SUM(R{start_row}:R{last_row})", "#,##0.0", fill_card_val),
+        (17, 18, "PLANTA FIJA SIN 24H", f"=SUM(T{start_row}:T{last_row})", "#,##0.0", fill_card_val),
+        (19, 20, "PLANTA 24H", f"=SUM(U{start_row}:U{last_row})", "#,##0.0", fill_card_val),
+        (21, 22, "DECISIÓN FINAL", f"=SUM(V{start_row}:V{last_row})", "#,##0.0", fill_card_final),
+    ]
+    ws.row_dimensions[4].height = 18
+    ws.row_dimensions[5].height = 24
+    for c_ini, c_fin, lbl, formula, fmt, f_val in cards:
+        ws.merge_cells(start_row=4, start_column=c_ini, end_row=4, end_column=c_fin)
+        ws.merge_cells(start_row=5, start_column=c_ini, end_row=5, end_column=c_fin)
+        c_lbl = ws.cell(4, c_ini, lbl)
+        c_lbl.font = font_card_lbl
+        c_lbl.fill = fill_card_lbl
+        c_lbl.alignment = Alignment(horizontal="center", vertical="center")
+        c_val = ws.cell(5, c_ini, formula if items else 0)
+        c_val.font = font_card_val
+        c_val.fill = f_val
+        c_val.number_format = fmt
+        c_val.alignment = Alignment(horizontal="center", vertical="center")
+        for c_k in range(c_ini, c_fin + 1):
+            ws.cell(4, c_k).border = bdr_card
+            ws.cell(5, c_k).border = bdr
+
+    # Fila 7: Encabezados de la tabla (A..AB, incluye CÓD., ZONA y CIUDAD)
+    headers = [
+        (1, "CÓD.", fill_hdr),
+        (2, "CÓD. COM.", fill_hdr),
+        (3, "PUNTO DE VENTA", fill_hdr),
+        (4, "ZONA", fill_hdr),
+        (5, "CIUDAD", fill_hdr),
+        (6, "FORMATO", fill_hdr),
+        (7, "24H", fill_hdr),
+        (8, "PPTO VTA 24H", fill_hdr_green),
+        (9, "PPTO VTS SIN 24H", fill_hdr_green),
+        (10, "PPTO VTA MES", fill_hdr_green),
+        (11, "VENTA PROM 12M", fill_hdr),
+        (12, "PULSO ÚLT. 6M", fill_hdr),
+        (13, "TEND. 6M %", fill_hdr),
+        (14, "PULSO ÚLT. 2M", fill_hdr),
+        (15, "PULSO 2M %", fill_hdr),
+        (16, "REAL", fill_hdr),
+        (17, "SUG. PPTO", fill_hdr_green),
+        (18, "SUG. VENTA", fill_hdr_green),
+        (19, "BRECHA", fill_hdr),
+        (20, "PLANTA FIJA SIN 24H", fill_hdr_amber),
+        (21, "PLANTA 24H", fill_hdr_amber),
+        (22, "DECISIÓN FINAL", fill_hdr_amber),
+        (23, "ORIGEN", fill_hdr),
+        (24, "ADMON", fill_hdr),
+        (25, "SUB-ADMON", fill_hdr),
+        (26, "ASESOR", fill_hdr),
+        (27, "AUXILIAR", fill_hdr),
+        (28, "OBSERVACIÓN", fill_hdr),
+    ]
+    ws.row_dimensions[7].height = 28
+    for col_idx, title, fl in headers:
+        cell = ws.cell(7, col_idx, title)
+        cell.font = font_hdr
+        cell.fill = fl
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = bdr
+
+    # Fila 8+: Datos por PDV con fórmulas de suma horizontal
+    for idx_i, p in enumerate(items):
+        r = start_row + idx_i
+        tiene_ajuste = p.get("ajuste_manual") not in ("", None)
+        vals = [
+            str(p.get("cod_contable", "")),
+            str(p.get("cod_com", "")),
+            str(p.get("punto_de_venta", "")),
+            str(p.get("zona", "")),
+            str(p.get("ciudad", "")),
+            str(p.get("unidad_negocio", "")),
+            str(p.get("servicio_24h", "NO")),
+            round(float(p.get("ppto_vta_24h") or 0), 2),
+            round(float(p.get("ppto_vta_sin_24h") or 0), 2),
+            f"=H{r}+I{r}",
+            round(float(p.get("vta_real_prom_mes") or 0), 2),
+            round(float(p.get("vta_prom_ultimos_6m") or 0), 2),
+            round(float(p.get("tendencia_6m_pct") or 0) / 100.0, 4),
+            round(float(p.get("vta_prom_ultimos_2m") or 0), 2),
+            round(float(p.get("impulso_2m_pct") or 0) / 100.0, 4),
+            float(p.get("planta_real_sin_medicos") or 0),
+            float(p.get("planta_calc_ppto") or 0),
+            float(p.get("planta_calc_vtar") or 0),
+            f"=Q{r}-R{r}",
+            float(p.get("planta_fija_sin_24h") or 0),
+            float(p.get("planta_24h") or 0),
+            f"=T{r}+U{r}",
+            "Manual" if tiene_ajuste else "Auto",
+            float(p.get("ppto_admon") or 0),
+            float(p.get("ppto_subadmon") or 0),
+            float(p.get("ppto_asesor") or 0),
+            float(p.get("ppto_auxiliar") or 0),
+            str(p.get("observacion") or ""),
+        ]
+        for col_idx, val in enumerate(vals, start=1):
+            c = ws.cell(r, col_idx, val)
+            c.font = font_bold if col_idx in (10, 22) else font_data
+            c.border = bdr
+            if tiene_ajuste:
+                c.fill = fill_manual
+            if col_idx in (1, 2):
+                c.number_format = "@"
+            elif col_idx in (8, 9, 10, 11, 12, 14):
+                c.number_format = "$#,##0"
+            elif col_idx in (13, 15):
+                c.number_format = "0.0%"
+            elif col_idx in (16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27):
+                c.number_format = "#,##0.0"
+
+    # Fila de totales al final de la tabla
+    if items:
+        tot_r = last_row + 1
+        ws.cell(tot_r, 3, "TOTAL SELECCIÓN").font = font_bold
+        for col_idx in range(1, 29):
+            c_t = ws.cell(tot_r, col_idx)
+            c_t.fill = fill_tot
+            c_t.border = bdr
+            c_t.font = font_bold
+        for col_idx in (8, 9, 10, 11, 12, 14, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27):
+            let = openpyxl.utils.get_column_letter(col_idx)
+            c_t = ws.cell(tot_r, col_idx, f"=SUM({let}{start_row}:{let}{last_row})")
+            c_t.number_format = "$#,##0" if col_idx in (8, 9, 10, 11, 12, 14) else "#,##0.0"
+
+    widths = {
+        "A": 9, "B": 10, "C": 28, "D": 22, "E": 16, "F": 14, "G": 6,
+        "H": 14, "I": 16, "J": 15, "K": 15, "L": 14, "M": 10,
+        "N": 14, "O": 10, "P": 9, "Q": 11, "R": 11, "S": 10,
+        "T": 16, "U": 12, "V": 14, "W": 10, "X": 9, "Y": 11,
+        "Z": 9, "AA": 10, "AB": 30,
+    }
+    for col_l, w in widths.items():
+        ws.column_dimensions[col_l].width = w
+
+    ws.freeze_panes = "D8"
+    buf = BytesIO()
+    wb.save(buf)
+    fname = f"Matriz_Comparativa_Dual_{anio_act}.xlsx"
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
 
 @app.get("/api/analisis-global")
 def obtener_analisis_global_gerencial():
