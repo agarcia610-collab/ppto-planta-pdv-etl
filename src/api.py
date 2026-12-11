@@ -21,6 +21,17 @@ from src.config import ModelConfig
 from src.database import ENGINE, init_db
 from src.ingest import BASE_DIR, cargar_csvs_a_bd
 from src.validator import NOVEDADES_DIR, generar_plantilla_csv, validar_y_depurar_csv
+
+def obtener_anio_ppto_activo() -> int:
+    try:
+        with ENGINE.begin() as conn:
+            val = conn.execute(text("SELECT anio_ppto FROM cfg_parametros_modelo WHERE id = 1")).scalar()
+            if val:
+                return int(val)
+    except Exception:
+        pass
+    return 2027
+
 from src.spn_calculator import calcular_spn_completo, generar_excel_financiero, obtener_criterios_spn
 
 app = FastAPI(
@@ -1163,8 +1174,9 @@ def exportar_entregable_spn(tipo: str):
 
     if tipo in ("financiero_ppto", "financiero_vtar"):
         pref = "ppto" if tipo == "financiero_ppto" else "vtar"
-        xlsx_bytes = generar_excel_financiero(df, prefijo=pref, anio=2026)
-        fname = f"ExportableParaFinanciero_BASE_{pref.upper()}.xlsx"
+        anio_act = obtener_anio_ppto_activo()
+        xlsx_bytes = generar_excel_financiero(df, prefijo=pref, anio=anio_act)
+        fname = f"ExportableParaFinanciero_{anio_act}_BASE_{pref.upper()}.xlsx"
         return Response(
             content=xlsx_bytes,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1201,3 +1213,83 @@ def exportar_entregable_spn(tipo: str):
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{fname}"'},
     )
+
+
+class AnioPptoInput(BaseModel):
+    anio_ppto: int = Field(..., ge=2025, le=2040)
+
+
+@app.get("/api/parametros/anio-ppto")
+def get_anio_ppto():
+    return {"anio_ppto": obtener_anio_ppto_activo()}
+
+
+@app.post("/api/parametros/anio-ppto")
+def set_anio_ppto(payload: AnioPptoInput):
+    with ENGINE.begin() as conn:
+        exists = conn.execute(text("SELECT 1 FROM cfg_parametros_modelo WHERE id = 1")).first()
+        if not exists:
+            ModelConfig.from_yaml().save_to_db(ENGINE)
+        conn.execute(
+            text("UPDATE cfg_parametros_modelo SET anio_ppto = :anio WHERE id = 1"),
+            {"anio": payload.anio_ppto},
+        )
+    return {"status": "ok", "anio_ppto": payload.anio_ppto}
+
+
+class HistParamAnualInput(BaseModel):
+    anio: int = Field(..., ge=2020, le=2050)
+    meta_plus: float = Field(..., gt=0)
+    meta_tradicional: float = Field(..., gt=0)
+
+
+@app.get("/api/parametros/historico-anual")
+def get_historico_parametros_anuales():
+    """Devuelve el año a procesar + los 5 años inmediatamente anteriores (ventana móvil de 6 años)."""
+    anio_base = obtener_anio_ppto_activo()
+    with ENGINE.begin() as conn:
+        max_hist = conn.execute(text("SELECT MAX(anio) FROM hist_parametros_anuales")).scalar()
+        anio_ref = max(anio_base, int(max_hist)) if max_hist else anio_base
+        anio_min = anio_ref - 5  # Año a procesar + 5 años precedentes (año -6 ya no es visible)
+        rows = conn.execute(
+            text("""
+                SELECT anio, meta_plus, meta_tradicional
+                FROM hist_parametros_anuales
+                WHERE anio <= :anio_ref AND anio >= :anio_min
+                ORDER BY anio DESC
+            """),
+            {"anio_ref": anio_ref, "anio_min": anio_min},
+        ).mappings().all()
+    return {
+        "anio_referencia": anio_ref,
+        "ventana": [anio_ref, anio_min],
+        "items": [
+            {
+                "anio": int(r["anio"]),
+                "meta_plus": float(r["meta_plus"]),
+                "meta_tradicional": float(r["meta_tradicional"]),
+            }
+            for r in rows
+        ],
+    }
+
+
+@app.post("/api/parametros/historico-anual")
+def upsert_historico_parametro_anual(payload: HistParamAnualInput):
+    with ENGINE.begin() as conn:
+        conn.execute(
+            text("""
+                INSERT INTO hist_parametros_anuales (anio, meta_plus, meta_tradicional, fecha_actualizacion)
+                VALUES (:anio, :meta_plus, :meta_tradicional, CURRENT_TIMESTAMP)
+                ON CONFLICT (anio) DO UPDATE SET
+                    meta_plus = EXCLUDED.meta_plus,
+                    meta_tradicional = EXCLUDED.meta_tradicional,
+                    fecha_actualizacion = CURRENT_TIMESTAMP
+            """),
+            {
+                "anio": payload.anio,
+                "meta_plus": payload.meta_plus,
+                "meta_tradicional": payload.meta_tradicional,
+            },
+        )
+    return {"status": "ok", "anio": payload.anio}

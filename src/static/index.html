@@ -630,7 +630,7 @@
       <!-- =============================================================== -->
       <!-- VISTA 8: PARÁMETROS ANUALES DEL MODELO -->
       <!-- =============================================================== -->
-      <div id="view-parametros" class="hidden space-y-6">
+            <div id="view-parametros" class="hidden space-y-6">
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden max-w-4xl">
           <div class="bg-copgreen-600 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
             <div class="font-bold text-sm flex items-center gap-2">
@@ -647,7 +647,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Año del Ciclo Presupuestal*</label>
-                <input id="prm-anio" type="number" min="2024" max="2040" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-800" />
+                <input id="prm-anio" type="number" min="2024" max="2040" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-800" / placeholder="Ej: 2026">
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Meta PLUS / Autoservicio ($ miles)*</label>
@@ -691,6 +691,26 @@
             </div>
           </div>
         </section>
+
+        <section id="card-hist-parametros-anuales" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-6">
+          <div class="bg-slate-800 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-xs sm:text-sm tracking-wide uppercase">
+              📊 Valor de Ventas Promedio por Trabajador en PDV (Información Fuente - Área Financiera)
+            </span>
+            <span class="text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full font-semibold">
+              Ventana dinámica: Año en proceso + 5 años anteriores
+            </span>
+          </div>
+          <div class="p-5 overflow-x-auto">
+            <table class="w-full text-sm border-collapse border border-slate-300 text-center">
+              <thead id="thead-hist-parametros"></thead>
+              <tbody id="tbody-hist-parametros">
+                <tr><td class="py-4 text-slate-400">Cargando histórico de parámetros...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
       </div>
 
       <!-- =============================================================== -->
@@ -2052,7 +2072,8 @@
     async function cargarFormularioParametros() {
       const p = await (await fetch('/api/parametros')).json();
       parametrosOficiales = p;
-      document.getElementById('prm-anio').value = p.anio_presupuesto;
+      // Placeholder activo ('Ej: 2026'): el usuario digita el año a procesar
+      document.getElementById('prm-anio').value = '';
       document.getElementById('prm-meta-auto').value = p.meta_autoservicio;
       document.getElementById('prm-meta-trad').value = p.meta_tradicional;
       document.getElementById('prm-piso').value = p.planta_minima;
@@ -2996,6 +3017,92 @@
       window.descargarEntregableSPN(btn.getAttribute("data-spn-tipo"), btn.getAttribute("data-spn-file"));
     });
 
+  
+    async function cargarAnioPptoActivo() {
+      try {
+        const d = await (await fetch('/api/parametros/anio-ppto')).json();
+        const anio = d.anio_ppto || 2027;
+        const inpParam = document.getElementById('param-anio-ppto');
+        if (inpParam) inpParam.value = anio;
+        const inpSpn = document.getElementById('spn-hist-anio');
+        if (inpSpn) inpSpn.value = anio;
+        const inpSpnNom = document.getElementById('spn-hist-nombre');
+        if (inpSpnNom && inpSpnNom.value.includes('2026')) inpSpnNom.value = `SPN Inicial ${anio}`;
+      } catch (e) {}
+    }
+
+    cargarAnioPptoActivo();
+  
+    async function cargarHistoricoParametrosAnuales() {
+      try {
+        const resp = await fetch('/api/parametros/historico-anual');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const items = data.items || [];
+        const thead = document.getElementById('thead-hist-parametros');
+        const tbody = document.getElementById('tbody-hist-parametros');
+        if (!thead || !tbody) return;
+
+        if (!items.length) {
+          thead.innerHTML = '';
+          tbody.innerHTML = '<tr><td class="py-4 text-slate-400">Sin registros históricos aún.</td></tr>';
+          return;
+        }
+
+        const fmtCOP = (v) => '$' + Math.round(Number(v || 0)).toLocaleString('es-CO');
+
+        thead.innerHTML = `
+          <tr class="bg-indigo-50 text-slate-800 font-bold">
+            <th class="py-2.5 px-4 border border-slate-300 text-left w-64">AÑO</th>
+            ${items.map((it, idx) => `
+              <th class="py-2.5 px-4 border border-slate-300 ${idx === 0 ? 'bg-copgreen-50 text-copgreen-800' : ''}">
+                ${it.anio} ${idx === 0 ? '<span class="block text-[10px] font-semibold text-copgreen-600">En proceso</span>' : ''}
+              </th>
+            `).join('')}
+          </tr>
+        `;
+
+        tbody.innerHTML = `
+          <tr class="bg-white hover:bg-slate-50">
+            <td class="py-2.5 px-4 border border-slate-300 font-bold text-slate-800 text-left">Formato PDV PLUS</td>
+            ${items.map(it => `<td class="py-2.5 px-4 border border-slate-300 font-mono font-semibold text-slate-700">${fmtCOP(it.meta_plus)}</td>`).join('')}
+          </tr>
+          <tr class="bg-white hover:bg-slate-50">
+            <td class="py-2.5 px-4 border border-slate-300 font-bold text-slate-800 text-left">Formato PDV TRADICIONAL</td>
+            ${items.map(it => `<td class="py-2.5 px-4 border border-slate-300 font-mono font-semibold text-slate-700">${fmtCOP(it.meta_tradicional)}</td>`).join('')}
+          </tr>
+        `;
+      } catch (e) {
+        console.error('Error cargando histórico de parámetros:', e);
+      }
+    }
+
+    // Interceptar el clic del botón "Guardar Parámetros y Ejecutar Cálculo Presupuestal" para registrar en el histórico anual
+    document.addEventListener('click', async function(ev) {
+      const btn = ev.target.closest('button');
+      if (!btn || !btn.textContent.includes('Guardar Parámetros')) return;
+      const inpAnio = document.getElementById('prm-anio');
+      const anioVal = parseInt(inpAnio ? inpAnio.value : '', 10);
+      if (!anioVal || anioVal < 2020 || anioVal > 2050) return;
+
+      // Buscar los inputs numéricos de Meta PLUS y Meta Tradicional dentro de view-parametros
+      const vp = document.getElementById('view-parametros');
+      const inputs = vp ? Array.from(vp.querySelectorAll('input[type="number"]')) : [];
+      const plusVal = inputs[1] ? parseFloat(inputs[1].value) : null;
+      const tradVal = inputs[2] ? parseFloat(inputs[2].value) : null;
+      if (plusVal && tradVal) {
+        try {
+          await fetch('/api/parametros/historico-anual', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ anio: anioVal, meta_plus: plusVal, meta_tradicional: tradVal })
+          });
+          setTimeout(cargarHistoricoParametrosAnuales, 400);
+        } catch (e) {}
+      }
+    });
+
+    cargarHistoricoParametrosAnuales();
   </script>
 </body>
 </html>
