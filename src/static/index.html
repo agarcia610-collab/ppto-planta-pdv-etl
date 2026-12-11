@@ -554,7 +554,10 @@
                   <th class="py-3 px-3 text-right">Escenario en Trabajo</th>
                   <th class="py-3 px-3 text-right">Variación Neta</th>
                   <th class="py-3 px-3 text-right">% Evolución</th>
-                  <th class="py-3 px-3 text-center">Cargos (Ad/Sub/As/Aux)</th>
+                  <th class="py-3 px-2.5 text-right">Admon</th>
+                    <th class="py-3 px-2.5 text-right">Subadmon</th>
+                    <th class="py-3 px-2.5 text-right">Asesor</th>
+                    <th class="py-3 px-2.5 text-right">Auxiliar</th>
                 </tr>
               </thead>
               <tbody id="tabla-evolucion-zonas" class="divide-y divide-slate-100"></tbody>
@@ -2187,17 +2190,27 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       });
 
-      document.getElementById('tabla-evolucion-zonas').innerHTML = data.comparativo_zonas.map(z => `
+      document.getElementById('tabla-evolucion-zonas').innerHTML = data.comparativo_zonas.map(z => {
+        const histRed = Math.round(Number(z.planta_hist || 0));
+        const realRed = Math.round(Number(z.planta_real || 0));
+        const actRed = Math.round(Number(z.planta_actual || 0));
+        const varNeta = actRed - histRed;
+        const varPct = histRed > 0 ? ((varNeta / histRed) * 100).toFixed(2) : '0.00';
+        return `
         <tr class="hover:bg-slate-50">
           <td class="py-2.5 px-3 font-bold text-slate-800">${z.zona}</td>
           <td class="py-2.5 px-3 text-right">${z.num_pdv}</td>
-          <td class="py-2.5 px-3 text-right font-mono">${Number(z.planta_hist).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-slate-600">${Number(z.planta_real).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${Number(z.planta_actual).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(z.variacion_interanual)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold">${z.variacion_pct > 0 ? '+' : ''}${z.variacion_pct}%</td>
-          <td class="py-2.5 px-3 text-center font-mono text-[11px]">${z.admon}/${z.subadmon}/<strong>${z.asesor}</strong>/${z.auxiliar}</td>
-        </tr>`).join('');
+          <td class="py-2.5 px-3 text-right font-mono">${histRed.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-slate-600">${realRed.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${actRed.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right">${badgeVariacion(varNeta)}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold">${varNeta > 0 ? '+' : ''}${varPct}%</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${Math.round(Number(z.admon || 0))}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${Math.round(Number(z.subadmon || 0))}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-slate-800">${Math.round(Number(z.asesor || 0))}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${Math.round(Number(z.auxiliar || 0))}</td>
+        </tr>`;
+      }).join('');
     }
 
     async function congelarHistorico() {
