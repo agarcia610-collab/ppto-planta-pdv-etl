@@ -756,14 +756,20 @@
             <span id="spn-estado-bolsa" class="text-xs font-semibold text-slate-500"></span>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[11px] font-bold uppercase text-slate-500">Entregables Oficiales:</span>
-            <button type="button" onclick="descargarEntregableSPN('financiero_sug_ppto', 'ExportableParaFinanciero_PPTO_VENTA.xlsx')" class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (PPTO)</button>
-            <button type="button" onclick="descargarEntregableSPN('financiero_ppto', 'ExportableParaFinanciero_DECISION_FINAL.xlsx')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (Decisión Final)</button>
-            <button type="button" onclick="descargarEntregableSPN('financiero_vtar', 'ExportableParaFinanciero_VENTAS.xlsx')" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (Ventas)</button>
-            <button type="button" onclick="descargarEntregableSPN('th_sug_ppto', 'ExportableParaTalentoHumano_PPTO_VENTA.xlsx')" class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (PPTO)</button>
-            <button type="button" onclick="descargarEntregableSPN('th_ppto', 'ExportableParaTalentoHumano_DECISION_FINAL.xlsx')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (Decisión Final)</button>
-            <button type="button" onclick="descargarEntregableSPN('th_vtar', 'ExportableParaTalentoHumano_VENTAS.xlsx')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (Ventas)</button>
+          <div class="space-y-2">
+            <span class="text-[11px] font-bold uppercase text-slate-500 block">Entregables Oficiales:</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+              <div class="flex flex-col gap-2">
+                <button type="button" onclick="descargarEntregableSPN('financiero_sug_ppto', 'ExportableParaFinanciero_PPTO_VENTA.xlsx')" class="w-full text-left bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Contabilidad (PPTO)</button>
+                <button type="button" onclick="descargarEntregableSPN('financiero_ppto', 'ExportableParaFinanciero_DECISION_FINAL.xlsx')" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Contabilidad (Decisión Final)</button>
+                <button type="button" onclick="descargarEntregableSPN('financiero_vtar', 'ExportableParaFinanciero_VENTAS.xlsx')" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Contabilidad (Ventas)</button>
+              </div>
+              <div class="flex flex-col gap-2">
+                <button type="button" onclick="descargarEntregableSPN('th_sug_ppto', 'ExportableParaTalentoHumano_PPTO_VENTA.xlsx')" class="w-full text-left bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Talento Humano (PPTO)</button>
+                <button type="button" onclick="descargarEntregableSPN('th_ppto', 'ExportableParaTalentoHumano_DECISION_FINAL.xlsx')" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Talento Humano (Decisión Final)</button>
+                <button type="button" onclick="descargarEntregableSPN('th_vtar', 'ExportableParaTalentoHumano_VENTAS.xlsx')" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Talento Humano (Ventas)</button>
+              </div>
+            </div>
           </div>
         </section>
 
