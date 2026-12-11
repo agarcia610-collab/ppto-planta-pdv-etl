@@ -1445,7 +1445,7 @@
     // ===================================================================
     // RENDERIZADO ADAPTATIVO DE LAS 3 PESTAÑAS EXPLORADORAS
     // ===================================================================
-    async function cargarPDVs() {
+    async function cargarPDVs(mantenerPagina = false) {
       const q = document.getElementById('buscar-pdv').value;
       const zona = document.getElementById('filtro-zona').value;
       const ciudad = document.getElementById('filtro-ciudad').value;
@@ -1463,7 +1463,8 @@
 
       const data = await (await fetch(`/api/pdvs?${params.toString()}`)).json();
       currentPDVs = data.items;
-      paginaActualExp = 1;
+      const totalPagsExp = Math.max(1, Math.ceil(currentPDVs.length / ITEMS_POR_PAGINA));
+      paginaActualExp = mantenerPagina ? Math.min(Math.max(1, paginaActualExp), totalPagsExp) : 1;
       document.getElementById('contador-pdvs').innerText = `${data.total_filtrados} PDVs encontrados`;
 
       const t = data.totales;
@@ -2067,7 +2068,7 @@
           const res = await resp.json();
           cerrarModalCRUD();
           mostrarToast(`✅ PDV ${payload.cod_contable}: Planta fijada en ${res.planta_ajustada} trabajadores`);
-          await Promise.all([cargarResumenYKPIs(), cargarPDVs()]);
+          await Promise.all([cargarResumenYKPIs(), cargarPDVs(true)]);
         } else {
           alert('No se pudo guardar: ' + (await resp.text()));
         }
@@ -2083,7 +2084,7 @@
       await fetch(`/api/ajustes/${encodeURIComponent(cod)}`, { method: 'DELETE' });
       cerrarModalCRUD();
       mostrarToast(`🔄 PDV ${cod}: Restaurado a cálculo automático`);
-      await Promise.all([cargarResumenYKPIs(), cargarPDVs()]);
+      await Promise.all([cargarResumenYKPIs(), cargarPDVs(true)]);
     }
 
     function resetSimulador() {
