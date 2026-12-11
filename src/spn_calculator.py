@@ -164,6 +164,24 @@ def calcular_spn_completo() -> dict[str, Any]:
                 clusters.at[idx, "spn_auxiliar_vtar"] = float(b["spn_auxiliar_vtar"])
                 clusters.at[idx, "bolsa_congelada"] = True
 
+    # Escenario automático PPTO Venta (sin ajustes manuales), con las mismas reglas de redondeo y respaldo >= 8
+    _df_act_sug = df[df["activo_operacion"]].copy()
+    for _c in ("sug_ppto_admon", "sug_ppto_subadmon", "sug_ppto_asesor", "sug_ppto_auxiliar", "planta_calc_ppto"):
+        _df_act_sug[_c] = _df_act_sug[_c].fillna(0.0) if _c in _df_act_sug.columns else 0.0
+    _df_act_sug["_sug_admon_sub"] = _df_act_sug["sug_ppto_admon"] + _df_act_sug["sug_ppto_subadmon"]
+    _sug_c = _df_act_sug.groupby("cluster_id", as_index=False).agg(
+        sug_admon_sub=("_sug_admon_sub", "sum"),
+        sug_asesor=("sug_ppto_asesor", "sum"),
+        sug_auxiliar=("sug_ppto_auxiliar", "sum"),
+    )
+    _sug_c["spn_admon_sug"] = _round_half_up(_sug_c["sug_admon_sub"] / factor)
+    _sug_c["spn_asesor_sug"] = _round_half_up(_sug_c["sug_asesor"] / factor)
+    _sug_c["spn_auxiliar_sug"] = _round_half_up(_sug_c["sug_auxiliar"] / factor)
+    _pf_sug = _sug_c["sug_admon_sub"] + _sug_c["sug_asesor"] + _sug_c["sug_auxiliar"]
+    _sin_spn_sug = (_sug_c["spn_admon_sug"] + _sug_c["spn_asesor_sug"] + _sug_c["spn_auxiliar_sug"]) == 0
+    _sug_c["spn_admon_sug"] = np.where(_sin_spn_sug & (_pf_sug >= 8.0), 1.0, _sug_c["spn_admon_sug"])
+    _sug_c["total_spn_sug"] = _sug_c["spn_admon_sug"] + _sug_c["spn_asesor_sug"] + _sug_c["spn_auxiliar_sug"]
+
     clusters["total_spn_ppto"] = clusters["spn_admon_ppto"] + clusters["spn_asesor_ppto"] + clusters["spn_auxiliar_ppto"]
     clusters["total_spn_vtar"] = clusters["spn_admon_vtar"] + clusters["spn_asesor_vtar"] + clusters["spn_auxiliar_vtar"]
 
@@ -196,6 +214,11 @@ def calcular_spn_completo() -> dict[str, Any]:
         "pdvs_activos": int(df_pdv_spn["activo_operacion"].sum()),
         "pdvs_cerrados": int((~df_pdv_spn["activo_operacion"]).sum()),
         "pdvs_excluidos_dist": int((df_pdv_spn["activo_operacion"] & (~df_pdv_spn["participa_distribucion"])).sum()),
+        "planta_fija_sug_ppto": float(df_pdv_spn.loc[df_pdv_spn["activo_operacion"], "planta_calc_ppto"].fillna(0).sum()),
+        "total_spn_sug_ppto": float(_sug_c["total_spn_sug"].sum()),
+        "spn_admon_sug_ppto": float(_sug_c["spn_admon_sug"].sum()),
+        "spn_asesor_sug_ppto": float(_sug_c["spn_asesor_sug"].sum()),
+        "spn_auxiliar_sug_ppto": float(_sug_c["spn_auxiliar_sug"].sum()),
         "planta_fija_ppto": float(df_pdv_spn.loc[df_pdv_spn["activo_operacion"], "planta_final_base_ppto"].fillna(0).sum()),
         "planta_fija_vtar": float(df_pdv_spn.loc[df_pdv_spn["activo_operacion"], "planta_final_base_vtar"].fillna(0).sum()),
         "total_spn_ppto": float(clusters["total_spn_ppto"].sum()),
