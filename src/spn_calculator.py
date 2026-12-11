@@ -443,9 +443,7 @@ def generar_excel_talento_humano(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto"
     headers_a_u = [
         (1, "CO NUMERICO", fill_azul),
         (2, "Código Contable", fill_azul),
-        (3, "Cod_Com
-Formato
-Alfa Numérico", fill_azul),
+        (3, "Cod_Com\nFormato\nAlfa Numérico", fill_azul),
         (4, "PUNTO DE VENTA", fill_azul),
         (5, "ADMON", fill_azul),
         (6, "SUB-ADMON", fill_azul),

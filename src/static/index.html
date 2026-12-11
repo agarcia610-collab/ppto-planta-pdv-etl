@@ -1508,15 +1508,14 @@
           </div>
         `;
       } else {
-        const brecha = t.planta_final_ppto - t.planta_final_vtar;
         grid.innerHTML = `
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PDVs Selección</div><div class="text-lg font-extrabold mt-0.5">${t.num_pdvs.toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-copgreen-700 uppercase font-bold">PPTO Venta Mes</div><div class="text-base font-extrabold text-copgreen-700 mt-0.5">$${Math.round(t.vta_ppto_mes).toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-teal-700 uppercase font-bold">Venta Real 12M</div><div class="text-base font-extrabold text-teal-700 mt-0.5">$${Math.round(t.vta_real_12m).toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Planta Real Activa</div><div class="text-lg font-extrabold mt-0.5">${t.planta_real.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border-2 border-copgreen-600/40"><div class="text-[10px] text-copgreen-700 uppercase font-extrabold">Planta Base PPTO</div><div class="text-lg font-extrabold text-copgreen-700 mt-0.5">${t.planta_final_ppto.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border-2 border-teal-600/40"><div class="text-[10px] text-teal-700 uppercase font-extrabold">Planta Base Ventas</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">${t.planta_final_vtar.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Brecha (PPTO - Vta)</div><div class="text-lg font-extrabold text-indigo-700 mt-0.5">${brecha > 0 ? '+' : ''}${brecha.toFixed(1)}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border border-copgreen-600/40"><div class="text-[10px] text-copgreen-700 uppercase font-extrabold">Sugerido PPTO</div><div class="text-lg font-extrabold text-copgreen-700 mt-0.5">${t.planta_calc_ppto.toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border border-teal-600/40"><div class="text-[10px] text-teal-700 uppercase font-extrabold">Sugerido Ventas</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">${t.planta_final_vtar.toLocaleString()}</div></div>
+          <div class="bg-amber-50/50 p-2.5 rounded-lg border-2 border-amber-500/60"><div class="text-[10px] text-amber-900 uppercase font-extrabold">Decisión Final</div><div class="text-lg font-extrabold text-amber-900 mt-0.5">${t.planta_final_ppto.toLocaleString()}</div></div>
         `;
       }
     }
