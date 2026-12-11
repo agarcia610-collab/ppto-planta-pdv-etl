@@ -227,7 +227,7 @@
                 </div>
 
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Piso Mínimo Operativo por PDV</label>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Persona Mínima Operativa por PDV</label>
                   <select id="sim-piso" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-copgreen-600">
                     <option value="1.0">1.0 trabajador</option>
                     <option value="1.5">1.5 trabajadores</option>
@@ -581,11 +581,11 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Año Presupuestal*</label>
-                <input id="hist-anio" type="number" value="2026" min="2024" max="2035" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input id="hist-anio" type="number" value="2027" min="2024" max="2035" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre del Cierre / Corte*</label>
-                <input id="hist-nombre" type="text" value="PPTO Inicial 2026 - P&G" placeholder="Ej: Revisión Q2 Ventas 2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input id="hist-nombre" type="text" value="PPTO Inicial 2027 - P&G" placeholder="Ej: Revisión Q2 Ventas 2027" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Base de Decisión a Congelar</label>
@@ -606,7 +606,7 @@
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm flex items-center justify-between">
             <span>📂 Paso 2: Carga Drag & Drop de Archivos CSV (Actualización Trimestral de Ventas o Nuevo PPTO)</span>
-            <span class="text-[11px] bg-copgreen-800 px-2.5 py-0.5 rounded">Actualiza PostgreSQL automáticamente</span>
+            <span class="text-[11px] bg-copgreen-800 px-2.5 py-0.5 rounded">Paso A: Subir insumos · Paso B: Ejecutar cálculo</span>
           </div>
           <div class="p-5 space-y-5">
             <div id="dropzone-masiva"
@@ -621,6 +621,24 @@
               <p class="text-xs text-slate-500 mt-1">Ideal para cargar trimestralmente <code class="bg-slate-200 px-1 rounded">vtas_real_12m_qlik.csv</code> o anualmente <code class="bg-slate-200 px-1 rounded">ppto_ventas_totales.csv</code>.</p>
             </div>
             <div id="panel-resultados-carga" class="hidden space-y-2.5"></div>
+
+            <div class="border border-copgreen-600/30 bg-copgreen-50/60 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="badge-completitud-base" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                    Verificando insumos...
+                  </span>
+                  <span class="text-xs font-bold text-slate-800">Control de Ejecución del Motor Presupuestal</span>
+                </div>
+                <p id="texto-completitud-base" class="text-xs text-slate-600 mt-1">
+                  Sube los 9 archivos obligatorios (uno por uno en sus tarjetas o arrastrándolos juntos arriba) y luego presiona el botón para calcular.
+                </p>
+              </div>
+              <button id="btn-ejecutar-etl-base" type="button" onclick="ejecutarCalculoBaseCargada()" disabled
+                      class="bg-copgreen-600 hover:bg-copgreen-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold px-5 py-2.5 rounded-lg shadow-sm transition">
+                ⚡ Procesar Base y Ejecutar Cálculo Presupuestal
+              </button>
+            </div>
 
             <div>
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Inventario de Fuentes en <code class="text-slate-700">data/base/</code> (Descarga la plantilla guía antes de cargar)</h3>
@@ -650,7 +668,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Año del Ciclo Presupuestal*</label>
-                <input id="prm-anio" type="number" min="2024" max="2040" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-800" / placeholder="Ej: 2026">
+                <input id="prm-anio" type="number" min="2024" max="2040" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-800" placeholder="Ej: 2026" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Meta PLUS / Autoservicio ($ miles)*</label>
@@ -664,7 +682,7 @@
 
             <div class="border-t border-slate-200 pt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Piso Mínimo por PDV</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Persona Mínimo por PDV</label>
                 <input id="prm-piso" type="number" step="0.5" min="1.0" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold" />
               </div>
               <div>
@@ -738,8 +756,8 @@
             <span class="text-[11px] font-bold uppercase text-slate-500">Entregables Oficiales:</span>
             <button type="button" onclick="descargarEntregableSPN('financiero_ppto', 'ExportableParaFinanciero_BASE_PPTO.xlsx')" class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (PPTO)</button>
             <button type="button" onclick="descargarEntregableSPN('financiero_vtar', 'ExportableParaFinanciero_BASE_VENTAS.xlsx')" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (Ventas)</button>
-            <button type="button" onclick="descargarEntregableSPN('th_ppto', 'PARA_TH_BASE_PPTO.csv')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (PPTO)</button>
-            <button type="button" onclick="descargarEntregableSPN('th_vtar', 'PARA_TH_BASE_VENTAS.csv')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (Ventas)</button>
+            <button type="button" onclick="descargarEntregableSPN('th_ppto', 'ExportableParaTalentoHumano_BASE_PPTO.xlsx')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (PPTO)</button>
+            <button type="button" onclick="descargarEntregableSPN('th_vtar', 'ExportableParaTalentoHumano_BASE_VENTAS.xlsx')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (Ventas)</button>
           </div>
         </section>
 
@@ -792,11 +810,11 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Año</label>
-                <input id="spn-hist-anio" type="number" value="2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input id="spn-hist-anio" type="number" value="2027" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del Cierre SPN</label>
-                <input id="spn-hist-nombre" type="text" value="SPN Inicial 2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input id="spn-hist-nombre" type="text" value="SPN Inicial 2027" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Observación</label>
@@ -1174,10 +1192,10 @@
       const allNavs = ['dashboard', 'ppto', 'ventas', 'comparativo', 'global', 'detalle-global', 'spn', 'historico', 'carga', 'parametros', 'gobierno-spn'];
       const titles = {
         dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Visión ejecutiva dual, comparativo zonal y simulador de metas de productividad'],
-        ppto: ['ANÁLISIS DETALLADO EN FUNCIÓN DEL PRESUPUESTO DE VENTAS (P&G)', 'Dimensionamiento oficial para estructuración financiera y control del P&G'],
+        ppto: ['ANÁLISIS DETALLADO EN FUNCIÓN DEL PRESUPUESTO DE VENTAS', 'Dimensionamiento oficial para estructuración financiera y control del PPTO ANUAL'],
         ventas: ['ANÁLISIS DETALLADO EN FUNCIÓN DE VENTAS REALES (12M · 6M · ÚLTIMOS 2M)', 'Planta óptima operativa para seguimiento trimestral de zonas según evolución comercial'],
         comparativo: ['MATRIZ COMPARATIVA DUAL (PPTO vs. VENTA REAL) Y DECISIÓN DE PLANTA', 'Contraste escenario a escenario para ajuste informado por punto de venta'],
-        global: ['RESUMEN GLOBAL GERENCIAL: P&G PRESUPUESTAL vs. DINÁMICA COMERCIAL', 'Diagnóstico estratégico de brechas, tendencias semestrales y aceleración últimos 2 meses'],
+        global: ['RESUMEN GLOBAL GERENCIAL: PRESUPUESTO vs. DINÁMICA COMERCIAL', 'Diagnóstico estratégico de brechas, tendencias semestrales y aceleración últimos 2 meses'],
         'detalle-global': ['PPTO VENTAS vs. DINÁMICA COMERCIAL', 'Participación por concepto (Nacional / Zona / Ciudad) y auditoría punto de venta por punto de venta'],
         historico: ['EVOLUCIÓN HISTÓRICA MULTI-AÑO DE PLANTA PDV', 'Trazabilidad interanual y cortes trimestrales congelados'],
         carga: ['CENTRO DE CARGA DRAG & DROP Y CIERRE DE CICLO', 'Actualización trimestral de ventas Qlik, presupuestos anuales y congelamiento histórico'],
@@ -1389,7 +1407,7 @@
         </tr>
       `).join('');
 
-      const ctx = document.getElementById('zonasChart').getContext('2d');
+      const _zCanvas = document.getElementById('zonasChart'); const ctx = _zCanvas ? _zCanvas.getContext('2d') : null;
       if (typeof zonasChart !== 'undefined' && zonasChart) zonasChart.destroy();
       window._ultimasZonasResumen = zonas;
       // Gráfico zonal retirado: Tabla Resumen activa por defecto
@@ -1512,42 +1530,46 @@
       if (modoExplorador === 'ppto') {
         thead.innerHTML = `
           <tr>
-            <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 w-[72px] min-w-[72px]">Cód.</th>
-            <th class="py-3 px-3 sticky left-[72px] z-30 bg-slate-100 border-r border-slate-200 min-w-[185px]">Punto de Venta</th>
-            <th class="py-3 px-3">Ciudad / Zona</th>
-            <th class="py-3 px-3">Formato</th>
-            <th class="py-3 px-3 text-right">PPTO Vta Mes</th>
-            <th class="py-3 px-3 text-right">Planta Real</th>
-            <th class="py-3 px-3 text-right">Sugerido PPTO</th>
-            <th class="py-3 px-3 text-center">Origen</th>
-            <th class="py-3 px-3 text-right">Final PPTO</th>
-            <th class="py-3 px-3 text-right">Var. vs Real</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap">Admon</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap">Sub-Admon</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap text-copgreen-800">Asesor</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
-            <th class="py-3 px-3 text-center">Gestión</th>
+            <th class="py-2.5 px-2.5 whitespace-nowrap sticky left-0 z-30 bg-slate-100 w-[62px] min-w-[62px]">Cód.</th>
+            <th class="py-2.5 px-2 whitespace-nowrap sticky left-[62px] z-30 bg-slate-100 w-[60px] min-w-[60px]">Com.</th>
+            <th class="py-2.5 px-3 whitespace-nowrap sticky left-[122px] z-30 bg-slate-100 border-r border-slate-200 min-w-[165px]">Punto de Venta</th>
+            <th class="py-2.5 px-2.5 whitespace-nowrap">Ciudad</th>
+            <th class="py-2.5 px-2.5 whitespace-nowrap">Zona</th>
+            <th class="py-2.5 px-2.5 whitespace-nowrap">Formato</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">PPTO Vta Mes</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Planta Real</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Sugerido PPTO</th>
+            <th class="py-2.5 px-2.5 text-center whitespace-nowrap">Origen</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Final PPTO</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Var. vs Real</th>
+            <th class="py-2.5 px-2 text-right whitespace-nowrap">Admon</th>
+            <th class="py-2.5 px-2 text-right whitespace-nowrap">Sub-Admon</th>
+            <th class="py-2.5 px-2 text-right whitespace-nowrap text-copgreen-800">Asesor</th>
+            <th class="py-2.5 px-2 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
+            <th class="py-2.5 px-2.5 text-center whitespace-nowrap sticky right-0 z-30 bg-slate-100 border-l border-slate-200">Gestión</th>
           </tr>`;
         tbody.innerHTML = pageItems.map((p, idx) => filaSimpleHTML(p, startIdx + idx, 'ppto')).join('');
 
       } else if (modoExplorador === 'ventas') {
         thead.innerHTML = `
           <tr>
-            <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 w-[72px] min-w-[72px]">Cód.</th>
-            <th class="py-3 px-3 sticky left-[72px] z-30 bg-slate-100 border-r border-slate-200 min-w-[185px]">Punto de Venta</th>
-            <th class="py-3 px-3">Ciudad / Zona</th>
-            <th class="py-3 px-3">Formato</th>
-            <th class="py-3 px-3 text-right">Venta Prom 12M</th>
-            <th class="py-3 px-3 text-right">Últ. 6M (Tend.)</th>
-            <th class="py-3 px-3 text-right">Últ. 2M (Pulso)</th>
-            <th class="py-3 px-3 text-right">Planta Real</th>
-            <th class="py-3 px-3 text-right">Óptimo Venta</th>
-            <th class="py-3 px-3 text-right">Var. vs Real</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap">Admon</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap">Sub-Admon</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap text-teal-800">Asesor</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
-            <th class="py-3 px-3 text-center">Gestión</th>
+            <th class="py-2.5 px-2.5 whitespace-nowrap sticky left-0 z-30 bg-slate-100 w-[62px] min-w-[62px]">Cód.</th>
+            <th class="py-2.5 px-2 whitespace-nowrap sticky left-[62px] z-30 bg-slate-100 w-[60px] min-w-[60px]">Com.</th>
+            <th class="py-2.5 px-3 whitespace-nowrap sticky left-[122px] z-30 bg-slate-100 border-r border-slate-200 min-w-[165px]">Punto de Venta</th>
+            <th class="py-2.5 px-2.5 whitespace-nowrap">Ciudad</th>
+            <th class="py-2.5 px-2.5 whitespace-nowrap">Zona</th>
+            <th class="py-2.5 px-2.5 whitespace-nowrap">Formato</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Venta Prom 12M</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Últ. 6M (Tend.)</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Últ. 2M (Pulso)</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Planta Real</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Óptimo Venta</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Var. vs Real</th>
+            <th class="py-2.5 px-2 text-right whitespace-nowrap">Admon</th>
+            <th class="py-2.5 px-2 text-right whitespace-nowrap">Sub-Admon</th>
+            <th class="py-2.5 px-2 text-right whitespace-nowrap text-teal-800">Asesor</th>
+            <th class="py-2.5 px-2 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
+            <th class="py-2.5 px-2.5 text-center whitespace-nowrap sticky right-0 z-30 bg-slate-100 border-l border-slate-200">Gestión</th>
           </tr>`;
         tbody.innerHTML = pageItems.map((p, idx) => filaVentasHTML(p, startIdx + idx)).join('');
 
@@ -1586,25 +1608,24 @@
 
       return `
         <tr class="group ${tieneAjuste ? 'bg-amber-50/50 hover:bg-amber-50' : 'bg-white hover:bg-slate-50'} transition">
-          <td class="py-2.5 px-3 font-mono font-bold text-slate-700 sticky left-0 z-10 ${tieneAjuste ? 'bg-amber-50 group-hover:bg-amber-50' : 'bg-white group-hover:bg-slate-50'} w-[72px] min-w-[72px]">${p.cod_contable}</td>
-          <td class="py-2.5 px-3 sticky left-[72px] z-10 ${tieneAjuste ? 'bg-amber-50 group-hover:bg-amber-50' : 'bg-white group-hover:bg-slate-50'} border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[185px]">
-            <div class="font-bold text-slate-800">${p.punto_de_venta}</div>
-            <div class="text-[10px] text-slate-400">Com: ${p.cod_com}</div>
-          </td>
-          <td class="py-2.5 px-3"><div class="font-semibold text-slate-700">${p.ciudad}</div><div class="text-[10px] text-slate-400">${p.zona}</div></td>
-          <td class="py-2.5 px-3 whitespace-nowrap">${badgeFormato(p.unidad_negocio, p.servicio_24h)}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-slate-700">$${Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold">${p.planta_real_sin_medicos}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-slate-500">${p.planta_calc_ppto}</td>
-          <td class="py-2.5 px-3 text-center">${badgeOrigen}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm text-copgreen-700">${p.planta_final_base_ppto}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(p.variacion_ppto)}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.ppto_admon}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.ppto_subadmon}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-copgreen-700">${p.ppto_asesor}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-amber-700">${p.ppto_auxiliar}</td>
-          <td class="py-2.5 px-3 text-center">
-            <button onclick="abrirModalCRUD(${idx})" class="bg-white hover:bg-copgreen-50 text-copgreen-700 border border-copgreen-600/40 px-2.5 py-1 rounded-lg text-[11px] font-bold">✏️ Editar</button>
+          <td class="py-2 px-2.5 whitespace-nowrap font-mono font-bold text-slate-700 sticky left-0 z-10 ${tieneAjuste ? 'bg-amber-50 group-hover:bg-amber-50' : 'bg-white group-hover:bg-slate-50'} w-[62px] min-w-[62px]">${p.cod_contable}</td>
+          <td class="py-2 px-2 whitespace-nowrap font-mono text-xs text-slate-500 sticky left-[62px] z-10 ${tieneAjuste ? 'bg-amber-50 group-hover:bg-amber-50' : 'bg-white group-hover:bg-slate-50'} w-[60px] min-w-[60px]">${p.cod_com}</td>
+          <td class="py-2 px-3 whitespace-nowrap font-bold text-slate-800 sticky left-[122px] z-10 ${tieneAjuste ? 'bg-amber-50 group-hover:bg-amber-50' : 'bg-white group-hover:bg-slate-50'} border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[165px]">${p.punto_de_venta}</td>
+          <td class="py-2 px-2.5 whitespace-nowrap font-semibold text-slate-700">${p.ciudad}</td>
+          <td class="py-2 px-2.5 whitespace-nowrap text-xs text-slate-500" title="${p.zona || ''}">${String(p.zona || '').replace(/^ZONA\s+/i, '')}</td>
+          <td class="py-2 px-2.5 whitespace-nowrap">${badgeFormato(p.unidad_negocio, p.servicio_24h)}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap font-mono text-slate-700">$${Math.round(Number(p.ppto_vta_total_mes || 0)).toLocaleString()}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap font-mono font-semibold">${p.planta_real_sin_medicos}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap font-mono text-slate-500">${p.planta_calc_ppto}</td>
+          <td class="py-2 px-2.5 text-center whitespace-nowrap">${badgeOrigen}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap font-mono font-extrabold text-sm text-copgreen-700">${p.planta_final_base_ppto}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap">${badgeVariacion(p.variacion_ppto)}</td>
+          <td class="py-2 px-2 text-right whitespace-nowrap font-mono text-slate-700">${p.ppto_admon}</td>
+          <td class="py-2 px-2 text-right whitespace-nowrap font-mono text-slate-700">${p.ppto_subadmon}</td>
+          <td class="py-2 px-2 text-right whitespace-nowrap font-mono font-bold text-copgreen-700">${p.ppto_asesor}</td>
+          <td class="py-2 px-2 text-right whitespace-nowrap font-mono font-bold text-amber-700">${p.ppto_auxiliar}</td>
+          <td class="py-2 px-2.5 text-center whitespace-nowrap sticky right-0 z-10 ${tieneAjuste ? 'bg-amber-50 group-hover:bg-amber-50' : 'bg-white group-hover:bg-slate-50'} border-l border-slate-200 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+            <button onclick="abrirModalCRUD(${idx})" class="whitespace-nowrap inline-flex items-center gap-1 bg-white hover:bg-copgreen-50 text-copgreen-700 border border-copgreen-600/40 px-2.5 py-1 rounded-lg text-[11px] font-bold">✏️ Editar</button>
           </td>
         </tr>`;
     }
@@ -1614,31 +1635,34 @@
       const rowBg = tieneAjuste ? 'bg-amber-50/45 hover:bg-amber-50' : 'hover:bg-slate-50';
       return `
         <tr class="group bg-white hover:bg-slate-50 transition">
-          <td class="py-2.5 px-3 font-mono font-bold text-slate-700 sticky left-0 z-10 bg-white group-hover:bg-slate-50 w-[72px] min-w-[72px]">${p.cod_contable}</td>
-          <td class="py-2.5 px-3 sticky left-[72px] z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[185px]">
-            <div class="font-bold text-slate-800">${p.punto_de_venta}</div>
-            <div class="text-[10px] text-slate-400">Com: ${p.cod_com}</div>
+          <td class="py-2 px-2.5 whitespace-nowrap font-mono font-bold text-slate-700 sticky left-0 z-10 bg-white group-hover:bg-slate-50 w-[62px] min-w-[62px]">${p.cod_contable}</td>
+          <td class="py-2 px-2 whitespace-nowrap font-mono text-xs text-slate-500 sticky left-[62px] z-10 bg-white group-hover:bg-slate-50 w-[60px] min-w-[60px]">${p.cod_com}</td>
+          <td class="py-2 px-3 whitespace-nowrap font-bold text-slate-800 sticky left-[122px] z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[165px]">${p.punto_de_venta}</td>
+          <td class="py-2 px-2.5 whitespace-nowrap font-semibold text-slate-700">${p.ciudad}</td>
+          <td class="py-2 px-2.5 whitespace-nowrap text-xs text-slate-500" title="${p.zona || ''}">${String(p.zona || '').replace(/^ZONA\s+/i, '')}</td>
+          <td class="py-2 px-2.5 whitespace-nowrap">${badgeFormato(p.unidad_negocio, p.servicio_24h)}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap font-mono font-bold text-teal-800">$${Math.round(Number(p.vta_real_prom_mes || 0)).toLocaleString()}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap font-mono">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              <span class="text-slate-700">$${Math.round(Number(p.vta_prom_ultimos_6m || 0)).toLocaleString()}</span>
+              <span class="inline-flex justify-end min-w-[56px]">${badgeTendencia(p.tendencia_6m_pct)}</span>
+            </div>
           </td>
-          <td class="py-2.5 px-3"><div class="font-semibold text-slate-700">${p.ciudad}</div><div class="text-[10px] text-slate-400">${p.zona}</div></td>
-          <td class="py-2.5 px-3 whitespace-nowrap">${badgeFormato(p.unidad_negocio, p.servicio_24h)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-teal-800">$${Math.round(Number(p.vta_real_prom_mes || 0)).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono">
-            <div>$${Math.round(Number(p.vta_prom_ultimos_6m || 0)).toLocaleString()}</div>
-            <div>${badgeTendencia(p.tendencia_6m_pct)}</div>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap font-mono">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              <span class="text-slate-700">$${Math.round(Number(p.vta_prom_ultimos_2m || 0)).toLocaleString()}</span>
+              <span class="inline-flex justify-end min-w-[56px]">${badgeTendencia(p.impulso_2m_pct)}</span>
+            </div>
           </td>
-          <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono">
-            <div>$${Math.round(Number(p.vta_prom_ultimos_2m || 0)).toLocaleString()}</div>
-            <div>${badgeTendencia(p.impulso_2m_pct)}</div>
-          </td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold">${p.planta_real_sin_medicos}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm text-teal-700">${p.planta_final_base_vtar}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(p.variacion_vtar)}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.vtar_admon}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono text-slate-700">${p.vtar_subadmon}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-teal-700">${p.vtar_asesor}</td>
-          <td class="py-2.5 px-2.5 text-right font-mono font-bold text-amber-700">${p.vtar_auxiliar}</td>
-          <td class="py-2.5 px-3 text-center">
-            <button onclick="abrirModalCRUD(${idx})" class="bg-white hover:bg-teal-50 text-teal-700 border border-teal-600/40 px-2.5 py-1 rounded-lg text-[11px] font-bold">✏️ Editar</button>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap font-mono font-semibold">${p.planta_real_sin_medicos}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap font-mono font-extrabold text-sm text-teal-700">${p.planta_final_base_vtar}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap">${badgeVariacion(p.variacion_vtar)}</td>
+          <td class="py-2 px-2 text-right whitespace-nowrap font-mono text-slate-700">${p.vtar_admon}</td>
+          <td class="py-2 px-2 text-right whitespace-nowrap font-mono text-slate-700">${p.vtar_subadmon}</td>
+          <td class="py-2 px-2 text-right whitespace-nowrap font-mono font-bold text-teal-700">${p.vtar_asesor}</td>
+          <td class="py-2 px-2 text-right whitespace-nowrap font-mono font-bold text-amber-700">${p.vtar_auxiliar}</td>
+          <td class="py-2 px-2.5 text-center whitespace-nowrap sticky right-0 z-10 bg-white group-hover:bg-slate-50 border-l border-slate-200 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+            <button onclick="abrirModalCRUD(${idx})" class="whitespace-nowrap inline-flex items-center gap-1 bg-white hover:bg-teal-50 text-teal-700 border border-teal-600/40 px-2.5 py-1 rounded-lg text-[11px] font-bold">✏️ Editar</button>
           </td>
         </tr>`;
     }
@@ -1685,7 +1709,7 @@
           <td class="py-2.5 px-2.5 text-right font-mono font-bold text-copgreen-700">${p.ppto_asesor}</td>
           <td class="py-2.5 px-2.5 text-right font-mono font-bold text-amber-700">${p.ppto_auxiliar}</td>
           <td class="py-2.5 px-3 text-center whitespace-nowrap">
-            <button onclick="abrirModalCRUD(${idx})" class="inline-flex items-center gap-1 whitespace-nowrap bg-copgreen-600 hover:bg-copgreen-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shadow-2xs transition">
+            <button onclick="abrirModalCRUD(${idx})" class="whitespace-nowrap inline-flex items-center gap-1 inline-flex items-center gap-1 whitespace-nowrap bg-copgreen-600 hover:bg-copgreen-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shadow-2xs transition">
               <span>⚖️</span> Decidir
             </button>
           </td>
@@ -2241,6 +2265,23 @@
 
     async function cargarEstadoArchivosBase() {
       const archivos = await (await fetch('/api/archivos-base')).json();
+      const obligatorios = archivos.filter(a => a.obligatorio);
+      const listos = obligatorios.filter(a => a.existe);
+      const faltantes = obligatorios.filter(a => !a.existe).map(a => a.filename);
+      const badge = document.getElementById('badge-completitud-base');
+      const txt = document.getElementById('texto-completitud-base');
+      const btn = document.getElementById('btn-ejecutar-etl-base');
+      if (badge && txt && btn) {
+        const completo = listos.length === obligatorios.length;
+        btn.disabled = !completo;
+        badge.textContent = `${completo ? '✅' : '⏳'} ${listos.length} / ${obligatorios.length} obligatorios cargados`;
+        badge.className = completo
+          ? 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-copgreen-100 text-copgreen-900 border border-copgreen-600/40'
+          : 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+        txt.textContent = completo
+          ? 'Todas las fuentes obligatorias están validadas y listas. Ya puedes ejecutar el cálculo oficial.'
+          : `Pendientes por subir (${faltantes.length}): ${faltantes.join(', ')}`;
+      }
       document.getElementById('grid-archivos-base').innerHTML = archivos.map(a => `
         <div class="border border-slate-200 rounded-lg p-3.5 bg-white flex items-center justify-between gap-3 hover:border-copgreen-600 transition">
           <div class="min-w-0">
@@ -2314,18 +2355,15 @@
     async function subirArchivosSeleccionados(fileList) {
       const formData = new FormData();
       for (const f of fileList) formData.append('files', f);
-      formData.append('recalcular_bd', 'true');
-      mostrarToast('⏳ Validando estructura y registros...');
+      formData.append('recalcular_bd', 'false');
+      mostrarToast('⏳ Validando y guardando archivos seleccionados...');
       const resp = await fetch('/api/upload-base', { method: 'POST', body: formData });
       const data = await resp.json();
       if (resp.ok) {
         renderizarResultadosCarga(data);
-        if (data.resumen_corrida) {
-          mostrarToast(`✅ Carga finalizada: PPTO=${data.resumen_corrida.planta_total_ppto} | Ventas=${data.resumen_corrida.planta_total_vtar}`);
-          await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs(), cargarFiltrosGeograficos()]);
-        } else {
-          mostrarToast('⚠️ Revisar alertas de validación en el panel de carga.');
-        }
+        await cargarEstadoArchivosBase();
+        const nOk = (data.archivos_actualizados || []).length;
+        mostrarToast(nOk ? `✅ ${nOk} archivo(s) validados. Cuando estén los 9 obligatorios, ejecuta el cálculo.` : '⚠️ Revisa las alertas de validación.');
       } else {
         alert('Error: ' + (data.detail || 'No se pudo procesar la carga'));
       }
@@ -2336,20 +2374,43 @@
       const formData = new FormData();
       formData.append('files', file);
       formData.append('target_filename', targetName);
-      formData.append('recalcular_bd', 'true');
+      formData.append('recalcular_bd', 'false');
       mostrarToast(`⏳ Validando ${targetName}...`);
       const resp = await fetch('/api/upload-base', { method: 'POST', body: formData });
       const data = await resp.json();
       if (resp.ok) {
         renderizarResultadosCarga(data);
-        if (data.resumen_corrida) {
-          mostrarToast(`✅ ${targetName} procesado.`);
-          await Promise.all([cargarEstadoArchivosBase(), cargarResumenYKPIs(), cargarFiltrosGeograficos()]);
-        } else {
-          mostrarToast(`⚠️ ${targetName} presentó alertas de validación.`);
-        }
+        await cargarEstadoArchivosBase();
+        const ok = (data.archivos_actualizados || []).includes(targetName);
+        mostrarToast(ok ? `✅ ${targetName} validado y guardado.` : `⚠️ ${targetName} presentó novedades.`);
       } else {
         alert('Error: ' + (data.detail || 'No se pudo procesar el archivo'));
+      }
+    }
+
+    async function ejecutarCalculoBaseCargada() {
+      const btn = document.getElementById('btn-ejecutar-etl-base');
+      const txtOrig = btn ? btn.textContent : '';
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ Ejecutando ETL y Motor Presupuestal...';
+        }
+        mostrarToast('⏳ Cargando tablas en PostgreSQL y calculando planta...');
+        const resp = await fetch('/api/ejecutar-etl-base', { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok) {
+          alert('No se pudo ejecutar el cálculo:\n' + (data.detail || 'Error desconocido'));
+          return;
+        }
+        const r = data.resumen_corrida;
+        mostrarToast(`✅ Cálculo exitoso (${r.pdvs_procesados} PDVs): PPTO=${r.planta_total_ppto} | Ventas=${r.planta_total_vtar}`);
+        await Promise.allSettled([cargarEstadoArchivosBase(), cargarResumenYKPIs(), cargarFiltrosGeograficos()]);
+      } catch (err) {
+        alert('Error de conexión al ejecutar el cálculo: ' + err);
+      } finally {
+        if (btn) btn.textContent = txtOrig;
+        await cargarEstadoArchivosBase();
       }
     }
 
@@ -3035,12 +3096,17 @@
       try {
         const d = await (await fetch('/api/parametros/anio-ppto')).json();
         const anio = d.anio_ppto || 2027;
-        const inpParam = document.getElementById('param-anio-ppto');
-        if (inpParam) inpParam.value = anio;
+        const inpHistAnio = document.getElementById('hist-anio');
+        if (inpHistAnio) inpHistAnio.value = anio;
+        const inpHistNom = document.getElementById('hist-nombre');
+        if (inpHistNom) {
+          inpHistNom.value = `PPTO Inicial ${anio} - P&G`;
+          inpHistNom.placeholder = `Ej: Revisión Q2 Ventas ${anio}`;
+        }
         const inpSpn = document.getElementById('spn-hist-anio');
         if (inpSpn) inpSpn.value = anio;
         const inpSpnNom = document.getElementById('spn-hist-nombre');
-        if (inpSpnNom && inpSpnNom.value.includes('2026')) inpSpnNom.value = `SPN Inicial ${anio}`;
+        if (inpSpnNom) inpSpnNom.value = `SPN Inicial ${anio}`;
       } catch (e) {}
     }
 

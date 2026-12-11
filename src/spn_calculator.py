@@ -351,3 +351,210 @@ def generar_excel_financiero(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto", an
     buf = BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def generar_excel_talento_humano(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto") -> bytes:
+    """
+    Genera el archivo .xlsx oficial para Talento Humano con la estructura de
+    ExportableParaTalentoHumano_BASE_PPTO.xlsx (Hoja 'PLANTA PDV - TH - ENTREGA').
+    """
+    from io import BytesIO
+    import openpyxl
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+    df_act = df_pdv_spn[df_pdv_spn["activo_operacion"]].copy()
+
+    # Cruzar casos médicos activos por código contable y cargo si existen en BD
+    med_by_cod = {}
+    try:
+        df_med = pd.read_sql("SELECT empleado_cc, cod_pdv FROM fact_casos_medicos", ENGINE)
+        df_pla = pd.read_sql("SELECT empleado_cc, cod_contable, cargo FROM fact_planta_activa", ENGINE)
+        if not df_med.empty and not df_pla.empty:
+            m_df = df_med[["empleado_cc"]].drop_duplicates().merge(
+                df_pla[["empleado_cc", "cod_contable", "cargo"]].drop_duplicates("empleado_cc"),
+                on="empleado_cc",
+                how="inner",
+            )
+            for _, r_m in m_df.iterrows():
+                c_cod = str(r_m["cod_contable"] or "").strip()
+                if c_cod.isdigit():
+                    c_cod = c_cod.zfill(3)
+                if not c_cod:
+                    continue
+                med_by_cod.setdefault(c_cod, {"admon": 0.0, "sub": 0.0, "ase": 0.0, "aux": 0.0})
+                c_cargo = str(r_m["cargo"] or "").upper()
+                if "SUBADMINISTRADOR" in c_cargo or "SUB-ADMINISTRADOR" in c_cargo:
+                    med_by_cod[c_cod]["sub"] += 1.0
+                elif "ADMINISTRADOR" in c_cargo:
+                    med_by_cod[c_cod]["admon"] += 1.0
+                elif "ASESOR" in c_cargo:
+                    med_by_cod[c_cod]["ase"] += 1.0
+                elif "AUXILIAR" in c_cargo:
+                    med_by_cod[c_cod]["aux"] += 1.0
+    except Exception:
+        med_by_cod = {}
+
+    def _norm_cod(v):
+        s = str(v or "").strip()
+        if s.endswith(".0"):
+            s = s[:-2]
+        return s.zfill(3) if s.isdigit() and len(s) < 3 else s
+
+    df_act["_cod_norm"] = df_act["cod_contable"].map(_norm_cod)
+    df_act = df_act.sort_values(
+        ["zona", "municipios_comparten_spn", "ciudad", "punto_de_venta", "_cod_norm"]
+    ).reset_index(drop=True)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "PLANTA PDV - TH - ENTREGA"
+
+    fill_azul = PatternFill(start_color="1F3864", end_color="1F3864", fill_type="solid")
+    fill_verde = PatternFill(start_color="6AA84F", end_color="6AA84F", fill_type="solid")
+    fill_ciruela = PatternFill(start_color="A64D79", end_color="A64D79", fill_type="solid")
+    fill_mostaza = PatternFill(start_color="BF9000", end_color="BF9000", fill_type="solid")
+
+    font_r1 = Font(name="Calibri", size=11, bold=True, color="000000")
+    font_r2 = Font(name="Calibri", size=11, bold=True, color="000000")
+    font_hdr = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    font_data = Font(name="Arial", size=11, bold=False, color="000000")
+
+    thin = Side(border_style="thin", color="D9D9D9")
+    med_b = Side(border_style="medium", color="000000")
+    dot_s = Side(border_style="dotted", color="000000")
+
+    border_hdr_azul = Border(bottom=med_b)
+    border_hdr_p = Border(left=dot_s, right=dot_s, top=dot_s, bottom=dot_s)
+    border_data = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+    # Fila 2: Agrupadores combinados
+    ws["E2"] = "PLANTA FIJA + SPN"
+    ws.merge_cells("E2:J2")
+    ws["K2"] = "PLANTA SPN"
+    ws.merge_cells("K2:O2")
+    ws["Q2"] = "PLANTA FIJA"
+    ws.merge_cells("Q2:U2")
+    for col_idx in range(1, 22):
+        c2 = ws.cell(2, col_idx)
+        c2.font = font_r2
+        c2.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+    # Fila 3: Encabezados A..U
+    headers_a_u = [
+        (1, "CO NUMERICO", fill_azul),
+        (2, "Código Contable", fill_azul),
+        (3, "Cod_Com
+Formato
+Alfa Numérico", fill_azul),
+        (4, "PUNTO DE VENTA", fill_azul),
+        (5, "ADMON", fill_azul),
+        (6, "SUB-ADMON", fill_azul),
+        (7, "ASESOR", fill_azul),
+        (8, "AUXILIAR", fill_azul),
+        (9, "ENFERMERO SAD", fill_azul),
+        (10, "TOTAL PLANTA", fill_azul),
+        (11, "ADMON", fill_verde),
+        (12, "SUB-ADMON", fill_verde),
+        (13, "ASESOR", fill_verde),
+        (14, "AUXILIAR", fill_verde),
+        (15, "# PERSONAS CASOS MEDICOS", fill_verde),
+        (16, "TOTAL FINAL", fill_ciruela),
+        (17, "ADMON", fill_mostaza),
+        (18, "SUB-ADMON", fill_mostaza),
+        (19, "ASESOR", fill_mostaza),
+        (20, "AUXILIAR", fill_mostaza),
+        (21, "TOTAL", fill_mostaza),
+    ]
+    for col_idx, title, fl in headers_a_u:
+        cell = ws.cell(3, col_idx, title)
+        cell.font = font_hdr
+        cell.fill = fl
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = border_hdr_p if col_idx == 16 else (border_hdr_azul if col_idx <= 7 else Border())
+    ws.row_dimensions[3].height = 38
+
+    start_row = 4
+    tot_e = tot_f = tot_g = tot_h = tot_i = tot_j = 0.0
+    tot_k = tot_l = tot_m = tot_n = tot_o = tot_p = 0.0
+
+    for idx_row, row in df_act.iterrows():
+        r = start_row + idx_row
+        cod_norm = row["_cod_norm"]
+        co_num = int(cod_norm) if cod_norm.isdigit() else cod_norm
+        co_txt = str(cod_norm)
+        cod_com = str(row.get("cod_com") or "").strip()
+        if cod_com.endswith(".0"):
+            cod_com = cod_com[:-2]
+        pdv_nom = str(row.get("punto_de_venta") or "").strip()
+
+        e_val = float(row.get(f"{prefijo}_admon", 0) or 0)
+        f_val = float(row.get(f"{prefijo}_subadmon", 0) or 0) + float(row.get(f"dist_admon_{prefijo}", 0) or 0)
+        g_val = float(row.get(f"{prefijo}_asesor", 0) or 0) + float(row.get(f"dist_asesor_{prefijo}", 0) or 0)
+        h_val = float(row.get(f"{prefijo}_auxiliar", 0) or 0) + float(row.get(f"dist_auxiliar_{prefijo}", 0) or 0)
+        i_val = 0.0
+        j_val = e_val + f_val + g_val + h_val + i_val
+
+        med_r = med_by_cod.get(cod_norm, {"admon": 0.0, "sub": 0.0, "ase": 0.0, "aux": 0.0})
+        k_val = float(med_r["admon"])
+        l_val = float(med_r["sub"])
+        m_val = float(med_r["ase"])
+        n_val = float(med_r["aux"])
+        o_val = k_val + l_val + m_val + n_val
+        p_val = j_val + o_val
+
+        q_val = e_val + k_val
+        r_val = f_val + l_val
+        s_val = g_val + m_val
+        t_val = h_val + n_val
+        u_val = o_val
+
+        tot_e += e_val
+        tot_f += f_val
+        tot_g += g_val
+        tot_h += h_val
+        tot_i += i_val
+        tot_j += j_val
+        tot_k += k_val
+        tot_l += l_val
+        tot_m += m_val
+        tot_n += n_val
+        tot_o += o_val
+        tot_p += p_val
+
+        fila_vals = [
+            co_num, co_txt, cod_com, pdv_nom,
+            e_val, f_val, g_val, h_val, i_val, j_val,
+            k_val, l_val, m_val, n_val, o_val,
+            p_val,
+            q_val, r_val, s_val, t_val, u_val,
+        ]
+        for col_idx, val in enumerate(fila_vals, start=1):
+            c = ws.cell(r, col_idx, val)
+            c.font = font_data
+            c.border = border_data
+            if col_idx == 2:
+                c.number_format = "@"
+            elif col_idx >= 5:
+                c.number_format = "0.000"
+
+    # Fila 1: Totales generales de columnas E..P
+    fila1_vals = {
+        5: tot_e, 6: tot_f, 7: tot_g, 8: tot_h, 9: tot_i, 10: tot_j,
+        11: tot_k, 12: tot_l, 13: tot_m, 14: tot_n, 15: tot_o, 16: tot_p,
+    }
+    for col_idx in range(1, 22):
+        c1 = ws.cell(1, col_idx, fila1_vals.get(col_idx))
+        c1.font = font_r1
+        c1.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        if col_idx in fila1_vals:
+            c1.number_format = "0.000"
+
+    for col_idx in range(1, 22):
+        let = openpyxl.utils.get_column_letter(col_idx)
+        ws.column_dimensions[let].width = 28 if col_idx == 4 else 14
+
+    ws.freeze_panes = "A4"
+
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

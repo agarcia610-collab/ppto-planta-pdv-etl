@@ -8,6 +8,7 @@ from src.database import ENGINE
 
 TABLAS_PROTEGIDAS_SIEMPRE = {
     "cfg_parametros_modelo",
+    "hist_parametros_anuales",
 }
 
 

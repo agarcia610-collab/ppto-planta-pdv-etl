@@ -25,14 +25,14 @@ from src.validator import NOVEDADES_DIR, generar_plantilla_csv, validar_y_depura
 def obtener_anio_ppto_activo() -> int:
     try:
         with ENGINE.begin() as conn:
-            val = conn.execute(text("SELECT anio_ppto FROM cfg_parametros_modelo WHERE id = 1")).scalar()
+            val = conn.execute(text("SELECT anio_presupuesto FROM cfg_parametros_modelo WHERE id = 1")).scalar()
             if val:
                 return int(val)
     except Exception:
         pass
     return 2027
 
-from src.spn_calculator import calcular_spn_completo, generar_excel_financiero, obtener_criterios_spn
+from src.spn_calculator import calcular_spn_completo, generar_excel_financiero, generar_excel_talento_humano, obtener_criterios_spn
 
 app = FastAPI(
     title="COPSERVIR | Suite Presupuestal & Optimización Trimestral Planta PDV",
@@ -482,6 +482,9 @@ def guardar_ajuste_crud(payload: AjusteCargoCRUDInput):
         ]
     )
 
+    modo = "restaurado_automatico"
+    planta_ret = None
+
     with ENGINE.begin() as conn:
         conn.execute(text("DELETE FROM cfg_ajustes_manuales WHERE cod_contable = :cod"), {"cod": cod})
         if tiene_granular:
@@ -510,8 +513,8 @@ def guardar_ajuste_crud(payload: AjusteCargoCRUDInput):
                     "obs": payload.observacion,
                 },
             )
-            materializar_resultados_en_bd()
-            return {"status": "ok", "modo": "granular_por_cargo", "cod_contable": cod, "planta_ajustada": total_calc}
+            modo = "granular_por_cargo"
+            planta_ret = total_calc
 
         elif payload.planta_ajustada is not None and payload.planta_ajustada > 0:
             conn.execute(
@@ -521,11 +524,12 @@ def guardar_ajuste_crud(payload: AjusteCargoCRUDInput):
                 ),
                 {"cod": cod, "planta": payload.planta_ajustada, "obs": payload.observacion},
             )
-            materializar_resultados_en_bd()
-            return {"status": "ok", "modo": "total_global", "cod_contable": cod, "planta_ajustada": payload.planta_ajustada}
+            modo = "total_global"
+            planta_ret = payload.planta_ajustada
 
+    # Se materializa DESPUÉS del COMMIT de cfg_ajustes_manuales
     materializar_resultados_en_bd()
-    return {"status": "ok", "modo": "restaurado_automatico", "cod_contable": cod, "planta_ajustada": None}
+    return {"status": "ok", "modo": modo, "cod_contable": cod, "planta_ajustada": planta_ret}
 
 
 @app.delete("/api/ajustes/{cod_contable}")
@@ -608,7 +612,7 @@ def descargar_reporte_novedades(report_filename: str):
 async def subir_archivos_base(
     files: List[UploadFile] = File(...),
     target_filename: Optional[str] = Form(None),
-    recalcular_bd: bool = Form(True),
+    recalcular_bd: bool = Form(False),
 ):
     BASE_DIR.mkdir(parents=True, exist_ok=True)
     guardados = []
@@ -655,6 +659,36 @@ async def subir_archivos_base(
         "resultados": resultados_archivos,
         "resumen_corrida": resumen_corrida,
         "alerta_etl": alerta_etl,
+    }
+
+
+
+
+@app.post("/api/ejecutar-etl-base")
+def ejecutar_etl_y_calculo_base():
+    """Verifica que los 9 CSV obligatorios estén en data/base/ y ejecuta el ETL + Motor Presupuestal."""
+    BASE_DIR.mkdir(parents=True, exist_ok=True)
+    faltantes = [
+        fname
+        for fname, meta in CATALOGO_ARCHIVOS_BASE.items()
+        if meta.get("obligatorio") and not (BASE_DIR / fname).exists()
+    ]
+    if faltantes:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Faltan {len(faltantes)} archivos obligatorios por cargar: {', '.join(faltantes)}",
+        )
+
+    init_db()
+    cargar_csvs_a_bd()
+    df_det, _ = materializar_resultados_en_bd()
+    return {
+        "status": "ok",
+        "resumen_corrida": {
+            "pdvs_procesados": int(len(df_det)),
+            "planta_total_ppto": round(float(df_det["planta_final_base_ppto"].sum()), 2),
+            "planta_total_vtar": round(float(df_det["planta_final_base_vtar"].sum()), 2),
+        },
     }
 
 
@@ -1184,35 +1218,15 @@ def exportar_entregable_spn(tipo: str):
         )
     elif tipo in ("th_ppto", "th_vtar"):
         pref = "ppto" if tipo == "th_ppto" else "vtar"
-        out = pd.DataFrame({
-            "CODIGO_CONTABLE": df["cod_contable"],
-            "COD_COMERCIAL": df["cod_com"],
-            "PUNTO_DE_VENTA": df["punto_de_venta"],
-            "CIUDAD": df["ciudad"],
-            "ZONA": df["zona"],
-            "CLUSTER_SPN": df["municipios_comparten_spn"],
-            "ACTIVO": np.where(df["activo_operacion"], "SI", "NO"),
-            "PARTICIPA_DIST_SPN": np.where(df["participa_distribucion"], "SI", "NO"),
-            "PLANTA_FIJA_TOTAL": df[f"{pref}_planta_act"],
-            "ADMON_FIJO": np.where(df["activo_operacion"], df[f"{pref}_admon"], 0),
-            "SUBADMON_FIJO": np.where(df["activo_operacion"], df[f"{pref}_subadmon"], 0),
-            "ASESOR_FIJO": np.where(df["activo_operacion"], df[f"{pref}_asesor"], 0),
-            "AUXILIAR_FIJO": np.where(df["activo_operacion"], df[f"{pref}_auxiliar"], 0),
-            "SPN_ADMON_SUB_DIST": df[f"dist_admon_{pref}"],
-            "SPN_ASESOR_DIST": df[f"dist_asesor_{pref}"],
-            "SPN_AUXILIAR_DIST": df[f"dist_auxiliar_{pref}"],
-            "TOTAL_SPN_DIST": df[f"dist_total_{pref}"],
-        })
-        fname = f"PARA_TH_BASE_{pref.upper()}.csv"
+        xlsx_bytes = generar_excel_talento_humano(df, prefijo=pref)
+        fname = f"ExportableParaTalentoHumano_BASE_{pref.upper()}.xlsx"
+        return Response(
+            content=xlsx_bytes,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        )
     else:
         raise HTTPException(status_code=400, detail="Tipo de entregable no válido.")
-
-    csv_bytes = out.to_csv(index=False).encode("utf-8-sig")
-    return Response(
-        content=csv_bytes,
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
-    )
 
 
 class AnioPptoInput(BaseModel):
@@ -1231,7 +1245,7 @@ def set_anio_ppto(payload: AnioPptoInput):
         if not exists:
             ModelConfig.from_yaml().save_to_db(ENGINE)
         conn.execute(
-            text("UPDATE cfg_parametros_modelo SET anio_ppto = :anio WHERE id = 1"),
+            text("UPDATE cfg_parametros_modelo SET anio_presupuesto = :anio, anio_ppto = :anio WHERE id = 1"),
             {"anio": payload.anio_ppto},
         )
     return {"status": "ok", "anio_ppto": payload.anio_ppto}
@@ -1297,7 +1311,7 @@ def upsert_historico_parametro_anual(payload: HistParamAnualInput):
 
 class ClasificarCorteInput(BaseModel):
     tabla: str = Field(..., pattern="^(ppto|spn)$")
-    version_id: int
+    version_id: str
     tipo_corte: str = Field(..., pattern="^(PPTO_INICIAL|AJUSTE_TRIMESTRAL)$")
     periodo_corte: str = Field(..., pattern="^(INICIO_ANIO|Q1|Q2|Q3|Q4)$")
 
@@ -1374,7 +1388,7 @@ def get_linea_tiempo_5_anios():
         var_vs_inicio_ppto = round(ppto - base["ppto"], 2) if base else 0.0
         var_vs_inicio_vtar = round(vtar - base["vtar"], 2) if base else 0.0
         eventos.append({
-            "version_id": int(r["version_id"]),
+            "version_id": str(r["version_id"]),
             "anio_ppto": anio,
             "etiqueta_eje": f"{anio} · {r['periodo_corte'].replace('INICIO_ANIO', 'Inicio')}",
             "nombre_version": r["nombre_version"],
