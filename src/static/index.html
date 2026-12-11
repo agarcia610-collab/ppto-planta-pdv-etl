@@ -206,9 +206,26 @@
             </div>
 
             <div class="p-5 flex-1">
-              <div id="zona-chart-container" class="h-[430px] w-full">
+              <div id="zona-chart-container" class="w-full space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                <span id="zona-chart-subtitulo" class="text-[11px] text-slate-600 font-medium">
+                  Escala real por zona · Etiqueta externa: <strong>Personas</strong> · Etiqueta interna: <strong>% Cobertura vs. Planta Real</strong>
+                </span>
+                <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-[11px] font-bold">
+                  <button type="button" id="btn-zchart-escenarios" onclick="cambiarModoGraficoZonas('escenarios')"
+                          class="px-2.5 py-1 rounded-md bg-copgreen-600 text-white transition">
+                    📊 Comparativo Escenarios
+                  </button>
+                  <button type="button" id="btn-zchart-cargos" onclick="cambiarModoGraficoZonas('cargos')"
+                          class="px-2.5 py-1 rounded-md text-slate-600 hover:bg-slate-100 transition">
+                    🧩 Composición por Cargo (%)
+                  </button>
+                </div>
+              </div>
+              <div id="zona-chart-canvas-wrap" class="h-[620px] w-full">
                 <canvas id="zonasChart"></canvas>
               </div>
+            </div>
 
               <div id="zona-table-container" class="hidden overflow-x-auto max-h-80">
                 <table class="w-full text-xs text-left">
@@ -1371,36 +1388,8 @@
 
       const ctx = document.getElementById('zonasChart').getContext('2d');
       if (zonasChart) zonasChart.destroy();
-      zonasChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: zonas.map(z => z.zona.replace('ZONA ', '')),
-          datasets: [
-            { label: 'Planta Real Depurada', data: zonas.map(z => z.planta_real), backgroundColor: '#94a3b8', borderRadius: 3 },
-            { label: 'Base PPTO Ventas (P&G)', data: zonas.map(z => z.ppto_final_base_ppto), backgroundColor: '#198754', borderRadius: 3 },
-            { label: 'Base Venta Real 12M (Operativo)', data: zonas.map(z => z.ppto_final_base_vtar), backgroundColor: '#0f766e', borderRadius: 3 }
-          ]
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } },
-            tooltip: {
-              mode: 'index',
-              intersect: false,
-              callbacks: {
-                label: (c) => ` ${c.dataset.label}: ${Number(c.raw).toLocaleString()} pers.`
-              }
-            }
-          },
-          scales: {
-            x: { stacked: true, beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
-            y: { stacked: true, ticks: { font: { size: 10, weight: '600' } }, grid: { display: false } }
-          }
-        }
-      });
+      window._ultimasZonasResumen = zonas;
+      await dibujarGraficoZonasEjecutivo();
     }
 
     function irAZona(zona) {
@@ -2696,6 +2685,261 @@
     cargarFiltrosGeograficos();
     cargarResumenYKPIs();
     switchTab('global');
+  
+    // ===================================================================
+    // GRÁFICA EJECUTIVA POR ZONA (% INTERNO + TOTAL PERSONAS EXTERNO)
+    // Y TOOLTIP FLOTANTE PARA BARRA LATERAL COLAPSADA
+    // ===================================================================
+    let modoGraficoZonas = 'escenarios';
+    let cacheCargosPorZona = null;
+
+    async function obtenerCargosPorZona() {
+      if (cacheCargosPorZona) return cacheCargosPorZona;
+      try {
+        const resp = await fetch('/api/explorador-pdv?limit=1500');
+        const data = await resp.json();
+        const mapa = {};
+        (data.items || []).forEach(p => {
+          const z = p.zona;
+          if (!mapa[z]) mapa[z] = { admon_sub: 0, asesor: 0, auxiliar: 0, total: 0 };
+          const adSub = Number(p.ppto_admon || 0) + Number(p.ppto_subadmon || 0);
+          const ase = Number(p.ppto_asesor || 0);
+          const aux = Number(p.ppto_auxiliar || 0);
+          mapa[z].admon_sub += adSub;
+          mapa[z].asesor += ase;
+          mapa[z].auxiliar += aux;
+          mapa[z].total += (adSub + ase + aux);
+        });
+        cacheCargosPorZona = mapa;
+        return mapa;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function cambiarModoGraficoZonas(nuevoModo) {
+      modoGraficoZonas = nuevoModo;
+      const bEsc = document.getElementById('btn-zchart-escenarios');
+      const bCar = document.getElementById('btn-zchart-cargos');
+      const sub = document.getElementById('zona-chart-subtitulo');
+      const wrap = document.getElementById('zona-chart-canvas-wrap');
+
+      if (nuevoModo === 'escenarios') {
+        bEsc.className = 'px-2.5 py-1 rounded-md bg-copgreen-600 text-white transition';
+        bCar.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:bg-slate-100 transition';
+        sub.innerHTML = 'Escala real por zona · Etiqueta externa: <strong>Personas</strong> · Etiqueta interna: <strong>% Cobertura vs. Planta Real</strong>';
+        wrap.className = 'h-[620px] w-full';
+      } else {
+        bCar.className = 'px-2.5 py-1 rounded-md bg-copgreen-600 text-white transition';
+        bEsc.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:bg-slate-100 transition';
+        sub.innerHTML = 'Composición Base PPTO (P&G) · Etiqueta interna: <strong>% del Cargo en la Zona</strong> · Etiqueta externa: <strong>Total Personas Zona</strong>';
+        wrap.className = 'h-[460px] w-full';
+      }
+      dibujarGraficoZonasEjecutivo();
+    }
+
+    async function dibujarGraficoZonasEjecutivo() {
+      const zonas = window._ultimasZonasResumen || [];
+      if (!zonas.length) return;
+      const canvas = document.getElementById('zonasChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (zonasChart) zonasChart.destroy();
+
+      const labels = zonas.map(z => z.zona.replace('ZONA ', ''));
+
+      if (modoGraficoZonas === 'escenarios') {
+        const reales = zonas.map(z => Number(z.planta_real || 0));
+        const pptos = zonas.map(z => Number(z.ppto_final_base_ppto || 0));
+        const vtas = zonas.map(z => Number(z.ppto_final_base_vtar || 0));
+        const maxVal = Math.max(...reales, ...pptos, ...vtas, 100);
+
+        const pluginEscenarios = {
+          id: 'etiquetasEscenarios',
+          afterDatasetsDraw(chart) {
+            const { ctx: c } = chart;
+            c.save();
+            chart.data.datasets.forEach((ds, dsIdx) => {
+              const meta = chart.getDatasetMeta(dsIdx);
+              meta.data.forEach((bar, i) => {
+                const val = Number(ds.data[i] || 0);
+                const baseReal = reales[i] || 1;
+                const xEnd = bar.x;
+                const xStart = bar.base;
+                const width = xEnd - xStart;
+
+                c.font = 'bold 9.5px Inter, sans-serif';
+                c.fillStyle = '#1e293b';
+                c.textAlign = 'left';
+                c.textBaseline = 'middle';
+                c.fillText(`${Math.round(val)}`, xEnd + 5, bar.y);
+
+                if (dsIdx > 0 && width >= 44) {
+                  const pct = ((val / baseReal) * 100).toFixed(0) + '%';
+                  c.font = 'bold 8.5px Inter, sans-serif';
+                  c.fillStyle = '#ffffff';
+                  c.textAlign = 'center';
+                  c.fillText(pct, xStart + width / 2, bar.y);
+                }
+              });
+            });
+            c.restore();
+          }
+        };
+
+        zonasChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Planta Real Depurada', data: reales, backgroundColor: '#94a3b8', borderRadius: 3, barPercentage: 0.85, categoryPercentage: 0.82 },
+              { label: 'Base PPTO Ventas (P&G)', data: pptos, backgroundColor: '#198754', borderRadius: 3, barPercentage: 0.85, categoryPercentage: 0.82 },
+              { label: 'Base Venta Real 12M (Operativo)', data: vtas, backgroundColor: '#0f766e', borderRadius: 3, barPercentage: 0.85, categoryPercentage: 0.82 }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } },
+              tooltip: {
+                mode: 'index',
+                intersect: false,
+                callbacks: {
+                  label: (c) => {
+                    const val = Number(c.raw || 0);
+                    const r = reales[c.dataIndex] || 1;
+                    const diff = val - r;
+                    const pct = ((val / r) * 100).toFixed(1);
+                    return c.datasetIndex === 0
+                      ? ` ${c.dataset.label}: ${val} pers. (100%)`
+                      : ` ${c.dataset.label}: ${val} pers. (${pct}% de Real | ${diff >= 0 ? '+' : ''}${diff})`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { stacked: false, beginAtZero: true, suggestedMax: Math.ceil(maxVal * 1.12), ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+              y: { stacked: false, ticks: { font: { size: 10, weight: '700' } }, grid: { display: false } }
+            }
+          },
+          plugins: [pluginEscenarios]
+        });
+      } else {
+        cacheCargosPorZona = null;
+        const mapaCargos = await obtenerCargosPorZona();
+        const adSubArr = zonas.map(z => Math.round(mapaCargos[z.zona]?.admon_sub || 0));
+        const aseArr = zonas.map(z => Math.round(mapaCargos[z.zona]?.asesor || 0));
+        const auxArr = zonas.map(z => Math.round(mapaCargos[z.zona]?.auxiliar || 0));
+        const totalesZona = zonas.map((z, i) => adSubArr[i] + aseArr[i] + auxArr[i]);
+        const maxTotal = Math.max(...totalesZona, 100);
+
+        const pluginApiladoCargos = {
+          id: 'etiquetasApiladoCargos',
+          afterDatasetsDraw(chart) {
+            const { ctx: c } = chart;
+            c.save();
+            chart.data.datasets.forEach((ds, dsIdx) => {
+              const meta = chart.getDatasetMeta(dsIdx);
+              meta.data.forEach((bar, i) => {
+                const val = Number(ds.data[i] || 0);
+                const tot = totalesZona[i] || 1;
+                const width = bar.x - bar.base;
+
+                if (val > 0 && width >= 30) {
+                  const pct = ((val / tot) * 100).toFixed(0) + '%';
+                  c.font = 'bold 9.5px Inter, sans-serif';
+                  c.fillStyle = '#ffffff';
+                  c.textAlign = 'center';
+                  c.textBaseline = 'middle';
+                  c.fillText(pct, bar.base + width / 2, bar.y);
+                }
+
+                if (dsIdx === chart.data.datasets.length - 1) {
+                  c.font = 'bold 10.5px Inter, sans-serif';
+                  c.fillStyle = '#0f172a';
+                  c.textAlign = 'left';
+                  c.textBaseline = 'middle';
+                  c.fillText(`${tot} pers.`, bar.x + 6, bar.y);
+                }
+              });
+            });
+            c.restore();
+          }
+        };
+
+        zonasChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Admon + Sub-Admon', data: adSubArr, backgroundColor: '#0f766e', borderRadius: 2 },
+              { label: 'Asesores Comerciales', data: aseArr, backgroundColor: '#198754', borderRadius: 2 },
+              { label: 'Auxiliares Comerciales', data: auxArr, backgroundColor: '#f59e0b', borderRadius: 2 }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } },
+              tooltip: {
+                mode: 'index',
+                intersect: false,
+                callbacks: {
+                  label: (c) => {
+                    const val = Number(c.raw || 0);
+                    const tot = totalesZona[c.dataIndex] || 1;
+                    const pct = ((val / tot) * 100).toFixed(1);
+                    return ` ${c.dataset.label}: ${val} pers. (${pct}%)`;
+                  },
+                  footer: (items) => `Total Zona (Base PPTO): ${totalesZona[items[0].dataIndex]} personas`
+                }
+              }
+            },
+            scales: {
+              x: { stacked: true, beginAtZero: true, suggestedMax: Math.ceil(maxTotal * 1.14), ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+              y: { stacked: true, ticks: { font: { size: 10, weight: '700' } }, grid: { display: false } }
+            }
+          },
+          plugins: [pluginApiladoCargos]
+        });
+      }
+    }
+
+    (function inicializarTooltipsSidebar() {
+      const tip = document.createElement('div');
+      tip.id = 'sidebar-floating-tooltip';
+      tip.className = 'fixed hidden z-[9999] pointer-events-none bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg border border-white/10 whitespace-nowrap transition-opacity duration-100';
+      document.body.appendChild(tip);
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const lblEl = btn.querySelector('.sidebar-label');
+        const texto = lblEl ? lblEl.textContent.trim() : '';
+        if (!texto) return;
+        btn.setAttribute('title', texto);
+
+        btn.addEventListener('mouseenter', () => {
+          const aside = btn.closest('aside');
+          const colapsado = (aside && aside.offsetWidth < 120) || (lblEl && (lblEl.offsetParent === null || lblEl.offsetWidth < 5));
+          if (!colapsado) return;
+          btn.removeAttribute('title');
+          const rect = btn.getBoundingClientRect();
+          tip.textContent = texto;
+          tip.style.top = `${Math.round(rect.top + rect.height / 2 - 15)}px`;
+          tip.style.left = `${Math.round(rect.right + 10)}px`;
+          tip.classList.remove('hidden');
+        });
+
+        btn.addEventListener('mouseleave', () => {
+          tip.classList.add('hidden');
+          btn.setAttribute('title', texto);
+        });
+      });
+    })();
+
   </script>
 </body>
 </html>
