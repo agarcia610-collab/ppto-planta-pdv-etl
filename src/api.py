@@ -1293,3 +1293,104 @@ def upsert_historico_parametro_anual(payload: HistParamAnualInput):
             },
         )
     return {"status": "ok", "anio": payload.anio}
+
+
+class ClasificarCorteInput(BaseModel):
+    tabla: str = Field(..., pattern="^(ppto|spn)$")
+    version_id: int
+    tipo_corte: str = Field(..., pattern="^(PPTO_INICIAL|AJUSTE_TRIMESTRAL)$")
+    periodo_corte: str = Field(..., pattern="^(INICIO_ANIO|Q1|Q2|Q3|Q4)$")
+
+
+@app.post("/api/historico/clasificar-version")
+def clasificar_version_historica(payload: ClasificarCorteInput):
+    tbl = "hist_versiones_ppto" if payload.tabla == "ppto" else "hist_spn_versiones"
+    with ENGINE.begin() as conn:
+        res = conn.execute(
+            text(f"""
+                UPDATE {tbl}
+                SET tipo_corte = :tipo_corte, periodo_corte = :periodo_corte
+                WHERE version_id = :vid
+            """),
+            {
+                "tipo_corte": payload.tipo_corte,
+                "periodo_corte": payload.periodo_corte,
+                "vid": payload.version_id,
+            },
+        )
+        if res.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Versión histórica no encontrada.")
+    return {"status": "ok", "version_id": payload.version_id, "tipo_corte": payload.tipo_corte, "periodo_corte": payload.periodo_corte}
+
+
+@app.get("/api/historico/linea-tiempo")
+def get_linea_tiempo_5_anios():
+    """
+    Línea de tiempo móvil de los últimos 5 años (incluyendo el año en curso).
+    Diferencia PPTO_INICIAL (ancla de año) vs AJUSTE_TRIMESTRAL (Q1-Q4) y calcula
+    la variación de cada trimestre frente al inicio de su mismo año.
+    """
+    anio_actual = obtener_anio_ppto_activo()
+    anio_min = anio_actual - 4  # Ventana de 5 años incluido el año en curso
+
+    with ENGINE.begin() as conn:
+        rows = conn.execute(
+            text("""
+                SELECT version_id, anio_ppto, nombre_version, tipo_corte, periodo_corte,
+                       total_pdvs, planta_real_momento, planta_aprobada_ppto, planta_aprobada_vtar,
+                       fecha_congelamiento
+                FROM hist_versiones_ppto
+                WHERE anio_ppto BETWEEN :anio_min AND :anio_max
+                ORDER BY
+                    anio_ppto ASC,
+                    CASE periodo_corte
+                        WHEN 'INICIO_ANIO' THEN 0
+                        WHEN 'Q1' THEN 1
+                        WHEN 'Q2' THEN 2
+                        WHEN 'Q3' THEN 3
+                        WHEN 'Q4' THEN 4
+                        ELSE 5
+                    END ASC,
+                    version_id ASC
+            """),
+            {"anio_min": anio_min, "anio_max": anio_actual},
+        ).mappings().all()
+
+    # Mapear el PPTO_INICIAL de cada año para medir la evolución intra-anual
+    base_por_anio = {}
+    for r in rows:
+        if r["tipo_corte"] == "PPTO_INICIAL" and r["anio_ppto"] not in base_por_anio:
+            base_por_anio[r["anio_ppto"]] = {
+                "ppto": float(r["planta_aprobada_ppto"] or 0),
+                "vtar": float(r["planta_aprobada_vtar"] or 0),
+            }
+
+    eventos = []
+    for r in rows:
+        anio = int(r["anio_ppto"])
+        ppto = float(r["planta_aprobada_ppto"] or 0)
+        vtar = float(r["planta_aprobada_vtar"] or 0)
+        base = base_por_anio.get(anio)
+        var_vs_inicio_ppto = round(ppto - base["ppto"], 2) if base else 0.0
+        var_vs_inicio_vtar = round(vtar - base["vtar"], 2) if base else 0.0
+        eventos.append({
+            "version_id": int(r["version_id"]),
+            "anio_ppto": anio,
+            "etiqueta_eje": f"{anio} · {r['periodo_corte'].replace('INICIO_ANIO', 'Inicio')}",
+            "nombre_version": r["nombre_version"],
+            "tipo_corte": r["tipo_corte"],
+            "periodo_corte": r["periodo_corte"],
+            "total_pdvs": int(r["total_pdvs"] or 0),
+            "planta_real_momento": float(r["planta_real_momento"] or 0),
+            "planta_aprobada_ppto": ppto,
+            "planta_aprobada_vtar": vtar,
+            "var_vs_inicio_ppto": var_vs_inicio_ppto,
+            "var_vs_inicio_vtar": var_vs_inicio_vtar,
+            "fecha_congelamiento": str(r["fecha_congelamiento"] or ""),
+        })
+
+    return {
+        "anio_en_curso": anio_actual,
+        "ventana": [anio_min, anio_actual],
+        "eventos": eventos,
+    }
