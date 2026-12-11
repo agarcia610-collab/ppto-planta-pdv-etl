@@ -194,41 +194,8 @@
         <section id="kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4"></section>
 
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <section class="xl:col-span-8 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-            <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-              <div class="font-bold text-sm flex items-center gap-2">
-                <span>📊</span> Dotación Comparativa por Zona Geográfica (P&G vs. Venta Real)
-              </div>
-              <div class="flex bg-copgreen-800/80 p-0.5 rounded-lg text-xs font-semibold">
-                <button id="tab-btn-chart" onclick="cambiarVistaZona('chart')" class="px-3 py-1 rounded-md bg-white text-copgreen-800 shadow-sm">Gráfico</button>
-                <button id="tab-btn-table" onclick="cambiarVistaZona('table')" class="px-3 py-1 rounded-md text-emerald-100 hover:text-white">Tabla Resumen</button>
-              </div>
-            </div>
-
-            <div class="p-5 flex-1">
-              
-
-              <div id="zona-table-container" class="overflow-x-auto max-h-[560px] border border-slate-200 rounded-lg">
-                <table class="w-full text-xs text-left">
-                  <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] sticky top-0 border-b">
-                    <tr>
-                      <th class="py-2.5 px-3">Zona</th>
-                      <th class="py-2.5 px-3 text-right"># PDV</th>
-                      <th class="py-2.5 px-3 text-right">Planta Real</th>
-                      <th class="py-2.5 px-3 text-right">PPTO Ant.</th>
-                      <th class="py-2.5 px-3 text-right">Final (Base PPTO)</th>
-                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. PPTO vs Real</th>
-                    <th class="py-2.5 px-3 text-right">Final (Venta 12M)</th>
-                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. Venta vs Real</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tabla-zonas" class="divide-y divide-slate-100"></tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-
-          <section class="xl:col-span-4 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between">
+          <section class="space-y-6">
+          <section class=" bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between">
             <div>
               <div class="bg-copgreen-600 text-white px-5 py-3 flex items-center justify-between">
                 <span class="font-bold text-sm">🎛️ Simulador de Productividad</span>
@@ -237,7 +204,7 @@
                 </button>
               </div>
 
-              <div class="p-5 space-y-4">
+              <div class="p-5 space-y-3">
                 <p class="text-xs text-slate-500">Evalúa sensibilidad de metas mensuales por trabajador en ambos escenarios antes de aprobar parámetros:</p>
 
                 <div>
@@ -280,6 +247,38 @@
               <div id="sim-result" class="bg-copgreen-50 border border-copgreen-100 rounded-lg p-3.5 text-xs space-y-2 hidden"></div>
             </div>
           </section>
+
+          <section class=" bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+            <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-sm flex items-center gap-2">
+                <span>📊</span> Dotación Comparativa por Zona Geográfica (P&G vs. Venta Real)
+              </div>
+              
+            </div>
+
+            <div class="p-5 flex-1">
+              
+
+              <div id="zona-table-container" class="overflow-x-auto max-h-[560px] border border-slate-200 rounded-lg">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] sticky top-0 border-b">
+                    <tr>
+                      <th class="py-2.5 px-3">Zona</th>
+                      <th class="py-2.5 px-3 text-right"># PDV</th>
+                      <th class="py-2.5 px-3 text-right">Planta Real</th>
+                      <th class="py-2.5 px-3 text-right">PPTO Ant.</th>
+                      <th class="py-2.5 px-3 text-right">Final (Base PPTO)</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. PPTO vs Real</th>
+                    <th class="py-2.5 px-3 text-right">Final (Venta 12M)</th>
+                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. Venta vs Real</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-zonas" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </section>
         </div>
       </div>
 
