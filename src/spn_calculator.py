@@ -187,6 +187,8 @@ def calcular_spn_completo() -> dict[str, Any]:
         "pdvs_activos": int(df_pdv_spn["activo_operacion"].sum()),
         "pdvs_cerrados": int((~df_pdv_spn["activo_operacion"]).sum()),
         "pdvs_excluidos_dist": int((df_pdv_spn["activo_operacion"] & (~df_pdv_spn["participa_distribucion"])).sum()),
+        "planta_fija_ppto": float(df_pdv_spn.loc[df_pdv_spn["activo_operacion"], "planta_final_base_ppto"].fillna(0).sum()),
+        "planta_fija_vtar": float(df_pdv_spn.loc[df_pdv_spn["activo_operacion"], "planta_final_base_vtar"].fillna(0).sum()),
         "total_spn_ppto": float(clusters["total_spn_ppto"].sum()),
         "spn_admon_ppto": float(clusters["spn_admon_ppto"].sum()),
         "spn_asesor_ppto": float(clusters["spn_asesor_ppto"].sum()),

@@ -758,9 +758,9 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-[11px] font-bold uppercase text-slate-500">Entregables Oficiales:</span>
-            <button type="button" onclick="descargarEntregableSPN('financiero_ppto', 'ExportableParaFinanciero_BASE_PPTO.xlsx')" class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (PPTO)</button>
+            <button type="button" onclick="descargarEntregableSPN('financiero_ppto', 'ExportableParaFinanciero_BASE_PPTO.xlsx')" class="bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (Decisión Final)</button>
             <button type="button" onclick="descargarEntregableSPN('financiero_vtar', 'ExportableParaFinanciero_BASE_VENTAS.xlsx')" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Contabilidad (Ventas)</button>
-            <button type="button" onclick="descargarEntregableSPN('th_ppto', 'ExportableParaTalentoHumano_BASE_PPTO.xlsx')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (PPTO)</button>
+            <button type="button" onclick="descargarEntregableSPN('th_ppto', 'ExportableParaTalentoHumano_BASE_PPTO.xlsx')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (Decisión Final)</button>
             <button type="button" onclick="descargarEntregableSPN('th_vtar', 'ExportableParaTalentoHumano_BASE_VENTAS.xlsx')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📥 Talento Humano (Ventas)</button>
           </div>
         </section>
@@ -2512,15 +2512,17 @@
         : 'Modo Dinámico (recalcula según planta activa)';
 
       document.getElementById('spn-kpis').innerHTML = `
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-copgreen-600">
-          <div class="text-[11px] font-bold text-copgreen-700 uppercase">Total SPN (Base PPTO)</div>
-          <div class="text-2xl font-extrabold text-copgreen-700 mt-1">${k.total_spn_ppto}</div>
-          <div class="text-[11px] text-slate-500 mt-1">Ad/Sub:${k.spn_admon_ppto} · As:${k.spn_asesor_ppto} · Aux:${k.spn_auxiliar_ppto}</div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-amber-600">
+          <div class="text-[11px] font-bold text-amber-800 uppercase">Total SPN (Decisión Final)</div>
+          <div class="text-2xl font-extrabold text-amber-900 mt-1">${k.total_spn_ppto}</div>
+          <div class="text-[11px] font-semibold text-slate-700 mt-1">Planta Fija: ${Number(k.planta_fija_ppto || 0).toLocaleString()}</div>
+          <div class="text-[11px] text-slate-500">Ad/Sub:${k.spn_admon_ppto} · As:${k.spn_asesor_ppto} · Aux:${k.spn_auxiliar_ppto}</div>
         </div>
         <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-teal-600">
           <div class="text-[11px] font-bold text-teal-700 uppercase">Total SPN (Venta 12M)</div>
           <div class="text-2xl font-extrabold text-teal-800 mt-1">${k.total_spn_vtar}</div>
-          <div class="text-[11px] text-slate-500 mt-1">Ad/Sub:${k.spn_admon_vtar} · As:${k.spn_asesor_vtar} · Aux:${k.spn_auxiliar_vtar}</div>
+          <div class="text-[11px] font-semibold text-slate-700 mt-1">Planta Fija: ${Number(k.planta_fija_vtar || 0).toLocaleString()}</div>
+          <div class="text-[11px] text-slate-500">Ad/Sub:${k.spn_admon_vtar} · As:${k.spn_asesor_vtar} · Aux:${k.spn_auxiliar_vtar}</div>
         </div>
         <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-slate-500">
           <div class="text-[11px] font-bold text-slate-500 uppercase">Clusters SPN</div>
