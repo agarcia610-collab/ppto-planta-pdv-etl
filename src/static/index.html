@@ -1247,12 +1247,9 @@
     let modoExplorador = 'ppto'; // 'ppto' | 'ventas' | 'comparativo'
     let zonasChart = null;
     let historicoChart = null;
-    let detalleGlobalPieChart = null;
     let currentPDVs = [];
-    let currentDetalleGlobalItems = [];
     const ITEMS_POR_PAGINA = 15;
     let paginaActualExp = 1;
-    let paginaActualDG = 1;
 
     function renderizarControlesPaginacion(containerId, paginaActual, totalItems, fnCambio) {
       const el = document.getElementById(containerId);
@@ -1291,131 +1288,6 @@
       renderizarTablaContextual(currentPDVs);
     }
 
-    function cambiarPaginaDG(nuevaPagina) {
-      const totalPaginas = Math.max(1, Math.ceil(currentDetalleGlobalItems.length / ITEMS_POR_PAGINA));
-      paginaActualDG = Math.min(Math.max(1, nuevaPagina), totalPaginas);
-      renderizarTablaDetalleGlobal();
-    }
-
-    let dgTotalPdvsPorZona = {};
-    let dgCargandoTotalesZona = false;
-
-    function _obtenerMapaTotalesZonaDG() {
-      if (Object.keys(dgTotalPdvsPorZona).length) return dgTotalPdvsPorZona;
-      if (typeof ejUltimoPayload !== 'undefined' && ejUltimoPayload?.zonas?.length) {
-        ejUltimoPayload.zonas.forEach(z => {
-          dgTotalPdvsPorZona[String(z.zona || '').trim().toUpperCase()] = Number(z.tiendas || 0);
-        });
-      }
-      return dgTotalPdvsPorZona;
-    }
-
-    async function _asegurarTotalesZonaDG() {
-      if (Object.keys(_obtenerMapaTotalesZonaDG()).length || dgCargandoTotalesZona) return;
-      dgCargandoTotalesZona = true;
-      try {
-        const resp = await fetch('/api/dashboard/ejecutivo');
-        if (resp.ok) {
-          const d = await resp.json();
-          (d.zonas || []).forEach(z => {
-            dgTotalPdvsPorZona[String(z.zona || '').trim().toUpperCase()] = Number(z.tiendas || 0);
-          });
-          if (typeof currentDetalleGlobalItems !== 'undefined') {
-            renderizarTablaResumenZonaDG(currentDetalleGlobalItems || []);
-          }
-        }
-      } catch (e) {
-        console.error('Error cargando totales por zona:', e);
-      } finally {
-        dgCargandoTotalesZona = false;
-      }
-    }
-
-    function renderizarTablaResumenZonaDG(items) {
-      const tbody = document.getElementById('tabla-resumen-zona-dg');
-      const tfoot = document.getElementById('tfoot-resumen-zona-dg');
-      const badge = document.getElementById('dg-contador-zonas');
-      if (!tbody || !tfoot) return;
-
-      const mapaTotZona = _obtenerMapaTotalesZonaDG();
-      if (!Object.keys(mapaTotZona).length) _asegurarTotalesZonaDG();
-
-      const grupos = {};
-      (items || []).forEach(r => {
-        const z = String(r.zona || 'SIN ZONA').trim();
-        if (!grupos[z]) {
-          grupos[z] = { zona: z, pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 };
-        }
-        const g = grupos[z];
-        g.pdvs += 1;
-        g.ppto += Number(r.ppto_vta_total_mes || 0);
-        g.v12 += Number(r.vta_real_prom_mes || 0);
-        g.v6 += Number(r.vta_prom_ultimos_6m || 0);
-        g.v2 += Number(r.vta_prom_ultimos_2m || 0);
-        g.real += Number(r.planta_real_sin_medicos || 0);
-        g.pyg += Number(r.planta_final_base_ppto || 0);
-        g.opt += Number(r.planta_final_base_vtar || 0);
-        g.brecha += Number(r.brecha_planta || 0);
-      });
-
-      const filas = Object.values(grupos).sort((a, b) => b.pdvs - a.pdvs);
-      if (badge) badge.innerText = `${filas.length} Zonas`;
-
-      if (!filas.length) {
-        tbody.innerHTML = '<tr><td colspan="12" class="py-4 text-center text-slate-400">Sin registros para agrupar por zona.</td></tr>';
-        tfoot.innerHTML = '';
-        return;
-      }
-
-      const totalTarjeta = filas.reduce((acc, g) => acc + g.pdvs, 0);
-      const calcPct = (num, base) => base > 0 ? Number((((num - base) / base) * 100).toFixed(1)) : 0;
-
-      let sumaTotalesZonas = 0;
-      tbody.innerHTML = filas.map(g => {
-        const totZ = mapaTotZona[g.zona.toUpperCase()] || 0;
-        sumaTotalesZonas += totZ;
-        const pctEnZona = totZ > 0 ? ((g.pdvs / totZ) * 100).toFixed(1) + '%' : '—';
-        const pctEnTarjeta = totalTarjeta > 0 ? ((g.pdvs / totalTarjeta) * 100).toFixed(1) + '%' : '0.0%';
-        return `
-        <tr class="hover:bg-slate-50 cursor-pointer transition" data-zona="${g.zona}" onclick="document.getElementById('dg-filtro-zona').value=this.dataset.zona; poblarSelectorCiudadesDG(this.dataset.zona); cargarDetalleGlobal();">
-          <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${g.zona}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold text-copgreen-700" title="${g.pdvs} de ${totZ || '?'} PDVs en ${g.zona}">${pctEnZona}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-700" title="${g.pdvs} de ${totalTarjeta} PDVs en la tarjeta">${pctEnTarjeta}</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(g.ppto).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(g.v12).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(g.v6).toLocaleString()} ${badgeTendencia(calcPct(g.v6, g.v12))}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(g.v2).toLocaleString()} ${badgeTendencia(calcPct(g.v2, g.v12))}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold">${g.real.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${g.pyg.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${g.opt.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(g.brecha.toFixed(1)))}</td>
-        </tr>`;
-      }).join('');
-
-      const tot = filas.reduce((acc, g) => ({
-        pdvs: acc.pdvs + g.pdvs, ppto: acc.ppto + g.ppto, v12: acc.v12 + g.v12, v6: acc.v6 + g.v6, v2: acc.v2 + g.v2,
-        real: acc.real + g.real, pyg: acc.pyg + g.pyg, opt: acc.opt + g.opt, brecha: acc.brecha + g.brecha
-      }), { pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 });
-
-      const pctTotalEnZonas = sumaTotalesZonas > 0 ? ((tot.pdvs / sumaTotalesZonas) * 100).toFixed(1) + '%' : '—';
-
-      tfoot.innerHTML = `
-        <tr>
-          <td class="py-2.5 px-3">TOTAL CONSOLIDADO</td>
-          <td class="py-2.5 px-3 text-right font-mono">${tot.pdvs}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">${pctTotalEnZonas}</td>
-          <td class="py-2.5 px-3 text-right font-mono">100.0%</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.ppto).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.v12).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v6).toLocaleString()} ${badgeTendencia(calcPct(tot.v6, tot.v12))}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v2).toLocaleString()} ${badgeTendencia(calcPct(tot.v2, tot.v12))}</td>
-          <td class="py-2.5 px-3 text-right font-mono">${tot.real.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">${tot.pyg.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-teal-800">${tot.opt.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(tot.brecha.toFixed(1)))}</td>
-        </tr>`;
-    }
     let catalogoCiudades = [];
     let pdvActivoModal = null;
     let parametrosOficiales = { meta_autoservicio: 45000, meta_tradicional: 37000, planta_minima: 2.0 };
@@ -1448,7 +1320,7 @@
       setTimeout(() => {
         if (zonasChart) zonasChart.resize();
         if (historicoChart) historicoChart.resize();
-        if (detalleGlobalPieChart) detalleGlobalPieChart.resize();
+        if (typeof detalleGlobalPieChart !== 'undefined' && detalleGlobalPieChart) detalleGlobalPieChart.resize();
       }, 280);
     }
 
@@ -1604,7 +1476,7 @@
         if (s2) s2.appendChild(opt.cloneNode(true));
       });
       poblarSelectorCiudades('');
-      poblarSelectorCiudadesDG('');
+      if (typeof poblarSelectorCiudadesDG === 'function') poblarSelectorCiudadesDG('');
     }
 
     function poblarSelectorCiudades(zonaSeleccionada) {
@@ -2106,282 +1978,6 @@
           </td>
         </tr>
       `).join('');
-    }
-
-    // ===================================================================
-    // VISTA 5B: DETALLE PDV P&G vs VTA + GRÁFICA PASTEL
-    // ===================================================================
-    function badgeConcepto(diag) {
-      const map = {
-        VENTA_SUPERA_PPTO: ['🔥 Venta > PPTO', 'bg-teal-50 text-teal-800 border-teal-200'],
-        ACELERACION_COMERCIAL: ['📈 Aceleración', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-        ENFRIAMIENTO_RIESGO_PYG: ['📉 Enfriamiento', 'bg-rose-50 text-rose-800 border-rose-200'],
-        ESTABLE_ALINEADO: ['✅ Estable', 'bg-slate-100 text-slate-700 border-slate-200'],
-      };
-      const [label, cls] = map[diag] || [diag, 'bg-slate-100 text-slate-600 border-slate-200'];
-      return `<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap ${cls}">${label}</span>`;
-    }
-
-    function seleccionarConceptoDG(concepto) {
-      const sel = document.getElementById('dg-filtro-concepto');
-      sel.value = (sel.value === concepto) ? '' : concepto;
-      cargarDetallePDVGlobal();
-    }
-
-    function poblarSelectorCiudadesDG(zonaSeleccionada) {
-      const selCiudad = document.getElementById('dg-filtro-ciudad');
-      if (!selCiudad) return;
-      const valorPrevio = selCiudad.value;
-      selCiudad.innerHTML = '<option value="">Todas las Ciudades</option>';
-      const filtradas = zonaSeleccionada ? catalogoCiudades.filter(c => c.zona === zonaSeleccionada) : catalogoCiudades;
-      const mapa = new Map();
-      filtradas.forEach(c => mapa.set(c.ciudad, (mapa.get(c.ciudad) || 0) + c.num_pdv));
-      Array.from(mapa.entries()).sort((a, b) => a[0].localeCompare(b[0])).forEach(([ciudad, conteo]) => {
-        const opt = document.createElement('option');
-        opt.value = ciudad;
-        opt.textContent = `${ciudad} (${conteo})`;
-        selCiudad.appendChild(opt);
-      });
-      if (mapa.has(valorPrevio)) selCiudad.value = valorPrevio;
-    }
-
-    function alCambiarZonaDG() {
-      poblarSelectorCiudadesDG(document.getElementById('dg-filtro-zona').value);
-      cargarDetallePDVGlobal();
-    }
-
-    function limpiarFiltrosDetalleGlobal() {
-      document.getElementById('dg-filtro-zona').value = '';
-      poblarSelectorCiudadesDG('');
-      document.getElementById('dg-filtro-ciudad').value = '';
-      document.getElementById('dg-filtro-concepto').value = '';
-      document.getElementById('dg-buscar-pdv').value = '';
-      cargarDetallePDVGlobal();
-    }
-
-    async function cargarDetallePDVGlobal() {
-      const zona = document.getElementById('dg-filtro-zona').value;
-      const ciudad = document.getElementById('dg-filtro-ciudad').value;
-      const concepto = document.getElementById('dg-filtro-concepto').value;
-      const buscar = document.getElementById('dg-buscar-pdv').value;
-
-      const params = new URLSearchParams();
-      if (zona) params.append('zona', zona);
-      if (ciudad) params.append('ciudad', ciudad);
-      if (concepto) params.append('diagnostico', concepto);
-      if (buscar) params.append('buscar', buscar);
-
-      const resp = await fetch(`/api/detalle-pdv-global?${params.toString()}`);
-      if (!resp.ok) return mostrarToast('Error cargando Detalle PDV P&G vs Vta');
-      const d = await resp.json();
-
-      document.getElementById('dg-contexto-badge').innerText = d.contexto;
-      document.getElementById('dg-total-ctx').innerText = `${d.total_pdvs_contexto} PDVs`;
-      document.getElementById('dg-contador-tabla').innerText = `Mostrando ${d.items.length} de ${d.total_filtrados} PDVs`;
-
-      const p = d.participacion;
-      const cardsMeta = [
-        { key: 'VENTA_SUPERA_PPTO', titulo: '🔥 VENTA REAL SUPERA AL PPTO', color: 'border-teal-600/40 bg-teal-50/40 text-teal-900', numCls: 'text-teal-800' },
-        { key: 'ACELERACION_COMERCIAL', titulo: '📈 ACELERACIÓN (ÚLT. 6M / 2M)', color: 'border-copgreen-600/40 bg-copgreen-50/40 text-copgreen-900', numCls: 'text-copgreen-700' },
-        { key: 'ENFRIAMIENTO_RIESGO_PYG', titulo: '📉 ENFRIAMIENTO / RIESGO P&G', color: 'border-rose-500/40 bg-rose-50/40 text-rose-900', numCls: 'text-rose-700' },
-        { key: 'ESTABLE_ALINEADO', titulo: '✅ ESTABLES Y ALINEADAS', color: 'border-slate-300 bg-slate-50 text-slate-800', numCls: 'text-slate-700' },
-      ];
-
-      document.getElementById('dg-cards-participacion').innerHTML = cardsMeta.map(cm => {
-        const info = p[cm.key] || { count: 0, pct: 0 };
-        const activo = concepto === cm.key ? 'ring-2 ring-copgreen-600 shadow-md' : '';
-        return `
-          <div onclick="seleccionarConceptoDG('${cm.key}')" class="cursor-pointer border-2 ${cm.color} ${activo} rounded-xl p-4 transition hover:shadow-sm">
-            <div class="text-[11px] font-extrabold">${cm.titulo}</div>
-            <div class="flex items-baseline justify-between mt-2">
-              <span class="text-2xl font-extrabold ${cm.numCls}">${info.count} <span class="text-xs font-semibold text-slate-500">PDVs</span></span>
-              <span class="text-sm font-extrabold font-mono px-2 py-0.5 rounded bg-white/80 border ${cm.numCls}">${info.pct}%</span>
-            </div>
-          </div>`;
-      }).join('');
-
-      // Gráfica Pastel (Doughnut)
-      const ctxPie = document.getElementById('detalleGlobalPieChart').getContext('2d');
-      if (detalleGlobalPieChart) detalleGlobalPieChart.destroy();
-      detalleGlobalPieChart = new Chart(ctxPie, {
-        type: 'doughnut',
-        data: {
-          labels: [
-            `Venta > PPTO (${p.VENTA_SUPERA_PPTO.pct}%)`,
-            `Aceleración 6M/2M (${p.ACELERACION_COMERCIAL.pct}%)`,
-            `Enfriamiento P&G (${p.ENFRIAMIENTO_RIESGO_PYG.pct}%)`,
-            `Estables (${p.ESTABLE_ALINEADO.pct}%)`
-          ],
-          datasets: [{
-            data: [
-              p.VENTA_SUPERA_PPTO.count,
-              p.ACELERACION_COMERCIAL.count,
-              p.ENFRIAMIENTO_RIESGO_PYG.count,
-              p.ESTABLE_ALINEADO.count
-            ],
-            backgroundColor: ['#38761D', '#6AA84F', '#A2C98A', '#D9EAD3'],
-            borderWidth: 2,
-            borderColor: '#ffffff'
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '52%',
-          layout: { padding: { top: 26, bottom: 26, left: 36, right: 20 } },
-          plugins: {
-            legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } },
-            tooltip: {
-              callbacks: {
-                label: (ctx) => ` ${ctx.raw} PDVs de ${d.total_pdvs_contexto}`
-              }
-            }
-          }
-        },
-        plugins: [{
-          id: 'dgPieLabels',
-          afterDatasetsDraw(chart) {
-            const { ctx } = chart;
-            const ds = chart.data.datasets[0];
-            const meta = chart.getDatasetMeta(0);
-            const tot = (ds.data || []).reduce((a, b) => a + Number(b || 0), 0);
-            if (!tot) return;
-
-            const items = [];
-            meta.data.forEach((arc, i) => {
-              const val = Number(ds.data[i] || 0);
-              if (val <= 0) return;
-              const pctNum = (val / tot) * 100;
-              const angle = (arc.startAngle + arc.endAngle) / 2;
-              const cos = Math.cos(angle);
-              const sin = Math.sin(angle);
-              const r0 = arc.outerRadius;
-              const r1 = r0 + 13;
-              const x0 = arc.x + cos * r0;
-              const y0 = arc.y + sin * r0;
-              const x1 = arc.x + cos * r1;
-              const y1 = arc.y + sin * r1;
-              const isRight = cos >= 0;
-              items.push({
-                x0, y0, x1, y1,
-                yLabel: y1,
-                isRight,
-                label: pctNum.toFixed(1).replace('.', ',') + '%'
-              });
-            });
-
-            // Separación vertical para evitar superposición en porciones pequeñas cercanas
-            [true, false].forEach(side => {
-              const group = items.filter(it => it.isRight === side).sort((a, b) => a.yLabel - b.yLabel);
-              const minGap = 15;
-              for (let i = 1; i < group.length; i++) {
-                if (group[i].yLabel - group[i - 1].yLabel < minGap) {
-                  group[i].yLabel = group[i - 1].yLabel + minGap;
-                }
-              }
-            });
-
-            ctx.save();
-            ctx.font = 'bold 11px sans-serif';
-            ctx.textBaseline = 'middle';
-            items.forEach(it => {
-              const x2 = it.x1 + (it.isRight ? 12 : -12);
-              ctx.beginPath();
-              ctx.moveTo(it.x0, it.y0);
-              ctx.lineTo(it.x1, it.yLabel);
-              ctx.lineTo(x2, it.yLabel);
-              ctx.strokeStyle = '#38761D';
-              ctx.lineWidth = 1.1;
-              ctx.stroke();
-
-              ctx.fillStyle = '#1e293b';
-              ctx.textAlign = it.isRight ? 'left' : 'right';
-              ctx.fillText(it.label, x2 + (it.isRight ? 4 : -4), it.yLabel);
-            });
-            ctx.restore();
-          }
-        }]
-      });
-
-      const elPieInt = document.getElementById('dg-pie-interpretacion');
-      if (elPieInt) {
-        const conceptos = [
-          { nombre: 'Venta Real Supera al PPTO', c: p.VENTA_SUPERA_PPTO.count, pct: p.VENTA_SUPERA_PPTO.pct },
-          { nombre: 'Aceleración Comercial (6M/2M)', c: p.ACELERACION_COMERCIAL.count, pct: p.ACELERACION_COMERCIAL.pct },
-          { nombre: 'Enfriamiento / Riesgo P&G', c: p.ENFRIAMIENTO_RIESGO_PYG.count, pct: p.ENFRIAMIENTO_RIESGO_PYG.pct },
-          { nombre: 'Estables y Alineadas', c: p.ESTABLE_ALINEADO.count, pct: p.ESTABLE_ALINEADO.pct }
-        ].sort((a, b) => b.c - a.c);
-        const dom = conceptos[0];
-        elPieInt.innerHTML = `<b>Lectura:</b> <b>${dom.nombre}</b> concentra la mayor participación con <b>${dom.c}</b> de <b>${d.total_pdvs_contexto}</b> PDVs (<b>${dom.pct}%</b>) en el contexto seleccionado.`;
-      }
-
-      // Micro-lectura por tarjeta + Análisis Gerencial Consolidado
-      const microLecturas = [
-        'Prioridad alta · Evaluar refuerzo de planta por sobrecarga comercial.',
-        'Seguimiento activo · Validar consolidación antes de ampliar dotación.',
-        'Foco de control · Contener ampliaciones y auditar brecha P&G.',
-        'Operación controlada · Mantener dotación actual sin ajustes.'
-      ];
-      document.querySelectorAll('#dg-cards-participacion > div').forEach((card, idx) => {
-        if (microLecturas[idx] && !card.querySelector('.dg-micro-lectura')) {
-          const pEl = document.createElement('p');
-          pEl.className = 'dg-micro-lectura mt-2 pt-1.5 border-t border-slate-200/70 text-[11px] text-slate-600 leading-tight';
-          pEl.textContent = microLecturas[idx];
-          card.appendChild(pEl);
-        }
-      });
-
-      const elCardsAnalisis = document.getElementById('dg-cards-analisis');
-      if (elCardsAnalisis) {
-        const totCtx = Number(d.total_pdvs_contexto || 0);
-        const expCount = Number(p.VENTA_SUPERA_PPTO.count || 0) + Number(p.ACELERACION_COMERCIAL.count || 0);
-        const expPct = totCtx > 0 ? ((expCount / totCtx) * 100).toFixed(1).replace('.', ',') : '0,0';
-        const enfCount = Number(p.ENFRIAMIENTO_RIESGO_PYG.count || 0);
-        const enfPct = String(p.ENFRIAMIENTO_RIESGO_PYG.pct || 0).replace('.', ',');
-        const estCount = Number(p.ESTABLE_ALINEADO.count || 0);
-        const estPct = String(p.ESTABLE_ALINEADO.pct || 0).replace('.', ',');
-
-        let recomendacion = 'Mantener equilibrio operativo y seguimiento mensual por zona.';
-        if (totCtx > 0 && (enfCount / totCtx) >= 0.5) {
-          recomendacion = 'Priorizar contención de planta y revisión de P&G en las zonas con mayor enfriamiento.';
-        } else if (totCtx > 0 && (expCount / totCtx) >= 0.35) {
-          recomendacion = 'Evaluar redistribución o refuerzo de planta en los PDVs con presión comercial alcista.';
-        }
-
-        elCardsAnalisis.innerHTML = `<b>Análisis Gerencial:</b> El bloque en expansión (<b>${expCount} PDVs · ${expPct}%</b>) contrasta frente a <b>${enfCount} PDVs (${enfPct}%)</b> en enfriamiento y <b>${estCount} (${estPct}%)</b> estables. <b>Acción sugerida:</b> ${recomendacion}`;
-      }
-
-      currentDetalleGlobalItems = d.items;
-      paginaActualDG = 1;
-      document.getElementById('dg-contador-tabla').innerText = `${d.total_filtrados} PDVs encontrados`;
-      renderizarTablaDetalleGlobal();
-    }
-
-    function renderizarTablaDetalleGlobal() {
-      if (typeof renderizarTablaResumenZonaDG === 'function') renderizarTablaResumenZonaDG(currentDetalleGlobalItems || []);
-      const startIdx = (paginaActualDG - 1) * ITEMS_POR_PAGINA;
-      const pageItems = currentDetalleGlobalItems.slice(startIdx, startIdx + ITEMS_POR_PAGINA);
-
-      document.getElementById('tabla-detalle-global-pdv').innerHTML = pageItems.map(r => `
-        <tr class="group hover:bg-slate-50 transition">
-          <td class="py-2.5 px-3 font-mono font-bold text-slate-700 sticky left-0 z-10 bg-white group-hover:bg-slate-50 w-[72px] min-w-[72px]">${r.cod_contable}</td>
-          <td class="py-2.5 px-3 sticky left-[72px] z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[195px]">
-            <div class="font-bold text-slate-800">${r.punto_de_venta}</div>
-            <div class="text-[10px] text-slate-500">${r.unidad_negocio} ${r.servicio_24h === 'SI' ? '· 24H' : ''}</div>
-          </td>
-          <td class="py-2.5 px-3 text-[11px] font-semibold text-slate-700 whitespace-nowrap">${r.ciudad}</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(Number(r.ppto_vta_total_mes || 0)).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(Number(r.vta_real_prom_mes || 0)).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(Number(r.vta_prom_ultimos_6m || 0)).toLocaleString()} ${badgeTendencia(r.tendencia_6m_pct)}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(Number(r.vta_prom_ultimos_2m || 0)).toLocaleString()} ${badgeTendencia(r.impulso_2m_pct)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold">${r.planta_real_sin_medicos}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${r.planta_final_base_ppto}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${r.planta_final_base_vtar}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(r.brecha_planta)}</td>
-          <td class="py-2.5 px-3 text-center">${badgeConcepto(r.diagnostico_comercial)}</td>
-        </tr>`).join('');
-
-      renderizarControlesPaginacion('paginacion-detalle-global', paginaActualDG, currentDetalleGlobalItems.length, 'cambiarPaginaDG');
     }
 
     // ===================================================================
@@ -3629,6 +3225,7 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
+  <script src="/static/js/dinamica.js"></script>
   <script src="/static/js/ejecutivo.js"></script>
 </body>
 </html>
