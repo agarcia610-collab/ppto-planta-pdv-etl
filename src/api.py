@@ -1455,9 +1455,88 @@ def congelar_historico_spn(payload: HistoricoSpnInput):
     return {"status": "ok", "version_id": vid, "total_spn_ppto": k["total_spn_ppto"]}
 
 
+
+def _copiar_hoja_excel(ws_src, ws_dst):
+    """Copia una hoja de openpyxl preservando valores, fórmulas, estilos, merges y dimensiones."""
+    from copy import copy as _copy
+
+    for row in ws_src.iter_rows():
+        for cell in row:
+            dst = ws_dst.cell(row=cell.row, column=cell.column, value=cell.value)
+            if cell.has_style:
+                dst.font = _copy(cell.font)
+                dst.fill = _copy(cell.fill)
+                dst.border = _copy(cell.border)
+                dst.alignment = _copy(cell.alignment)
+                dst.number_format = cell.number_format
+                dst.protection = _copy(cell.protection)
+
+    for rng in ws_src.merged_cells.ranges:
+        ws_dst.merge_cells(str(rng))
+
+    for col_letter, dim in ws_src.column_dimensions.items():
+        if dim.width is not None:
+            ws_dst.column_dimensions[col_letter].width = dim.width
+
+    for row_idx, dim in ws_src.row_dimensions.items():
+        if dim.height is not None:
+            ws_dst.row_dimensions[row_idx].height = dim.height
+
+    ws_dst.freeze_panes = ws_src.freeze_panes
+    if ws_src.auto_filter and ws_src.auto_filter.ref:
+        ws_dst.auto_filter.ref = ws_src.auto_filter.ref
+
+
+def _extraer_bytes_respuesta(resp) -> bytes:
+    if hasattr(resp, "body") and isinstance(resp.body, (bytes, bytearray)):
+        return bytes(resp.body)
+    if hasattr(resp, "body_iterator"):
+        return b"".join(chunk for chunk in resp.body_iterator)
+    raise ValueError("No se pudieron extraer bytes de la respuesta Excel.")
+
+
 @app.get("/api/spn/exportar/{tipo}")
 def exportar_entregable_spn(tipo: str):
     """Genera los archivos CSV oficiales para Contabilidad (Financiero) y Talento Humano."""
+    if tipo == "consolidado":
+        from io import BytesIO
+        import inspect
+        import openpyxl
+
+        anio_act = obtener_anio_ppto_activo()
+        # Llamar al exportador de Matriz Comparativa Dual con filtros vacíos (Consolidado Nacional)
+        sig = inspect.signature(exportar_matriz_dual_xlsx)
+        kwargs_dual = {name: None for name in sig.parameters}
+        resp_dual = exportar_matriz_dual_xlsx(**kwargs_dual)
+        bytes_dual = _extraer_bytes_respuesta(resp_dual)
+
+        hojas_spec = [
+            ("MATRIZ COMPARATIVA", bytes_dual),
+            ("FINANCIERO DECISIÓN FINAL", exportar_entregable_spn("financiero_ppto").body),
+            ("FINANCIERO VTA PPTO", exportar_entregable_spn("financiero_sug_ppto").body),
+            ("FINANCIERO VTA PROM 12M", exportar_entregable_spn("financiero_vtar").body),
+            ("TTHH DECISIÓN FINAL", exportar_entregable_spn("th_ppto").body),
+            ("TTHH VTA PPTO", exportar_entregable_spn("th_sug_ppto").body),
+            ("TTHH VTA PROM 12M", exportar_entregable_spn("th_vtar").body),
+        ]
+
+        wb_out = openpyxl.Workbook()
+        wb_out.remove(wb_out.active)
+        for sheet_name, raw_bytes in hojas_spec:
+            wb_in = openpyxl.load_workbook(BytesIO(raw_bytes), data_only=False)
+            ws_src = wb_in.active
+            ws_dst = wb_out.create_sheet(title=sheet_name)
+            _copiar_hoja_excel(ws_src, ws_dst)
+
+        buf = BytesIO()
+        wb_out.save(buf)
+        fname = f"Analisis_Planta_PPTO_{anio_act}.xlsx"
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        )
+
     res = calcular_spn_completo()
     df = res["pdvs_df"].copy()
 
