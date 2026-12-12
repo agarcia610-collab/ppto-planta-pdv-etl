@@ -220,8 +220,45 @@ function cambiarPaginaDG(nuevaPagina) {
           maintainAspectRatio: false,
           cutout: '52%',
           layout: { padding: { top: 26, bottom: 26, left: 36, right: 20 } },
+          onHover: (event, elements) => {
+            if (event?.native?.target) {
+              event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+            }
+          },
+          onClick: (_event, elements) => {
+            if (!elements.length) return;
+            const conceptosPie = [
+              'VENTA_SUPERA_PPTO',
+              'ACELERACION_COMERCIAL',
+              'ENFRIAMIENTO_RIESGO_PYG',
+              'ESTABLE_ALINEADO'
+            ];
+            const elegido = conceptosPie[elements[0].index];
+            const sel = document.getElementById('dg-filtro-concepto');
+            if (sel && elegido) {
+              sel.value = (sel.value === elegido) ? '' : elegido;
+              cargarDetallePDVGlobal();
+            }
+          },
           plugins: {
-            legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } },
+            legend: {
+              position: 'right',
+              labels: { boxWidth: 12, font: { size: 11, weight: '600' } },
+              onClick: (_e, legendItem) => {
+                const conceptosPie = [
+                  'VENTA_SUPERA_PPTO',
+                  'ACELERACION_COMERCIAL',
+                  'ENFRIAMIENTO_RIESGO_PYG',
+                  'ESTABLE_ALINEADO'
+                ];
+                const elegido = conceptosPie[legendItem.index];
+                const sel = document.getElementById('dg-filtro-concepto');
+                if (sel && elegido) {
+                  sel.value = (sel.value === elegido) ? '' : elegido;
+                  cargarDetallePDVGlobal();
+                }
+              }
+            },
             tooltip: {
               callbacks: {
                 label: (ctx) => ` ${ctx.raw} PDVs de ${d.total_pdvs_contexto}`
