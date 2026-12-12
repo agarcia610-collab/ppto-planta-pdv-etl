@@ -1763,203 +1763,402 @@ def get_linea_tiempo_5_anios():
     }
 
 
+_DASH_EJ_CACHE = {"ts": 0.0, "df": None}
+
+def invalidar_cache_dashboard_ejecutivo():
+    """Invalida el cache del Dashboard Ejecutivo tras escrituras."""
+    _DASH_EJ_CACHE["ts"] = 0.0
+    _DASH_EJ_CACHE["df"] = None
+
+@app.middleware("http")
+async def _invalidar_cache_ejecutivo_en_escritura(request, call_next):
+    response = await call_next(request)
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and response.status_code < 400:
+        invalidar_cache_dashboard_ejecutivo()
+    return response
+
+def _obtener_base_dashboard_ejecutivo(ttl_sec: float = 15.0):
+    """Obtiene el DataFrame base de PDVs activos enriquecido con SPN real operativo (sin casos médicos) y caché TTL corto."""
+    import time as _time
+    now = _time.time()
+    if _DASH_EJ_CACHE["df"] is not None and (now - _DASH_EJ_CACHE["ts"]) < ttl_sec:
+        return _DASH_EJ_CACHE["df"].copy()
+
+    res = calcular_spn_completo()
+    df_b = res["pdvs_df"].copy()
+    if "activo_operacion" in df_b.columns:
+        df_b = df_b[df_b["activo_operacion"] == True].copy()
+
+    def _norm_c(v):
+        s = str(v or "").strip()
+        if s.endswith(".0"):
+            s = s[:-2]
+        return s.lstrip("0") or "0"
+
+    q_real_spn = """
+        SELECT
+            TRIM(CAST(pa.cod_contable AS TEXT)) AS cod_contable,
+            COUNT(*) AS real_spn_sin_medicos
+        FROM fact_planta_activa pa
+        LEFT JOIN (
+            SELECT DISTINCT empleado_cc
+            FROM fact_casos_medicos
+            WHERE empleado_cc IS NOT NULL
+        ) cm
+            ON TRIM(CAST(pa.empleado_cc AS TEXT)) = TRIM(CAST(cm.empleado_cc AS TEXT))
+        WHERE UPPER(TRIM(CAST(pa.es_movil AS TEXT))) = 'SI'
+          AND cm.empleado_cc IS NULL
+        GROUP BY TRIM(CAST(pa.cod_contable AS TEXT))
+    """
+    try:
+        df_rs = pd.read_sql(q_real_spn, ENGINE)
+        df_rs["_k"] = df_rs["cod_contable"].map(_norm_c)
+        spn_map = df_rs.groupby("_k")["real_spn_sin_medicos"].sum().to_dict()
+    except Exception:
+        spn_map = {}
+
+    df_b["_k_cod"] = df_b["cod_contable"].map(_norm_c)
+    df_b["real_spn_operativo"] = df_b["_k_cod"].map(lambda k: float(spn_map.get(k, 0.0)))
+
+    _DASH_EJ_CACHE["ts"] = now
+    _DASH_EJ_CACHE["df"] = df_b
+    return df_b.copy()
+
+
 @app.get("/api/dashboard/ejecutivo")
 def get_dashboard_ejecutivo(
     zona: str = None,
+    ciudad: str = None,
+    tienda: str = None,
     formato: str = None,
-    servicio_24h: str = None,
-    solo_ajustes: bool = False,
+    escenario: str = "ppto",
+    componente: str = "total",
+    estado_desviacion: str = "todos",
+    umbral_desv_pct: float = 10.0,
+    umbral_spn_pct: float = 12.0,
+    exportar_todo: bool = False,
 ):
-    """Endpoint consolidado para el Dashboard Ejecutivo de toma de decisiones."""
-    res = calcular_spn_completo()
-    df = res["pdvs_df"].copy()
-    df = df[df["activo_operacion"]].copy()
+    """Endpoint analítico integral (Módulos 1 a 6) para el Dashboard Ejecutivo."""
+    df_base = _obtener_base_dashboard_ejecutivo()
 
-    # Opciones de filtros globales (sobre universo activo completo)
-    zonas_disp = sorted([str(z).strip() for z in df["zona"].dropna().unique() if str(z).strip()])
-    formatos_disp = sorted([str(f).strip() for f in df["unidad_negocio"].dropna().unique() if str(f).strip()])
+    def _limpio(s):
+        return str(s or "").strip()
 
-    # Normalizar flags
-    def _es_si(val) -> bool:
-        if isinstance(val, bool):
-            return val
-        s = str(val or "").strip().upper()
-        return s in ("SI", "SÍ", "TRUE", "1", "24H", "YES")
+    def _safe_div(num, den):
+        if den is None or abs(float(den)) < 1e-9:
+            return None
+        return round(float(num) / float(den), 2)
 
-    df["_is_24h"] = df["servicio_24h"].map(_es_si) if "servicio_24h" in df.columns else False
-    df["_is_manual"] = df["ajuste_manual"].map(_es_si) if "ajuste_manual" in df.columns else False
+    df_base["_zona"] = df_base["zona"].map(_limpio) if "zona" in df_base.columns else ""
+    df_base["_ciudad"] = df_base["ciudad"].map(_limpio) if "ciudad" in df_base.columns else ""
+    df_base["_pdv"] = df_base["punto_de_venta"].map(_limpio) if "punto_de_venta" in df_base.columns else ""
+    df_base["_cod"] = df_base["cod_contable"].map(_limpio) if "cod_contable" in df_base.columns else ""
+    df_base["_formato"] = df_base["unidad_negocio"].map(_limpio) if "unidad_negocio" in df_base.columns else "Sin clasificar"
 
-    # Aplicar filtros
-    if zona and zona != "TODAS":
-        df = df[df["zona"].astype(str).str.strip() == zona]
-    if formato and formato != "TODOS":
-        df = df[df["unidad_negocio"].astype(str).str.strip() == formato]
-    if servicio_24h == "SI":
-        df = df[df["_is_24h"]]
-    elif servicio_24h == "NO":
-        df = df[~df["_is_24h"]]
-    if solo_ajustes:
-        df = df[df["_is_manual"]]
+    filtros_disp = {
+        "zonas": sorted([z for z in df_base["_zona"].unique() if z]),
+        "ciudades": sorted([c for c in df_base["_ciudad"].unique() if c]),
+        "formatos": sorted([f for f in df_base["_formato"].unique() if f]),
+    }
 
     num_cols = [
-        "planta_real_sin_medicos", "planta_calc_ppto", "planta_final_base_ppto", "planta_final_base_vtar",
-        "dist_total_sug_ppto", "dist_total_ppto", "dist_total_vtar",
-        "dist_admon_ppto", "dist_asesor_ppto", "dist_auxiliar_ppto",
-        "ppto_admon", "ppto_subadmon", "ppto_asesor", "ppto_auxiliar",
-        "ppto_vta_total_mes", "vta_real_prom_mes", "brecha_vta_vs_ppto_pct",
+        "planta_real_sin_medicos",
+        "planta_calc_ppto", "sug_ppto_admon", "sug_ppto_subadmon", "sug_ppto_asesor", "sug_ppto_auxiliar",
+        "dist_total_sug_ppto", "dist_admon_sug_ppto", "dist_asesor_sug_ppto", "dist_auxiliar_sug_ppto",
+        "planta_final_base_vtar", "vtar_admon", "vtar_subadmon", "vtar_asesor", "vtar_auxiliar",
+        "dist_total_vtar", "dist_admon_vtar", "dist_asesor_vtar", "dist_auxiliar_vtar",
+        "planta_final_base_ppto", "ppto_admon", "ppto_subadmon", "ppto_asesor", "ppto_auxiliar",
+        "dist_total_ppto", "dist_admon_ppto", "dist_asesor_ppto", "dist_auxiliar_ppto",
+        "ppto_vta_total_mes", "vta_real_prom_mes",
     ]
-    for c in num_cols:
-        df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0.0) if c in df.columns else 0.0
+    for col in num_cols:
+        df_base[col] = pd.to_numeric(df_base[col], errors="coerce").fillna(0.0) if col in df_base.columns else 0.0
 
-    # 1. KPIs y Puente de Decisión (Waterfall)
-    real_fija = float(df["planta_real_sin_medicos"].sum())
-    sug_fija = float(df["planta_calc_ppto"].sum())
-    sug_spn = float(df["dist_total_sug_ppto"].sum())
-    dec_fija = float(df["planta_final_base_ppto"].sum())
-    dec_spn = float(df["dist_total_ppto"].sum())
-    vtar_fija = float(df["planta_final_base_vtar"].sum())
-    vtar_spn = float(df["dist_total_vtar"].sum())
+    # Escenarios de dotación: Esc 1 = sug_ppto (PPTO Venta), Esc 2 = vtar (12M), Esc 3 = ppto (Definitivo)
+    df_base["_e1_fija"] = df_base["planta_calc_ppto"]
+    df_base["_e1_spn"] = df_base["dist_total_sug_ppto"]
+    df_base["_e1_tot"] = df_base["_e1_fija"] + df_base["_e1_spn"]
 
-    vta_ppto_tot = float(df["ppto_vta_total_mes"].sum())
-    vta_real_tot = float(df["vta_real_prom_mes"].sum())
+    df_base["_e2_fija"] = df_base["planta_final_base_vtar"]
+    df_base["_e2_spn"] = df_base["dist_total_vtar"]
+    df_base["_e2_tot"] = df_base["_e2_fija"] + df_base["_e2_spn"]
 
-    dec_total = round(dec_fija + dec_spn, 2)
-    sug_total = round(sug_fija + sug_spn, 2)
-    vtar_total = round(vtar_fija + vtar_spn, 2)
+    df_base["_e3_fija"] = df_base["planta_final_base_ppto"]
+    df_base["_e3_spn"] = df_base["dist_total_ppto"]
+    df_base["_e3_tot"] = df_base["_e3_fija"] + df_base["_e3_spn"]
 
-    prod_ppto = round(vta_ppto_tot / dec_total, 2) if dec_total > 0 else 0.0
-    prod_real = round(vta_real_tot / real_fija, 2) if real_fija > 0 else 0.0
+    df_base["_real_fija"] = df_base["planta_real_sin_medicos"]
+    df_base["_real_spn"] = pd.to_numeric(df_base.get("real_spn_operativo", 0.0), errors="coerce").fillna(0.0)
+    df_base["_real_tot"] = df_base["_real_fija"] + df_base["_real_spn"]
 
-    kpis = {
-        "pdvs": int(len(df)),
-        "pdvs_manual": int(df["_is_manual"].sum()),
-        "planta_real_fija": round(real_fija, 2),
-        "sug_fija": round(sug_fija, 2),
-        "sug_spn": round(sug_spn, 2),
-        "sug_total": sug_total,
-        "vtar_fija": round(vtar_fija, 2),
-        "vtar_spn": round(vtar_spn, 2),
-        "vtar_total": vtar_total,
-        "dec_fija": round(dec_fija, 2),
-        "dec_spn": round(dec_spn, 2),
-        "dec_total": dec_total,
-        "delta_manual_fija": round(dec_fija - sug_fija, 2),
-        "delta_arrastre_spn": round(dec_spn - sug_spn, 2),
-        "vta_ppto_mes": round(vta_ppto_tot, 2),
-        "vta_real_mes": round(vta_real_tot, 2),
-        "prod_ppto_emp": prod_ppto,
-        "prod_real_emp": prod_real,
+    esc_map = {
+        "sug_ppto": ("_e1_fija", "_e1_spn", "_e1_tot", "Escenario 1 · PPTO Venta"),
+        "vtar": ("_e2_fija", "_e2_spn", "_e2_tot", "Escenario 2 · Ventas 12M"),
+        "ppto": ("_e3_fija", "_e3_spn", "_e3_tot", "Escenario 3 · Presupuesto Definitivo"),
+    }
+    col_f, col_s, col_t, esc_label = esc_map.get(escenario, esc_map["ppto"])
+    comp_col = {"fija": col_f, "spn": col_s, "total": col_t}.get(componente, col_t)
+    real_comp_col = {"fija": "_real_fija", "spn": "_real_spn", "total": "_real_tot"}.get(componente, "_real_tot")
+
+    # Convención analítica obligatoria: Diferencia = Planta real - Planta presupuestada
+    df_base["_desv_abs"] = df_base[real_comp_col] - df_base[comp_col]
+    df_base["_estado_desv"] = np.where(
+        df_base["_desv_abs"] > 1e-6, "excedente",
+        np.where(df_base["_desv_abs"] < -1e-6, "deficit", "equilibrio")
+    )
+
+    df = df_base.copy()
+    if zona and zona != "TODAS":
+        df = df[df["_zona"] == zona]
+    if ciudad and ciudad != "TODAS":
+        df = df[df["_ciudad"] == ciudad]
+    if formato and formato != "TODOS":
+        df = df[df["_formato"] == formato]
+    if tienda and _limpio(tienda):
+        q = _limpio(tienda).lower()
+        df = df[df["_pdv"].str.lower().str.contains(q, na=False) | df["_cod"].str.lower().str.contains(q, na=False)]
+    if estado_desviacion and estado_desviacion != "todos":
+        df = df[df["_estado_desv"] == estado_desviacion]
+
+    n_tiendas = int(len(df))
+    e1_f, e1_s, e1_t = float(df["_e1_fija"].sum()), float(df["_e1_spn"].sum()), float(df["_e1_tot"].sum())
+    e2_f, e2_s, e2_t = float(df["_e2_fija"].sum()), float(df["_e2_spn"].sum()), float(df["_e2_tot"].sum())
+    e3_f, e3_s, e3_t = float(df["_e3_fija"].sum()), float(df["_e3_spn"].sum()), float(df["_e3_tot"].sum())
+    r_f, r_s, r_t = float(df["_real_fija"].sum()), float(df["_real_spn"].sum()), float(df["_real_tot"].sum())
+
+    ppto_sel = float(df[comp_col].sum())
+    real_sel = float(df[real_comp_col].sum())
+    desv_abs = round(real_sel - ppto_sel, 2)
+    desv_pct = _safe_div(desv_abs * 100.0, ppto_sel)
+    cumpl_pct = _safe_div(real_sel * 100.0, ppto_sel)
+    vta_ppto_mes = round(float(df["ppto_vta_total_mes"].sum()), 2)
+    vta_real_mes = round(float(df["vta_real_prom_mes"].sum()), 2)
+
+    # Módulo 1 & 2: Escenarios y Cascada
+    escenarios_out = [
+        {
+            "id": "sug_ppto", "nombre": "Esc. 1 · PPTO Ventas",
+            "fija": round(e1_f, 2), "spn": round(e1_s, 2), "total": round(e1_t, 2),
+            "pct_spn": _safe_div(e1_s * 100.0, e1_t),
+            "diff_vs_e3_abs": round(e1_t - e3_t, 2),
+            "diff_vs_e3_pct": _safe_div((e1_t - e3_t) * 100.0, e3_t),
+        },
+        {
+            "id": "vtar", "nombre": "Esc. 2 · Ventas 12M",
+            "fija": round(e2_f, 2), "spn": round(e2_s, 2), "total": round(e2_t, 2),
+            "pct_spn": _safe_div(e2_s * 100.0, e2_t),
+            "diff_vs_e3_abs": round(e2_t - e3_t, 2),
+            "diff_vs_e3_pct": _safe_div((e2_t - e3_t) * 100.0, e3_t),
+        },
+        {
+            "id": "ppto", "nombre": "Esc. 3 · Definitivo",
+            "fija": round(e3_f, 2), "spn": round(e3_s, 2), "total": round(e3_t, 2),
+            "pct_spn": _safe_div(e3_s * 100.0, e3_t),
+            "diff_vs_e3_abs": 0.0,
+            "diff_vs_e3_pct": 0.0 if e3_t != 0 else None,
+        },
+    ]
+
+    waterfall = [
+        {"etiqueta": "Esc. 1 PPTO", "inicio": 0.0, "fin": round(e1_t, 2), "delta": round(e1_t, 2)},
+        {"etiqueta": "Δ Esc. 2 vs 1", "inicio": round(e1_t, 2), "fin": round(e2_t, 2), "delta": round(e2_t - e1_t, 2)},
+        {"etiqueta": "Δ Fija a Def.", "inicio": round(e2_t, 2), "fin": round(e2_t + (e3_f - e2_f), 2), "delta": round(e3_f - e2_f, 2)},
+        {"etiqueta": "Δ SPN a Def.", "inicio": round(e2_t + (e3_f - e2_f), 2), "fin": round(e3_t, 2), "delta": round(e3_s - e2_s, 2)},
+        {"etiqueta": "Esc. 3 Definitivo", "inicio": 0.0, "fin": round(e3_t, 2), "delta": round(e3_t, 2)},
+    ]
+
+    # Módulo 3 & 4: Desviaciones Real - Presupuestado y Supernumerarios
+    conteo_desv = {
+        "deficit": int((df["_estado_desv"] == "deficit").sum()),
+        "equilibrio": int((df["_estado_desv"] == "equilibrio").sum()),
+        "excedente": int((df["_estado_desv"] == "excedente").sum()),
     }
 
-    # 2. Matriz de Riesgo Operativo vs Eficiencia (Scatter)
-    scatter = []
-    cuadrantes = {"sobredim": 0, "riesgo_servicio": 0, "crec_alineado": 0, "opt_alineada": 0}
+    tiendas_rows = []
     for _, r in df.iterrows():
-        bx = round(float(r["brecha_vta_vs_ppto_pct"]), 2)
-        dy = round(float(r["planta_final_base_ppto"] - r["planta_real_sin_medicos"]), 2)
-        if bx <= 0 and dy > 0:
-            cuad = "sobredim"
-        elif bx > 0 and dy < 0:
-            cuad = "riesgo_servicio"
-        elif bx > 0 and dy >= 0:
-            cuad = "crec_alineado"
-        else:
-            cuad = "opt_alineada"
-        cuadrantes[cuad] += 1
-        scatter.append({
-            "x": bx,
-            "y": dy,
-            "pdv": str(r.get("punto_de_venta") or ""),
-            "cod": str(r.get("cod_contable") or ""),
-            "zona": str(r.get("zona") or ""),
-            "manual": bool(r["_is_manual"]),
-            "cuadrante": cuad,
+        t_e1 = float(r["_e1_tot"])
+        t_e2 = float(r["_e2_tot"])
+        t_e3 = float(r["_e3_tot"])
+        t_real = float(r["_real_tot"])
+        t_spn3 = float(r["_e3_spn"])
+        t_diff = round(t_real - t_e3, 2)
+        tiendas_rows.append({
+            "cod": r["_cod"],
+            "pdv": r["_pdv"],
+            "zona": r["_zona"],
+            "ciudad": r["_ciudad"],
+            "formato": r["_formato"],
+            "e1_total": round(t_e1, 2),
+            "e2_total": round(t_e2, 2),
+            "e3_fija": round(float(r["_e3_fija"]), 2),
+            "e3_spn": round(t_spn3, 2),
+            "e3_total": round(t_e3, 2),
+            "real_fija": round(float(r["_real_fija"]), 2),
+            "real_spn": round(float(r["_real_spn"]), 2),
+            "real_total": round(t_real, 2),
+            "diff_real_vs_e3": t_diff,
+            "diff_pct": _safe_div(t_diff * 100.0, t_e3),
+            "pct_spn": _safe_div(t_spn3 * 100.0, t_e3),
+            "vta_ppto_mes": round(float(r["ppto_vta_total_mes"]), 2),
+            "vta_real_mes": round(float(r["vta_real_prom_mes"]), 2),
+            "ajuste_manual": bool(r.get("ajuste_manual", False)),
         })
 
-    # 3. Concentración por Zona + Cobertura SPN
+    mayores_excedentes = sorted([x for x in tiendas_rows if x["diff_real_vs_e3"] > 0], key=lambda x: -x["diff_real_vs_e3"])[:10]
+    mayores_deficits = sorted([x for x in tiendas_rows if x["diff_real_vs_e3"] < 0], key=lambda x: x["diff_real_vs_e3"])[:10]
+    top_spn_tiendas = sorted(tiendas_rows, key=lambda x: -x["e3_spn"])[:10]
+    top_diff_escenarios = sorted(tiendas_rows, key=lambda x: -abs(x["e3_total"] - x["e1_total"]))[:10]
+
+    # Módulo 5: Jerarquía Zona -> Ciudad
     zonas_out = []
-    if not df.empty:
-        grp_z = df.groupby("zona", as_index=False).agg(
-            pdvs=("cod_contable", "count"),
-            sug_fija=("planta_calc_ppto", "sum"),
-            sug_spn=("dist_total_sug_ppto", "sum"),
-            dec_fija=("planta_final_base_ppto", "sum"),
-            dec_spn=("dist_total_ppto", "sum"),
-            manuales=("_is_manual", "sum"),
-        )
-        grp_z["sug_total"] = grp_z["sug_fija"] + grp_z["sug_spn"]
-        grp_z["dec_total"] = grp_z["dec_fija"] + grp_z["dec_spn"]
-        grp_z["delta"] = grp_z["dec_total"] - grp_z["sug_total"]
-        grp_z = grp_z.sort_values("dec_total", ascending=False)
-        for _, rz in grp_z.iterrows():
-            spn_z = float(rz["dec_spn"])
-            fija_z = float(rz["dec_fija"])
+    ciudades_out = []
+    if n_tiendas > 0:
+        for zn, g in df.groupby("_zona", sort=False):
+            zf = float(g["_e3_fija"].sum())
+            zs = float(g["_e3_spn"].sum())
+            zt = float(g["_e3_tot"].sum())
+            zr = float(g["_real_tot"].sum())
+            zd = round(zr - zt, 2)
             zonas_out.append({
-                "zona": str(rz["zona"]),
-                "pdvs": int(rz["pdvs"]),
-                "sug_total": round(float(rz["sug_total"]), 2),
-                "dec_total": round(float(rz["dec_total"]), 2),
-                "dec_fija": round(fija_z, 2),
-                "dec_spn": round(spn_z, 2),
-                "delta": round(float(rz["delta"]), 2),
-                "manuales": int(rz["manuales"]),
-                "ratio_fija_spn": round(fija_z / spn_z, 2) if spn_z > 0 else 0.0,
+                "zona": zn, "tiendas": int(len(g)),
+                "e1_total": round(float(g["_e1_tot"].sum()), 2),
+                "e2_total": round(float(g["_e2_tot"].sum()), 2),
+                "ppto_fija": round(zf, 2), "ppto_spn": round(zs, 2), "ppto_total": round(zt, 2),
+                "real_total": round(zr, 2), "diff_abs": zd,
+                "diff_pct": _safe_div(zd * 100.0, zt),
+                "cumpl_pct": _safe_div(zr * 100.0, zt),
+                "pct_spn": _safe_div(zs * 100.0, zt),
+                "participacion_pct": _safe_div(zt * 100.0, e3_t),
+                "prom_tienda": _safe_div(zt, len(g)),
             })
+        zonas_out.sort(key=lambda x: -x["ppto_total"])
 
-    # Top 10 PDVs con mayor variación frente al modelo automático PPTO
-    df["_delta_auto"] = df["planta_final_base_ppto"] - df["planta_calc_ppto"]
-    df["_abs_delta"] = df["_delta_auto"].abs()
-    top_df = df[df["_abs_delta"] > 0].sort_values(["_abs_delta", "_delta_auto"], ascending=[False, False]).head(10)
-    top10 = [
-        {
-            "cod": str(r.get("cod_contable") or ""),
-            "pdv": str(r.get("punto_de_venta") or ""),
-            "zona": str(r.get("zona") or ""),
-            "sug_ppto": round(float(r["planta_calc_ppto"]), 1),
-            "dec_final": round(float(r["planta_final_base_ppto"]), 1),
-            "delta": round(float(r["_delta_auto"]), 1),
-            "brecha_vta_pct": round(float(r["brecha_vta_vs_ppto_pct"]), 1),
-            "manual": bool(r["_is_manual"]),
-            "obs": str(r.get("observacion") or "").strip()[:80],
-        }
-        for _, r in top_df.iterrows()
-    ]
+        for (zn, cd), g in df.groupby(["_zona", "_ciudad"], sort=False):
+            cf = float(g["_e3_fija"].sum())
+            cs = float(g["_e3_spn"].sum())
+            ct = float(g["_e3_tot"].sum())
+            cr = float(g["_real_tot"].sum())
+            cd_abs = round(cr - ct, 2)
+            ciudades_out.append({
+                "zona": zn, "ciudad": cd, "tiendas": int(len(g)),
+                "ppto_fija": round(cf, 2), "ppto_spn": round(cs, 2), "ppto_total": round(ct, 2),
+                "real_total": round(cr, 2), "diff_abs": cd_abs,
+                "cumpl_pct": _safe_div(cr * 100.0, ct),
+                "pct_spn": _safe_div(cs * 100.0, ct),
+                "participacion_pct": _safe_div(ct * 100.0, e3_t),
+                "prom_tienda": _safe_div(ct, len(g)),
+            })
+        ciudades_out.sort(key=lambda x: -x["ppto_total"])
 
-    # 4. Mix de Cargos y Peso 24H
-    mix_cargos = {
-        "labels": ["Admon", "Sub-Admon", "Asesor", "Auxiliar"],
-        "fija": [
-            round(float(df["ppto_admon"].sum()), 2),
-            round(float(df["ppto_subadmon"].sum()), 2),
-            round(float(df["ppto_asesor"].sum()), 2),
-            round(float(df["ppto_auxiliar"].sum()), 2),
-        ],
-        "spn": [
-            0.0,
-            round(float(df["dist_admon_ppto"].sum()), 2),
-            round(float(df["dist_asesor_ppto"].sum()), 2),
-            round(float(df["dist_auxiliar_ppto"].sum()), 2),
-        ],
-    }
+    # Módulo 6: Tipo de tienda (formato)
+    formatos_out = []
+    if n_tiendas > 0:
+        for fmt, g in df.groupby("_formato", sort=False):
+            nt = int(len(g))
+            ff = float(g["_e3_fija"].sum())
+            fs = float(g["_e3_spn"].sum())
+            ft = float(g["_e3_tot"].sum())
+            fr = float(g["_real_tot"].sum())
+            fd = round(fr - ft, 2)
+            formatos_out.append({
+                "formato": fmt, "tiendas": nt,
+                "e1_total": round(float(g["_e1_tot"].sum()), 2),
+                "e2_total": round(float(g["_e2_tot"].sum()), 2),
+                "e3_total": round(ft, 2),
+                "ppto_fija": round(ff, 2), "ppto_spn": round(fs, 2),
+                "real_total": round(fr, 2), "diff_abs": fd,
+                "diff_pct": _safe_div(fd * 100.0, ft),
+                "participacion_pct": _safe_div(ft * 100.0, e3_t),
+                "pct_spn": _safe_div(fs * 100.0, ft),
+                "prom_tienda": _safe_div(ft, nt),
+                "prom_fija": _safe_div(ff, nt),
+                "prom_spn": _safe_div(fs, nt),
+            })
+        formatos_out.sort(key=lambda x: -x["e3_total"])
 
-    df_24 = df[df["_is_24h"]]
-    df_std = df[~df["_is_24h"]]
-    peso_24h = {
-        "pdvs_24h": int(len(df_24)),
-        "pdvs_std": int(len(df_std)),
-        "planta_24h": round(float((df_24["planta_final_base_ppto"] + df_24["dist_total_ppto"]).sum()), 2),
-        "planta_std": round(float((df_std["planta_final_base_ppto"] + df_std["dist_total_ppto"]).sum()), 2),
-        "vta_24h": round(float(df_24["ppto_vta_total_mes"].sum()), 2),
-        "vta_std": round(float(df_std["ppto_vta_total_mes"].sum()), 2),
-    }
+    # Capa de Inteligencia Analítica (hallazgos descriptivos con evidencia y umbrales configurables)
+    hallazgos = []
+    if zonas_out:
+        z_max_abs = max(zonas_out, key=lambda x: abs(x["diff_abs"]))
+        hallazgos.append({
+            "tipo": "Desviación Zonal",
+            "hallazgo": f"La zona {z_max_abs['zona']} concentra la mayor desviación absoluta (Real - Definitivo).",
+            "evidencia": f"Diferencia: {z_max_abs['diff_abs']:+.2f} personas (Real: {z_max_abs['real_total']:.2f} vs. Definitivo: {z_max_abs['ppto_total']:.2f}).",
+            "causa": "Diferencia entre la dotación registrada en planta real y el dimensionamiento definitivo de la zona.",
+            "impacto": f"Representa el {z_max_abs['participacion_pct'] or 0:.1f}% de la planta definitiva filtrada.",
+            "accion": "Revisar en detalle las tiendas de mayor brecha en la zona y validar si responde a cobertura o exceso.",
+        })
+    if formatos_out:
+        f_max_abs = max(formatos_out, key=lambda x: abs(x["diff_abs"]))
+        hallazgos.append({
+            "tipo": "Formato de Tienda",
+            "hallazgo": f"El formato {f_max_abs['formato']} registra la mayor diferencia absoluta frente al presupuesto definitivo.",
+            "evidencia": f"Diferencia: {f_max_abs['diff_abs']:+.2f} personas en {f_max_abs['tiendas']} tiendas (Promedio: {f_max_abs['prom_tienda'] or 0:.2f} pers/tienda).",
+            "causa": "Estructura operativa propia del formato y su participación en el total de tiendas.",
+            "impacto": f"Participación del {f_max_abs['participacion_pct'] or 0:.1f}% en la planta definitiva del alcance.",
+            "accion": "Comparar los tres escenarios en este formato para verificar si la brecha es estructural o puntual.",
+        })
+    if ciudades_out:
+        c_max_exc = max(ciudades_out, key=lambda x: x["diff_abs"])
+        if c_max_exc["diff_abs"] > 0:
+            hallazgos.append({
+                "tipo": "Excedente por Ciudad",
+                "hallazgo": f"{c_max_exc['ciudad']} ({c_max_exc['zona']}) presenta el mayor saldo positivo (Real > Definitivo).",
+                "evidencia": f"Excedente bruto de {c_max_exc['diff_abs']:+.2f} personas ({c_max_exc['tiendas']} tiendas).",
+                "causa": "Dotación real activa superior a la planta definitiva asignada en el municipio.",
+                "impacto": "Requiere verificación operativa antes de asumir ineficiencia (revisar vacantes, transiciones o 24H).",
+                "accion": "Auditar el listado de tiendas de la ciudad en el análisis territorial.",
+            })
+    pct_spn_global = _safe_div(e3_s * 100.0, e3_t) or 0.0
+    if pct_spn_global >= umbral_spn_pct:
+        hallazgos.append({
+            "tipo": "Alerta SPN (Umbral Configurable)",
+            "hallazgo": f"La participación de supernumerarios ({pct_spn_global:.1f}%) supera el umbral configurado ({umbral_spn_pct:.1f}%).",
+            "evidencia": f"SPN Definitivo: {e3_s:.2f} de {e3_t:.2f} personas totales (Esc. 1: {e1_s:.2f} · Esc. 2: {e2_s:.2f}).",
+            "causa": "Acumulación de cobertura por clústeres, respaldo >= 8 personas o ajustes en escenarios.",
+            "impacto": "Sensibilidad de la cobertura operativa a la distribución entre tiendas del clúster.",
+            "accion": "Validar la asignación por clúster y ajustar el umbral en el panel según criterio del negocio.",
+        })
 
     return {
-        "filtros": {"zonas": zonas_disp, "formatos": formatos_disp},
-        "kpis": kpis,
-        "cuadrantes": cuadrantes,
-        "scatter": scatter,
+        "meta": {
+            "escenario_activo": escenario,
+            "escenario_label": esc_label,
+            "componente_activo": componente,
+            "convencion_desviacion": "Real - Presupuestado",
+            "umbrales_configurables": {"umbral_desv_pct": umbral_desv_pct, "umbral_spn_pct": umbral_spn_pct},
+            "filtros_disponibles": filtros_disp,
+        },
+        "kpis": {
+            "tiendas": n_tiendas,
+            "e1_fija": round(e1_f, 2), "e1_spn": round(e1_s, 2), "e1_total": round(e1_t, 2),
+            "e2_fija": round(e2_f, 2), "e2_spn": round(e2_s, 2), "e2_total": round(e2_t, 2),
+            "e3_fija": round(e3_f, 2), "e3_spn": round(e3_s, 2), "e3_total": round(e3_t, 2),
+            "real_fija": round(r_f, 2), "real_spn": round(r_s, 2), "real_total": round(r_t, 2),
+            "desv_fija_e3": round(r_f - e3_f, 2), "desv_spn_e3": round(r_s - e3_s, 2), "desv_total_e3": round(r_t - e3_t, 2),
+            "ppto_seleccionado": round(ppto_sel, 2),
+            "real_seleccionado": round(real_sel, 2),
+            "desviacion_abs": desv_abs,
+            "desviacion_pct": desv_pct,
+            "cumplimiento_pct": cumpl_pct,
+            "participacion_spn_pct": _safe_div(e3_s * 100.0, e3_t),
+            "promedio_por_tienda": _safe_div(e3_t, n_tiendas),
+            "venta_ppto_mes": vta_ppto_mes,
+            "venta_real_mes": vta_real_mes,
+        },
+        "escenarios": escenarios_out,
+        "waterfall": waterfall,
+        "conteo_desviacion": conteo_desv,
         "zonas": zonas_out,
-        "top10": top10,
-        "mix_cargos": mix_cargos,
-        "peso_24h": peso_24h,
+        "ciudades": ciudades_out,
+        "formatos": formatos_out,
+        "tiendas": tiendas_rows if exportar_todo else tiendas_rows[:250],
+        "rankings": {
+            "excedentes": mayores_excedentes,
+            "deficits": mayores_deficits,
+            "top_spn": top_spn_tiendas,
+            "top_diff_escenarios": top_diff_escenarios,
+        },
+        "hallazgos": hallazgos,
     }
+
