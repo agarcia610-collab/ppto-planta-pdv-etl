@@ -1761,3 +1761,205 @@ def get_linea_tiempo_5_anios():
         "ventana": [anio_min, anio_actual],
         "eventos": eventos,
     }
+
+
+@app.get("/api/dashboard/ejecutivo")
+def get_dashboard_ejecutivo(
+    zona: str = None,
+    formato: str = None,
+    servicio_24h: str = None,
+    solo_ajustes: bool = False,
+):
+    """Endpoint consolidado para el Dashboard Ejecutivo de toma de decisiones."""
+    res = calcular_spn_completo()
+    df = res["pdvs_df"].copy()
+    df = df[df["activo_operacion"]].copy()
+
+    # Opciones de filtros globales (sobre universo activo completo)
+    zonas_disp = sorted([str(z).strip() for z in df["zona"].dropna().unique() if str(z).strip()])
+    formatos_disp = sorted([str(f).strip() for f in df["unidad_negocio"].dropna().unique() if str(f).strip()])
+
+    # Normalizar flags
+    def _es_si(val) -> bool:
+        if isinstance(val, bool):
+            return val
+        s = str(val or "").strip().upper()
+        return s in ("SI", "SÍ", "TRUE", "1", "24H", "YES")
+
+    df["_is_24h"] = df["servicio_24h"].map(_es_si) if "servicio_24h" in df.columns else False
+    df["_is_manual"] = df["ajuste_manual"].map(_es_si) if "ajuste_manual" in df.columns else False
+
+    # Aplicar filtros
+    if zona and zona != "TODAS":
+        df = df[df["zona"].astype(str).str.strip() == zona]
+    if formato and formato != "TODOS":
+        df = df[df["unidad_negocio"].astype(str).str.strip() == formato]
+    if servicio_24h == "SI":
+        df = df[df["_is_24h"]]
+    elif servicio_24h == "NO":
+        df = df[~df["_is_24h"]]
+    if solo_ajustes:
+        df = df[df["_is_manual"]]
+
+    num_cols = [
+        "planta_real_sin_medicos", "planta_calc_ppto", "planta_final_base_ppto", "planta_final_base_vtar",
+        "dist_total_sug_ppto", "dist_total_ppto", "dist_total_vtar",
+        "dist_admon_ppto", "dist_asesor_ppto", "dist_auxiliar_ppto",
+        "ppto_admon", "ppto_subadmon", "ppto_asesor", "ppto_auxiliar",
+        "ppto_vta_total_mes", "vta_real_prom_mes", "brecha_vta_vs_ppto_pct",
+    ]
+    for c in num_cols:
+        df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0.0) if c in df.columns else 0.0
+
+    # 1. KPIs y Puente de Decisión (Waterfall)
+    real_fija = float(df["planta_real_sin_medicos"].sum())
+    sug_fija = float(df["planta_calc_ppto"].sum())
+    sug_spn = float(df["dist_total_sug_ppto"].sum())
+    dec_fija = float(df["planta_final_base_ppto"].sum())
+    dec_spn = float(df["dist_total_ppto"].sum())
+    vtar_fija = float(df["planta_final_base_vtar"].sum())
+    vtar_spn = float(df["dist_total_vtar"].sum())
+
+    vta_ppto_tot = float(df["ppto_vta_total_mes"].sum())
+    vta_real_tot = float(df["vta_real_prom_mes"].sum())
+
+    dec_total = round(dec_fija + dec_spn, 2)
+    sug_total = round(sug_fija + sug_spn, 2)
+    vtar_total = round(vtar_fija + vtar_spn, 2)
+
+    prod_ppto = round(vta_ppto_tot / dec_total, 2) if dec_total > 0 else 0.0
+    prod_real = round(vta_real_tot / real_fija, 2) if real_fija > 0 else 0.0
+
+    kpis = {
+        "pdvs": int(len(df)),
+        "pdvs_manual": int(df["_is_manual"].sum()),
+        "planta_real_fija": round(real_fija, 2),
+        "sug_fija": round(sug_fija, 2),
+        "sug_spn": round(sug_spn, 2),
+        "sug_total": sug_total,
+        "vtar_fija": round(vtar_fija, 2),
+        "vtar_spn": round(vtar_spn, 2),
+        "vtar_total": vtar_total,
+        "dec_fija": round(dec_fija, 2),
+        "dec_spn": round(dec_spn, 2),
+        "dec_total": dec_total,
+        "delta_manual_fija": round(dec_fija - sug_fija, 2),
+        "delta_arrastre_spn": round(dec_spn - sug_spn, 2),
+        "vta_ppto_mes": round(vta_ppto_tot, 2),
+        "vta_real_mes": round(vta_real_tot, 2),
+        "prod_ppto_emp": prod_ppto,
+        "prod_real_emp": prod_real,
+    }
+
+    # 2. Matriz de Riesgo Operativo vs Eficiencia (Scatter)
+    scatter = []
+    cuadrantes = {"sobredim": 0, "riesgo_servicio": 0, "crec_alineado": 0, "opt_alineada": 0}
+    for _, r in df.iterrows():
+        bx = round(float(r["brecha_vta_vs_ppto_pct"]), 2)
+        dy = round(float(r["planta_final_base_ppto"] - r["planta_real_sin_medicos"]), 2)
+        if bx <= 0 and dy > 0:
+            cuad = "sobredim"
+        elif bx > 0 and dy < 0:
+            cuad = "riesgo_servicio"
+        elif bx > 0 and dy >= 0:
+            cuad = "crec_alineado"
+        else:
+            cuad = "opt_alineada"
+        cuadrantes[cuad] += 1
+        scatter.append({
+            "x": bx,
+            "y": dy,
+            "pdv": str(r.get("punto_de_venta") or ""),
+            "cod": str(r.get("cod_contable") or ""),
+            "zona": str(r.get("zona") or ""),
+            "manual": bool(r["_is_manual"]),
+            "cuadrante": cuad,
+        })
+
+    # 3. Concentración por Zona + Cobertura SPN
+    zonas_out = []
+    if not df.empty:
+        grp_z = df.groupby("zona", as_index=False).agg(
+            pdvs=("cod_contable", "count"),
+            sug_fija=("planta_calc_ppto", "sum"),
+            sug_spn=("dist_total_sug_ppto", "sum"),
+            dec_fija=("planta_final_base_ppto", "sum"),
+            dec_spn=("dist_total_ppto", "sum"),
+            manuales=("_is_manual", "sum"),
+        )
+        grp_z["sug_total"] = grp_z["sug_fija"] + grp_z["sug_spn"]
+        grp_z["dec_total"] = grp_z["dec_fija"] + grp_z["dec_spn"]
+        grp_z["delta"] = grp_z["dec_total"] - grp_z["sug_total"]
+        grp_z = grp_z.sort_values("dec_total", ascending=False)
+        for _, rz in grp_z.iterrows():
+            spn_z = float(rz["dec_spn"])
+            fija_z = float(rz["dec_fija"])
+            zonas_out.append({
+                "zona": str(rz["zona"]),
+                "pdvs": int(rz["pdvs"]),
+                "sug_total": round(float(rz["sug_total"]), 2),
+                "dec_total": round(float(rz["dec_total"]), 2),
+                "dec_fija": round(fija_z, 2),
+                "dec_spn": round(spn_z, 2),
+                "delta": round(float(rz["delta"]), 2),
+                "manuales": int(rz["manuales"]),
+                "ratio_fija_spn": round(fija_z / spn_z, 2) if spn_z > 0 else 0.0,
+            })
+
+    # Top 10 PDVs con mayor variación frente al modelo automático PPTO
+    df["_delta_auto"] = df["planta_final_base_ppto"] - df["planta_calc_ppto"]
+    df["_abs_delta"] = df["_delta_auto"].abs()
+    top_df = df[df["_abs_delta"] > 0].sort_values(["_abs_delta", "_delta_auto"], ascending=[False, False]).head(10)
+    top10 = [
+        {
+            "cod": str(r.get("cod_contable") or ""),
+            "pdv": str(r.get("punto_de_venta") or ""),
+            "zona": str(r.get("zona") or ""),
+            "sug_ppto": round(float(r["planta_calc_ppto"]), 1),
+            "dec_final": round(float(r["planta_final_base_ppto"]), 1),
+            "delta": round(float(r["_delta_auto"]), 1),
+            "brecha_vta_pct": round(float(r["brecha_vta_vs_ppto_pct"]), 1),
+            "manual": bool(r["_is_manual"]),
+            "obs": str(r.get("observacion") or "").strip()[:80],
+        }
+        for _, r in top_df.iterrows()
+    ]
+
+    # 4. Mix de Cargos y Peso 24H
+    mix_cargos = {
+        "labels": ["Admon", "Sub-Admon", "Asesor", "Auxiliar"],
+        "fija": [
+            round(float(df["ppto_admon"].sum()), 2),
+            round(float(df["ppto_subadmon"].sum()), 2),
+            round(float(df["ppto_asesor"].sum()), 2),
+            round(float(df["ppto_auxiliar"].sum()), 2),
+        ],
+        "spn": [
+            0.0,
+            round(float(df["dist_admon_ppto"].sum()), 2),
+            round(float(df["dist_asesor_ppto"].sum()), 2),
+            round(float(df["dist_auxiliar_ppto"].sum()), 2),
+        ],
+    }
+
+    df_24 = df[df["_is_24h"]]
+    df_std = df[~df["_is_24h"]]
+    peso_24h = {
+        "pdvs_24h": int(len(df_24)),
+        "pdvs_std": int(len(df_std)),
+        "planta_24h": round(float((df_24["planta_final_base_ppto"] + df_24["dist_total_ppto"]).sum()), 2),
+        "planta_std": round(float((df_std["planta_final_base_ppto"] + df_std["dist_total_ppto"]).sum()), 2),
+        "vta_24h": round(float(df_24["ppto_vta_total_mes"].sum()), 2),
+        "vta_std": round(float(df_std["ppto_vta_total_mes"].sum()), 2),
+    }
+
+    return {
+        "filtros": {"zonas": zonas_disp, "formatos": formatos_disp},
+        "kpis": kpis,
+        "cuadrantes": cuadrantes,
+        "scatter": scatter,
+        "zonas": zonas_out,
+        "top10": top10,
+        "mix_cargos": mix_cargos,
+        "peso_24h": peso_24h,
+    }
