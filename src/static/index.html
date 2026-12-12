@@ -233,16 +233,16 @@
           </div>
           <div id="ej-m1-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"></div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Dotación por Escenario (Fija + SPN)</h3><div class="h-60"><canvas id="ej-c-escenarios"></canvas></div></div>
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Composición Planta Definitiva (Fija vs. SPN)</h3><div class="h-60"><canvas id="ej-c-composicion"></canvas></div></div>
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 id="ej-tit-ppto-real" class="text-xs font-bold text-slate-800 mb-2">Presupuesto vs. Planta Real Operativa</h3><div class="h-60"><canvas id="ej-c-ppto-real"></canvas></div></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Dotación por Escenario (Fija + SPN)</h3><div class="h-60"><canvas id="ej-c-escenarios"></canvas></div><p id="ej-int-escenarios" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Composición Planta Definitiva (Fija vs. SPN)</h3><div class="h-60"><canvas id="ej-c-composicion"></canvas></div><p id="ej-int-composicion" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 id="ej-tit-ppto-real" class="text-xs font-bold text-slate-800 mb-2">Presupuesto vs. Planta Real Operativa</h3><div class="h-60"><canvas id="ej-c-ppto-real"></canvas></div><p id="ej-int-ppto-real" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
           </div>
         </section>
 
         <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
           <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">2. Comparativo de Escenarios Presupuestales</h2>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div><h3 class="text-xs font-bold text-slate-800 mb-2">Variación Neta frente a Esc. 1 PPTO Ventas (Personas)</h3><div class="h-56"><canvas id="ej-c-waterfall"></canvas></div></div>
+            <div><h3 class="text-xs font-bold text-slate-800 mb-2">Variación Neta frente a Esc. 1 PPTO Ventas (Personas)</h3><div class="h-56"><canvas id="ej-c-waterfall"></canvas></div><p id="ej-int-waterfall" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
             <div class="space-y-3">
               <h3 class="text-xs font-bold text-slate-800">Matriz de Escenarios y Principales Ajustes (Esc. 1 → Esc. 3)</h3>
               <div class="overflow-x-auto"><table class="w-full text-xs text-left border border-slate-200 rounded-lg overflow-hidden"><thead class="bg-slate-50 text-slate-600 text-[11px]"><tr><th class="p-2">Escenario</th><th class="p-2 text-right">Fija</th><th class="p-2 text-right">SPN</th><th class="p-2 text-right">Total</th><th class="p-2 text-right">% SPN</th><th class="p-2 text-right">Dif. vs Esc. 3</th></tr></thead><tbody id="ej-m2-tabla" class="divide-y divide-slate-100"></tbody></table></div>
@@ -275,7 +275,7 @@
           </div>
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
             <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">6. Análisis por Tipo de Tienda</h2>
-            <div class="h-48"><canvas id="ej-c-formatos"></canvas></div>
+            <div class="h-48"><canvas id="ej-c-formatos"></canvas></div><p id="ej-int-formatos" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p>
             <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-600 text-[11px]"><tr><th class="p-1.5">Tipo Tienda</th><th class="p-1.5 text-right">PDVs</th><th class="p-1.5 text-right">Prom/PDV</th><th class="p-1.5 text-right">Ppto Esc.3</th><th class="p-1.5 text-right">Real</th><th class="p-1.5 text-right">Dif.</th></tr></thead><tbody id="ej-m6-formatos" class="divide-y divide-slate-100"></tbody></table></div>
           </div>
         </section>
@@ -2375,7 +2375,7 @@
             barThickness: 42
           }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
       });
 
       document.getElementById('tabla-evolucion-zonas').innerHTML = data.comparativo_zonas.map(z => {
@@ -3362,7 +3362,57 @@
     let ejMapaCiudadesZona = {};
     let ejTodasCiudades = [];
 
-        function _gradCop(ctxId, cTop, cBot) {
+            const ejDataLabelsPlugin = {
+      id: 'ejDataLabelsPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx, config } = chart;
+        const tipo = config.type;
+        ctx.save();
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (tipo === 'doughnut') {
+          const ds = chart.data.datasets[0];
+          const meta = chart.getDatasetMeta(0);
+          const tot = (ds.data || []).reduce((a, b) => a + Number(b || 0), 0);
+          meta.data.forEach((arc, idx) => {
+            const val = Number(ds.data[idx] || 0);
+            if (val <= 0 || tot <= 0) return;
+            const pos = arc.tooltipPosition();
+            const pct = ((val / tot) * 100).toFixed(1).replace('.', ',') + '%';
+            ctx.fillStyle = idx === 0 ? '#ffffff' : '#14532d';
+            ctx.fillText(pct, pos.x, pos.y);
+          });
+          ctx.restore();
+          return;
+        }
+
+        const isStacked = Boolean(chart.options?.scales?.x?.stacked);
+        chart.data.datasets.forEach((ds, dsIdx) => {
+          const meta = chart.getDatasetMeta(dsIdx);
+          if (meta.hidden) return;
+          meta.data.forEach((bar, i) => {
+            const val = Number(ds.data[i] || 0);
+            if (Math.abs(val) < 0.05) return;
+            const txt = Number.isInteger(val)
+              ? val.toLocaleString('es-CO')
+              : val.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+            if (isStacked && dsIdx === 0) {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(txt, bar.x, bar.y + (bar.height / 2));
+            } else {
+              ctx.fillStyle = '#1e293b';
+              const yPos = val >= 0 ? Math.max(bar.y - 9, 10) : bar.y + 11;
+              ctx.fillText(txt, bar.x, yPos);
+            }
+          });
+        });
+        ctx.restore();
+      }
+    };
+
+    function _gradCop(ctxId, cTop, cBot) {
       const el = document.getElementById(ctxId);
       if (!el) return cTop;
       const g = el.getContext('2d').createLinearGradient(0, 0, 0, 240);
@@ -3453,18 +3503,38 @@ function _fmtNum(v, dec = 1) {
         URL.revokeObjectURL(url);
       } catch (err) { console.error('Error exportando CSV:', err); }
     }
-    function seleccionarTiendaEjecutivo(cod) {
+    async function seleccionarTiendaEjecutivo(cod) {
       const box = document.getElementById('ej-detalle-tienda');
-      const r = (ejUltimoPayload?.tiendas || []).find(x => String(x.cod) === String(cod));
-      if (!r || !box) return;
+      if (!box) return;
+      const pools = [
+        ...(ejUltimoPayload?.tiendas || []),
+        ...(ejUltimoPayload?.rankings?.excedentes || []),
+        ...(ejUltimoPayload?.rankings?.deficits || []),
+        ...(ejUltimoPayload?.rankings?.top_spn || []),
+        ...(ejUltimoPayload?.rankings?.top_diff_escenarios || []),
+      ];
+      let r = pools.find(x => String(x.cod).trim() === String(cod).trim());
+      if (!r && cod) {
+        try {
+          const resp = await fetch(`/api/dashboard/ejecutivo?tienda=${encodeURIComponent(String(cod).trim())}`);
+          if (resp.ok) {
+            const sub = await resp.json();
+            r = (sub?.tiendas || []).find(x => String(x.cod).trim() === String(cod).trim()) || (sub?.tiendas || [])[0];
+          }
+        } catch (err) { console.error(err); }
+      }
+      if (!r) {
+        box.innerHTML = '<div class="text-slate-400">Selecciona una tienda en los rankings para ver su ficha.</div>';
+        return;
+      }
       box.innerHTML = `
         <div class="space-y-2">
           <div><div class="font-bold text-slate-900 text-sm">${r.pdv} <span class="text-xs font-normal text-slate-500">(${r.cod})</span></div>
           <div class="text-slate-600">${r.zona} · ${r.ciudad} · <b>${_fmtFormatoLabel(r.formato)}</b></div></div>
           <div class="grid grid-cols-2 gap-2">
-            <div class="bg-blue-50/70 p-2 rounded-lg">Esc. 1 PPTO: <b>${_fmtNum(r.e1_total)}</b></div>
-            <div class="bg-blue-50/70 p-2 rounded-lg">Esc. 2 12M: <b>${_fmtNum(r.e2_total)}</b></div>
-            <div class="bg-emerald-50/70 p-2 rounded-lg">Esc. 3 Def.: <b>${_fmtNum(r.e3_total)}</b><br><span class="text-[10px] text-slate-600">Fija ${_fmtNum(r.e3_fija)} · SPN ${_fmtNum(r.e3_spn)}</span></div>
+            <div class="bg-emerald-50/70 p-2 rounded-lg">Esc. 1 PPTO: <b>${_fmtNum(r.e1_total)}</b></div>
+            <div class="bg-emerald-50/70 p-2 rounded-lg">Esc. 2 12M: <b>${_fmtNum(r.e2_total)}</b></div>
+            <div class="bg-copgreen-50 p-2 rounded-lg border border-copgreen-200">Esc. 3 Def.: <b>${_fmtNum(r.e3_total)}</b><br><span class="text-[10px] text-slate-600">Fija ${_fmtNum(r.e3_fija)} · SPN ${_fmtNum(r.e3_spn)}</span></div>
             <div class="bg-slate-100 p-2 rounded-lg">Real Op.: <b>${_fmtNum(r.real_total)}</b><br><span class="text-[10px] text-slate-600">Dif: <b>${_fmtSigned(r.diff_real_vs_e3)}</b></span></div>
           </div>
           <div class="text-[11px] text-slate-500 pt-1 border-t border-slate-100">Venta PPTO mes: $${_fmtNum(r.vta_ppto_mes / 1e6, 1)}M · Venta Real mes: $${_fmtNum(r.vta_real_mes / 1e6, 1)}M</div>
@@ -3536,24 +3606,24 @@ function _fmtNum(v, dec = 1) {
         const esc = d.escenarios || [];
         ejCharts.esc = new Chart(document.getElementById('ej-c-escenarios'), {
           type: 'bar',
-          data: { labels: ['Esc. 1 PPTO', 'Esc. 2 12M', 'Esc. 3 Def.'], datasets: [{ label: 'Fija', data: esc.map(x => x.fija), backgroundColor: _gradCop('ej-c-escenarios', '#15803d', '#166534'), borderColor: '#14532d', borderWidth: 1, borderRadius: 5 }, { label: 'SPN', data: esc.map(x => x.spn), backgroundColor: _gradCop('ej-c-escenarios', '#86efac', '#4ade80'), borderColor: '#16a34a', borderWidth: 1, borderRadius: 5 }] },
-          options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
+          data: { labels: ['Esc. 1 PPTO', 'Esc. 2 12M', 'Esc. 3 Def.'], datasets: [{ label: 'Fija', data: esc.map(x => x.fija), backgroundColor: _gradCop('ej-c-escenarios', '#15803d', '#166534'), borderColor: '#14532d', borderWidth: 1, borderRadius: 5 }, { label: 'SPN', data: esc.map(x => x.spn), backgroundColor: _gradCop('ej-c-escenarios', '#D9EAD3', '#C6E0B4'), borderColor: '#15803d', borderWidth: 1, borderRadius: 5 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { x: { stacked: true }, y: { stacked: true, grace: '12%' } } }, plugins: [ejDataLabelsPlugin]
         });
         ejCharts.comp = new Chart(document.getElementById('ej-c-composicion'), {
           type: 'doughnut',
-          data: { labels: ['Planta Fija Def.', 'SPN Definitivo'], datasets: [{ data: [k.e3_fija, k.e3_spn], backgroundColor: ['#15803d', '#86efac'], borderColor: ['#14532d', '#16a34a'], borderWidth: 2, hoverOffset: 6 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+          data: { labels: ['Planta Fija Def.', 'SPN Definitivo'], datasets: [{ data: [k.e3_fija, k.e3_spn], backgroundColor: ['#15803d', '#D9EAD3'], borderColor: ['#14532d', '#15803d'], borderWidth: 2, hoverOffset: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }, plugins: [ejDataLabelsPlugin]
         });
         ejCharts.pr = new Chart(document.getElementById('ej-c-ppto-real'), {
           type: 'bar',
-          data: { labels: [escCorto, 'Planta Real Op.'], datasets: [{ label: 'Personas', data: [k.ppto_seleccionado, k.real_seleccionado], backgroundColor: [_gradCop('ej-c-ppto-real', '#6ee7b7', '#34d399'), _gradCop('ej-c-ppto-real', '#15803d', '#14532d')], borderColor: ['#059669', '#14532d'], borderWidth: 1, borderRadius: 6 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          data: { labels: [escCorto, 'Planta Real Op.'], datasets: [{ label: 'Personas', data: [k.ppto_seleccionado, k.real_seleccionado], backgroundColor: [_gradCop('ej-c-ppto-real', '#D9EAD3', '#C6E0B4'), _gradCop('ej-c-ppto-real', '#15803d', '#14532d')], borderColor: ['#15803d', '#14532d'], borderWidth: 1, borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
         });
         const deltasEsc = [Number(k.e2_total || 0) - Number(k.e1_total || 0), Number(k.e3_fija || 0) - Number(k.e2_fija || 0), Number(k.e3_spn || 0) - Number(k.e2_spn || 0), Number(k.e3_total || 0) - Number(k.e1_total || 0)];
         ejCharts.wf = new Chart(document.getElementById('ej-c-waterfall'), {
           type: 'bar',
-          data: { labels: ['Esc. 2 vs Esc. 1', 'Ajuste Fija (3 vs 2)', 'Ajuste SPN (3 vs 2)', 'Total (Esc. 3 vs 1)'], datasets: [{ label: 'Variación (Personas)', data: deltasEsc, backgroundColor: deltasEsc.map(v => v >= 0 ? _gradCop('ej-c-waterfall', '#15803d', '#166534') : _gradCop('ej-c-waterfall', '#86efac', '#4ade80')), borderColor: deltasEsc.map(v => v >= 0 ? '#14532d' : '#16a34a'), borderWidth: 1, borderRadius: 5 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          data: { labels: ['Esc. 2 vs Esc. 1', 'Ajuste Fija (3 vs 2)', 'Ajuste SPN (3 vs 2)', 'Total (Esc. 3 vs 1)'], datasets: [{ label: 'Variación (Personas)', data: deltasEsc, backgroundColor: deltasEsc.map(v => v >= 0 ? _gradCop('ej-c-waterfall', '#15803d', '#166534') : _gradCop('ej-c-waterfall', '#D9EAD3', '#C6E0B4')), borderColor: deltasEsc.map(v => v >= 0 ? '#14532d' : '#15803d'), borderWidth: 1, borderRadius: 5 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
         });
         document.getElementById('ej-m2-tabla').innerHTML = esc.map(x => `
           <tr><td class="p-2 font-semibold">${x.nombre}</td><td class="p-2 text-right">${_fmtNum(x.fija)}</td><td class="p-2 text-right">${_fmtNum(x.spn)}</td><td class="p-2 text-right font-bold">${_fmtNum(x.total)}</td><td class="p-2 text-right">${_fmtPct(x.pct_spn, false)}</td><td class="p-2 text-right">${_fmtSigned(x.diff_vs_e3_abs)} (${_fmtPct(x.diff_vs_e3_pct)})</td></tr>`).join('');
@@ -3573,18 +3643,43 @@ function _fmtNum(v, dec = 1) {
         const fmts = d.formatos || [];
         ejCharts.fmt = new Chart(document.getElementById('ej-c-formatos'), {
           type: 'bar',
-          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: 'Esc. 3 Definitivo', data: fmts.map(f => f.e3_total), backgroundColor: _gradCop('ej-c-formatos', '#6ee7b7', '#34d399'), borderColor: '#059669', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#16a34a', '#14532d'), borderColor: '#14532d', borderWidth: 1, borderRadius: 5 }] },
-          options: { responsive: true, maintainAspectRatio: false }
+          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: 'Esc. 3 Definitivo', data: fmts.map(f => f.e3_total), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#15803d', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#16a34a', '#14532d'), borderColor: '#14532d', borderWidth: 1, borderRadius: 5 }] },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
         });
         document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `<tr><td class="p-1.5 font-semibold text-slate-800">${_fmtFormatoLabel(f.formato)}</td><td class="p-1.5 text-right">${f.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(f.prom_tienda, 2)}</td><td class="p-1.5 text-right">${_fmtNum(f.e3_total)}</td><td class="p-1.5 text-right">${_fmtNum(f.real_total)}</td><td class="p-1.5 text-right font-semibold">${_fmtSigned(f.diff_abs)}</td></tr>`).join('');
         document.getElementById('ej-hallazgos').innerHTML = (d.hallazgos || []).map(h => `<div class="p-3 rounded-lg border border-slate-200 bg-slate-50/60 space-y-1"><div class="font-bold text-slate-900">${h.hallazgo}</div><div class="text-slate-700"><b>Evidencia:</b> ${h.evidencia} · <b>Impacto:</b> ${h.impacto}</div><div class="text-blue-900"><b>Acción sugerida:</b> ${h.accion}</div></div>`).join('') || '<div class="text-slate-400">Sin hallazgos relevantes bajo el filtro actual.</div>';
+                const elIntEsc = document.getElementById('ej-int-escenarios');
+        if (elIntEsc) {
+          const dif31 = Number(k.e3_total || 0) - Number(k.e1_total || 0);
+          elIntEsc.innerHTML = `<b>Lectura:</b> El Presupuesto Definitivo (<b>${_fmtNum(k.e3_total)}</b>) ajusta en <b>${_fmtSigned(dif31)}</b> personas el cálculo automático de ventas (${_fmtNum(k.e1_total)}).`;
+        }
+        const elIntComp = document.getElementById('ej-int-composicion');
+        if (elIntComp) {
+          elIntComp.innerHTML = `<b>Lectura:</b> La planta fija concentra <b>${_fmtNum(k.e3_fija)}</b> cargos y el respaldo móvil SPN <b>${_fmtNum(k.e3_spn)}</b> (<b>${_fmtPct(k.participacion_spn_pct, false)}</b> del total).`;
+        }
+        const elIntPr = document.getElementById('ej-int-ppto-real');
+        if (elIntPr) {
+          const estTxt = desvSel > 0.05 ? 'excedente' : (desvSel < -0.05 ? 'déficit' : 'equilibrio');
+          elIntPr.innerHTML = `<b>Lectura:</b> Operación real en <b>${_fmtNum(k.real_seleccionado)}</b> vs. <b>${_fmtNum(k.ppto_seleccionado)}</b> (${escCorto}), con <b>${estTxt}</b> de <b>${_fmtSigned(desvSel)}</b> (${_fmtPct(desvSelPct)}).`;
+        }
+        const elIntWf = document.getElementById('ej-int-waterfall');
+        if (elIntWf) {
+          const d21 = Number(k.e2_total || 0) - Number(k.e1_total || 0);
+          const dF32 = Number(k.e3_fija || 0) - Number(k.e2_fija || 0);
+          const dS32 = Number(k.e3_spn || 0) - Number(k.e2_spn || 0);
+          elIntWf.innerHTML = `<b>Lectura:</b> Pasar de PPTO Ventas a 12M varía <b>${_fmtSigned(d21)}</b>; las decisiones manuales suman <b>${_fmtSigned(dF32)}</b> en fija y <b>${_fmtSigned(dS32)}</b> en SPN.`;
+        }
+        const elIntFmt = document.getElementById('ej-int-formatos');
+        if (elIntFmt && fmts.length) {
+          const topF = fmts[0];
+          elIntFmt.innerHTML = `<b>Lectura:</b> <b>${_fmtFormatoLabel(topF.formato)}</b> lidera con <b>${_fmtNum(topF.e3_total)}</b> presupuestados (${_fmtNum(topF.prom_tienda, 2)}/PDV) y brecha real de <b>${_fmtSigned(topF.diff_abs)}</b>.`;
+        }
+
         const tiendaDestacada = (d.rankings?.excedentes?.[0] || d.rankings?.deficits?.[0] || d.tiendas?.[0]);
         if (tiendaDestacada) seleccionarTiendaEjecutivo(tiendaDestacada.cod);
         else document.getElementById('ej-detalle-tienda').innerHTML = '<div class="text-slate-400">Sin tiendas bajo el filtro actual.</div>';
       } catch (e) { console.error('Error cargando dashboard ejecutivo:', e); }
     }
-
-
   </script>
 </body>
 </html>

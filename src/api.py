@@ -2177,7 +2177,12 @@ def get_dashboard_ejecutivo(
         "zonas": zonas_out,
         "ciudades": ciudades_out,
         "formatos": formatos_out,
-        "tiendas": tiendas_rows if exportar_todo else tiendas_rows[:250],
+        "tiendas": tiendas_rows if exportar_todo else (
+            tiendas_rows[:250] + [
+                x for x in (mayores_excedentes + mayores_deficits + top_spn_tiendas + top_diff_escenarios)
+                if x["cod"] not in {r["cod"] for r in tiendas_rows[:250]}
+            ]
+        ),
         "rankings": {
             "excedentes": mayores_excedentes,
             "deficits": mayores_deficits,
