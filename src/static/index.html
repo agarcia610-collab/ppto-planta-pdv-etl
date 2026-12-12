@@ -563,9 +563,10 @@
               <span>🥧 Participación por Concepto (# PDV vs Total)</span>
               <span id="dg-total-ctx" class="text-xs bg-copgreen-800 px-2.5 py-0.5 rounded-full">0 PDVs</span>
             </div>
-            <div class="p-5 h-72 flex items-center justify-center">
+            <div class="p-5 pb-3 h-72 flex items-center justify-center">
               <canvas id="detalleGlobalPieChart"></canvas>
             </div>
+            <p id="dg-pie-interpretacion" class="px-5 pb-4 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p>
           </section>
 
           <section class="xl:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
@@ -576,6 +577,36 @@
             <div id="dg-cards-participacion" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 items-center"></div>
           </section>
         </div>
+
+        <!-- Tabla Resumen por Zona (GroupBy Zona) -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap justify-between items-center gap-2">
+            <span class="font-bold text-sm">🗺️ Resumen por Zona (Agrupado según Tarjeta y Filtros Activos)</span>
+            <span id="dg-contador-zonas" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">0 Zonas</span>
+          </div>
+          <div class="p-5">
+            <div class="overflow-auto max-h-[380px] border border-slate-200 rounded-lg">
+              <table class="w-full min-w-[1180px] text-xs text-left">
+                <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] sticky top-0 z-20 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3">Zona</th>
+                    <th class="py-2.5 px-3 text-right">PDVs</th>
+                    <th class="py-2.5 px-3 text-right">PPTO Venta Mes</th>
+                    <th class="py-2.5 px-3 text-right">Venta Prom 12M</th>
+                    <th class="py-2.5 px-3 text-right">PROM Últ. 6 Meses</th>
+                    <th class="py-2.5 px-3 text-right">PROM Últ. 2 Meses</th>
+                    <th class="py-2.5 px-3 text-right">Planta Real</th>
+                    <th class="py-2.5 px-3 text-right">Planta P&amp;G (PPTO)</th>
+                    <th class="py-2.5 px-3 text-right">Planta Óptima (Venta)</th>
+                    <th class="py-2.5 px-3 text-right">Brecha (PPTO - Vta)</th>
+                  </tr>
+                </thead>
+                <tbody id="tabla-resumen-zona-dg" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="tfoot-resumen-zona-dg" class="bg-slate-50 font-bold border-t-2 border-slate-300 text-slate-800"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
 
         <!-- Tabla de PDVs -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -1260,7 +1291,77 @@
     function cambiarPaginaDG(nuevaPagina) {
       const totalPaginas = Math.max(1, Math.ceil(currentDetalleGlobalItems.length / ITEMS_POR_PAGINA));
       paginaActualDG = Math.min(Math.max(1, nuevaPagina), totalPaginas);
+      renderizarTablaResumenZonaDG(d.items || []);
       renderizarTablaDetalleGlobal();
+    }
+
+    function renderizarTablaResumenZonaDG(items) {
+      const tbody = document.getElementById('tabla-resumen-zona-dg');
+      const tfoot = document.getElementById('tfoot-resumen-zona-dg');
+      const badge = document.getElementById('dg-contador-zonas');
+      if (!tbody || !tfoot) return;
+
+      const grupos = {};
+      (items || []).forEach(r => {
+        const z = (r.zona || 'SIN ZONA').trim();
+        if (!grupos[z]) {
+          grupos[z] = { zona: z, pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 };
+        }
+        const g = grupos[z];
+        g.pdvs += 1;
+        g.ppto += Number(r.ppto_vta_total_mes || 0);
+        g.v12 += Number(r.vta_real_prom_mes || 0);
+        g.v6 += Number(r.vta_prom_ultimos_6m || 0);
+        g.v2 += Number(r.vta_prom_ultimos_2m || 0);
+        g.real += Number(r.planta_real_sin_medicos || 0);
+        g.pyg += Number(r.planta_final_base_ppto || 0);
+        g.opt += Number(r.planta_final_base_vtar || 0);
+        g.brecha += Number(r.brecha_planta || 0);
+      });
+
+      const filas = Object.values(grupos).sort((a, b) => b.pdvs - a.pdvs);
+      if (badge) badge.innerText = `${filas.length} Zonas`;
+
+      if (!filas.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="py-4 text-center text-slate-400">Sin registros para agrupar por zona.</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      const calcPct = (num, base) => base > 0 ? Number((((num - base) / base) * 100).toFixed(1)) : 0;
+
+      tbody.innerHTML = filas.map(g => `
+        <tr class="hover:bg-slate-50 cursor-pointer transition" data-zona="${g.zona}" onclick="document.getElementById('dg-filtro-zona').value=this.dataset.zona; poblarSelectorCiudadesDG(this.dataset.zona); cargarDetalleGlobal();">
+          <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${g.zona}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
+          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(g.ppto).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(g.v12).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(g.v6).toLocaleString()} ${badgeTendencia(calcPct(g.v6, g.v12))}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(g.v2).toLocaleString()} ${badgeTendencia(calcPct(g.v2, g.v12))}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold">${g.real.toFixed(1).replace('.0', '')}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${g.pyg.toFixed(1).replace('.0', '')}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${g.opt.toFixed(1).replace('.0', '')}</td>
+          <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(g.brecha.toFixed(1)))}</td>
+        </tr>`).join('');
+
+      const tot = filas.reduce((acc, g) => ({
+        pdvs: acc.pdvs + g.pdvs, ppto: acc.ppto + g.ppto, v12: acc.v12 + g.v12, v6: acc.v6 + g.v6, v2: acc.v2 + g.v2,
+        real: acc.real + g.real, pyg: acc.pyg + g.pyg, opt: acc.opt + g.opt, brecha: acc.brecha + g.brecha
+      }), { pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 });
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="py-2.5 px-3">TOTAL CONSOLIDADO</td>
+          <td class="py-2.5 px-3 text-right font-mono">${tot.pdvs}</td>
+          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.ppto).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.v12).toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v6).toLocaleString()} ${badgeTendencia(calcPct(tot.v6, tot.v12))}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v2).toLocaleString()} ${badgeTendencia(calcPct(tot.v2, tot.v12))}</td>
+          <td class="py-2.5 px-3 text-right font-mono">${tot.real.toFixed(1).replace('.0', '')}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">${tot.pyg.toFixed(1).replace('.0', '')}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-teal-800">${tot.opt.toFixed(1).replace('.0', '')}</td>
+          <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(tot.brecha.toFixed(1)))}</td>
+        </tr>`;
     }
     let catalogoCiudades = [];
     let pdvActivoModal = null;
@@ -2082,8 +2183,43 @@
               }
             }
           }
-        }
+        },
+        plugins: [{
+          id: 'dgPieLabels',
+          afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            const ds = chart.data.datasets[0];
+            const meta = chart.getDatasetMeta(0);
+            const tot = (ds.data || []).reduce((a, b) => a + Number(b || 0), 0);
+            if (!tot) return;
+            ctx.save();
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            meta.data.forEach((arc, i) => {
+              const val = Number(ds.data[i] || 0);
+              const pctNum = (val / tot) * 100;
+              if (pctNum < 2.2) return;
+              const pos = arc.tooltipPosition();
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(pctNum.toFixed(1).replace('.', ',') + '%', pos.x, pos.y);
+            });
+            ctx.restore();
+          }
+        }]
       });
+
+      const elPieInt = document.getElementById('dg-pie-interpretacion');
+      if (elPieInt) {
+        const conceptos = [
+          { nombre: 'Venta Real Supera al PPTO', c: p.VENTA_SUPERA_PPTO.count, pct: p.VENTA_SUPERA_PPTO.pct },
+          { nombre: 'Aceleración Comercial (6M/2M)', c: p.ACELERACION_COMERCIAL.count, pct: p.ACELERACION_COMERCIAL.pct },
+          { nombre: 'Enfriamiento / Riesgo P&G', c: p.ENFRIAMIENTO_RIESGO_PYG.count, pct: p.ENFRIAMIENTO_RIESGO_PYG.pct },
+          { nombre: 'Estables y Alineadas', c: p.ESTABLE_ALINEADO.count, pct: p.ESTABLE_ALINEADO.pct }
+        ].sort((a, b) => b.c - a.c);
+        const dom = conceptos[0];
+        elPieInt.innerHTML = `<b>Lectura:</b> <b>${dom.nombre}</b> concentra la mayor participación con <b>${dom.c}</b> de <b>${d.total_pdvs_contexto}</b> PDVs (<b>${dom.pct}%</b>) en el contexto seleccionado.`;
+      }
 
       currentDetalleGlobalItems = d.items;
       paginaActualDG = 1;
