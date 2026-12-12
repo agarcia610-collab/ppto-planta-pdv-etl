@@ -183,32 +183,25 @@
       <!-- =============================================================== -->
       <!-- VISTA 1: TABLERO EJECUTIVO & SIMULADOR -->
       <!-- =============================================================== -->
-<!-- ================= VISTA: DASHBOARD EJECUTIVO (MÓDULOS 1 A 6) ================= -->
-      <div id="view-ejecutivo" class="hidden space-y-6">
-        <!-- Barra de Filtros Globales (Coherente entre todos los módulos) -->
+<!-- ================= VISTA: DASHBOARD EJECUTIVO GERENCIAL ================= -->
+      <div id="view-ejecutivo" class="hidden space-y-5">
         <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold uppercase tracking-wide text-slate-700">Filtros Globales de Decisión</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wide text-slate-800">Control Gerencial</span>
               <span id="ej-badge-novedades" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold border border-amber-200">Novedades médicas: cargando...</span>
-              <span id="ej-badge-convencion" class="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-200">Convención: Real - Presupuestado</span>
+              <span id="ej-badge-convencion" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">Desviación: Real − Presupuesto</span>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="exportarCsvEjecutivo()" class="text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg transition">⬇ Exportar CSV</button>
-              <button type="button" onclick="resetFiltrosEjecutivo()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-300 px-3 py-1.5 rounded-lg transition">↺ Limpiar Filtros</button>
+              <button type="button" onclick="exportarCsvEjecutivo()" class="text-xs font-semibold bg-copgreen-600 hover:bg-copgreen-700 text-white px-3 py-1.5 rounded-lg transition">⬇ Exportar CSV</button>
+              <button type="button" onclick="resetFiltrosEjecutivo()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-300 px-3 py-1.5 rounded-lg transition">↺ Limpiar</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
-            <select id="ej-f-zona" onchange="onCambioZonaEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
-              <option value="TODAS">Zona: Todas</option>
-            </select>
-            <select id="ej-f-ciudad" onchange="cargarDashboardEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
-              <option value="TODAS">Ciudad: Todas</option>
-            </select>
-            <select id="ej-f-formato" onchange="cargarDashboardEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
-              <option value="TODOS">Tipo Tienda: Todos</option>
-            </select>
-            <select id="ej-f-escenario" onchange="cargarDashboardEjecutivo()" class="border border-blue-300 bg-blue-50/40 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-900">
+            <select id="ej-f-zona" onchange="onCambioZonaEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"><option value="TODAS">Zona: Todas</option></select>
+            <select id="ej-f-ciudad" onchange="cargarDashboardEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"><option value="TODAS">Ciudad: Todas</option></select>
+            <select id="ej-f-formato" onchange="cargarDashboardEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"><option value="TODOS">Tipo Tienda: Todos</option></select>
+            <select id="ej-f-escenario" onchange="cargarDashboardEjecutivo()" class="border border-blue-300 bg-blue-50/50 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-950">
               <option value="ppto">Esc. 3: Definitivo</option>
               <option value="sug_ppto">Esc. 1: PPTO Ventas</option>
               <option value="vtar">Esc. 2: Ventas 12M</option>
@@ -226,173 +219,72 @@
             </select>
             <input id="ej-f-tienda" type="text" placeholder="Buscar tienda o código..." oninput="debouncedCargarEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
           </div>
-          <div class="flex flex-wrap items-center gap-4 pt-1 border-t border-slate-100 text-[11px] text-slate-600">
-            <span class="font-semibold text-slate-700">Umbrales configurables (aprobación negocio):</span>
-            <label class="inline-flex items-center gap-1">
-              <span>Alerta SPN (%):</span>
-              <input id="ej-u-spn" type="number" step="0.5" value="12" onchange="cargarDashboardEjecutivo()" class="w-16 border border-slate-300 rounded px-1.5 py-0.5 text-xs">
-            </label>
+          <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-100 text-[11px] text-slate-600">
+            <span class="font-semibold text-slate-700">Umbral configurable de alerta SPN (%):</span>
+            <input id="ej-u-spn" type="number" step="0.5" value="12" onchange="cargarDashboardEjecutivo()" class="w-16 border border-slate-300 rounded px-1.5 py-0.5 text-xs bg-white">
+            <span class="text-slate-400">· Sujeto a aprobación del comité</span>
           </div>
         </section>
 
-        <!-- MÓDULO 1: RESUMEN EJECUTIVO ORGANIZACIONAL -->
         <section class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Módulo 1 · Resumen Ejecutivo Organizacional</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">1. Resumen Ejecutivo Organizacional</h2>
             <span id="ej-estado-global" class="text-xs font-bold px-3 py-1 rounded-full"></span>
           </div>
           <div id="ej-m1-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"></div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-              <h3 class="text-xs font-bold text-slate-700 mb-2">Comparativo de los 3 Escenarios (Personas)</h3>
-              <div class="h-60"><canvas id="ej-c-escenarios"></canvas></div>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-              <h3 class="text-xs font-bold text-slate-700 mb-2">Composición: Planta Fija vs. Supernumerarios</h3>
-              <div class="h-60"><canvas id="ej-c-composicion"></canvas></div>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-              <h3 class="text-xs font-bold text-slate-700 mb-2">Presupuesto vs. Planta Real (Dotación)</h3>
-              <div class="h-60"><canvas id="ej-c-ppto-real"></canvas></div>
-            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Dotación por Escenario (Fija + SPN)</h3><div class="h-60"><canvas id="ej-c-escenarios"></canvas></div></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Composición Planta Definitiva (Fija vs. SPN)</h3><div class="h-60"><canvas id="ej-c-composicion"></canvas></div></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 id="ej-tit-ppto-real" class="text-xs font-bold text-slate-800 mb-2">Presupuesto vs. Planta Real Operativa</h3><div class="h-60"><canvas id="ej-c-ppto-real"></canvas></div></div>
           </div>
         </section>
 
-        <!-- MÓDULO 2: ANÁLISIS COMPARATIVO DE LOS 3 ESCENARIOS -->
         <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-          <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Módulo 2 · Análisis Comparativo de los 3 Escenarios</h2>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div>
-              <h3 class="text-xs font-bold text-slate-700 mb-2">Puente de Variación entre Escenarios (Waterfall)</h3>
-              <div class="h-60"><canvas id="ej-c-waterfall"></canvas></div>
-            </div>
-            <div class="overflow-x-auto">
-              <h3 class="text-xs font-bold text-slate-700 mb-2">Matriz Comparativa de Escenarios</h3>
-              <table class="w-full text-xs text-left border border-slate-200">
-                <thead class="bg-slate-50 text-slate-600 text-[11px]">
-                  <tr>
-                    <th class="p-2">Escenario</th>
-                    <th class="p-2 text-right">Fija</th>
-                    <th class="p-2 text-right">SPN</th>
-                    <th class="p-2 text-right">Total</th>
-                    <th class="p-2 text-right">% SPN</th>
-                    <th class="p-2 text-right">Δ vs Esc. 3</th>
-                  </tr>
-                </thead>
-                <tbody id="ej-m2-tabla" class="divide-y divide-slate-100"></tbody>
-              </table>
-              <div class="mt-3">
-                <div class="text-[11px] font-bold text-slate-600 mb-1">Mayor diferencia absoluta Esc. 3 vs. Esc. 1 (Top 5 PDVs):</div>
-                <div id="ej-m2-focos" class="text-xs text-slate-700 space-y-1"></div>
-              </div>
+          <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">2. Comparativo de Escenarios Presupuestales</h2>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div><h3 class="text-xs font-bold text-slate-800 mb-2">Variación Neta frente a Esc. 1 PPTO Ventas (Personas)</h3><div class="h-56"><canvas id="ej-c-waterfall"></canvas></div></div>
+            <div class="space-y-3">
+              <h3 class="text-xs font-bold text-slate-800">Matriz de Escenarios y Principales Ajustes (Esc. 1 → Esc. 3)</h3>
+              <div class="overflow-x-auto"><table class="w-full text-xs text-left border border-slate-200 rounded-lg overflow-hidden"><thead class="bg-slate-50 text-slate-600 text-[11px]"><tr><th class="p-2">Escenario</th><th class="p-2 text-right">Fija</th><th class="p-2 text-right">SPN</th><th class="p-2 text-right">Total</th><th class="p-2 text-right">% SPN</th><th class="p-2 text-right">Dif. vs Esc. 3</th></tr></thead><tbody id="ej-m2-tabla" class="divide-y divide-slate-100"></tbody></table></div>
+              <div id="ej-m2-focos" class="text-xs text-slate-700 divide-y divide-slate-100 border border-slate-200 rounded-lg px-2.5 py-1 bg-slate-50/40"></div>
             </div>
           </div>
         </section>
 
-        <!-- MÓDULO 3 & MÓDULO 4: PLANTA PRESUPUESTADA VS REAL + SUPERNUMERARIOS -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
-            <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Módulo 3 · Planta Presupuestada vs. Planta Real</h2>
-            <p class="text-[11px] text-slate-500">Diferencia = Planta Real - Planta Presupuestada (+ Excedente · - Déficit · 0 Equilibrio)</p>
+            <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">3. Presupuesto vs. Planta Real</h2><span class="text-[11px] text-slate-500">Real − Presupuesto</span></div>
             <div id="ej-m3-resumen" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div>
-                <div class="text-[11px] font-bold text-rose-700 mb-1">Top 5 Excedentes (Real &gt; Ppto)</div>
-                <div id="ej-m3-exc" class="text-xs divide-y divide-slate-100 border rounded-lg p-2"></div>
-              </div>
-              <div>
-                <div class="text-[11px] font-bold text-amber-700 mb-1">Top 5 Déficits (Real &lt; Ppto)</div>
-                <div id="ej-m3-def" class="text-xs divide-y divide-slate-100 border rounded-lg p-2"></div>
-              </div>
+              <div><div class="text-[11px] font-bold text-rose-800 mb-1">Top 5 Mayores Excedentes</div><div id="ej-m3-exc" class="text-xs divide-y divide-slate-100 border border-slate-200 rounded-lg p-2"></div></div>
+              <div><div class="text-[11px] font-bold text-amber-800 mb-1">Top 5 Mayores Déficits</div><div id="ej-m3-def" class="text-xs divide-y divide-slate-100 border border-slate-200 rounded-lg p-2"></div></div>
             </div>
           </div>
-
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
-            <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Módulo 4 · Análisis de Supernumerarios (SPN)</h2>
-            <p class="text-[11px] text-slate-500">Comparación entre Escenarios 1, 2 y 3, participación en planta total y PDVs con mayor SPN</p>
+            <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">4. Supernumerarios (SPN)</h2><span class="text-[11px] text-slate-500">Bolsa y ejecución real</span></div>
             <div id="ej-m4-resumen" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
-            <div>
-              <div class="text-[11px] font-bold text-slate-700 mb-1">Top 5 Tiendas por SPN Asignado</div>
-              <div id="ej-m4-top" class="text-xs divide-y divide-slate-100 border rounded-lg p-2"></div>
-            </div>
+            <div><div class="text-[11px] font-bold text-slate-700 mb-1">Top 5 Tiendas por SPN Asignado</div><div id="ej-m4-top" class="text-xs divide-y divide-slate-100 border border-slate-200 rounded-lg p-2"></div></div>
           </div>
         </section>
 
-        <!-- MÓDULO 5 & MÓDULO 6: TERRITORIAL (ORG -> ZONA -> CIUDAD -> TIENDA) + TIPO DE TIENDA -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Módulo 5 · Análisis Territorial y Organizacional</h2>
-              <span class="text-[11px] text-slate-500">Clic en Zona filtra · Clic en Tienda abre detalle</span>
-            </div>
-            <div class="overflow-x-auto max-h-64">
-              <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 text-slate-600 text-[11px] sticky top-0">
-                  <tr>
-                    <th class="p-2">Zona</th>
-                    <th class="p-2 text-right">Tiendas</th>
-                    <th class="p-2 text-right">Ppto</th>
-                    <th class="p-2 text-right">Real</th>
-                    <th class="p-2 text-right">Dif.</th>
-                    <th class="p-2 text-right">% Part.</th>
-                    <th class="p-2 text-right">% Cump.</th>
-                  </tr>
-                </thead>
-                <tbody id="ej-m5-zonas" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-            <div class="overflow-x-auto max-h-48 border-t pt-2">
-              <div class="text-[11px] font-bold text-slate-600 mb-1">Detalle por Ciudad (filtrado)</div>
-              <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 text-slate-600 text-[11px]">
-                  <tr>
-                    <th class="p-1.5">Ciudad</th>
-                    <th class="p-1.5">Zona</th>
-                    <th class="p-1.5 text-right">Tiendas</th>
-                    <th class="p-1.5 text-right">Ppto</th>
-                    <th class="p-1.5 text-right">Real</th>
-                    <th class="p-1.5 text-right">Dif.</th>
-                  </tr>
-                </thead>
-                <tbody id="ej-m5-ciudades" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
+            <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">5. Análisis Territorial</h2><span class="text-[11px] text-slate-500">Clic en Zona para filtrar</span></div>
+            <div class="overflow-x-auto max-h-60"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-600 text-[11px] sticky top-0"><tr><th class="p-2">Zona</th><th class="p-2 text-right">PDVs</th><th class="p-2 text-right">Ppto</th><th class="p-2 text-right">Real</th><th class="p-2 text-right">Dif.</th><th class="p-2 text-right">% Part.</th><th class="p-2 text-right">Cump.</th></tr></thead><tbody id="ej-m5-zonas" class="divide-y divide-slate-100"></tbody></table></div>
+            <div class="overflow-x-auto max-h-44 border-t border-slate-100 pt-2"><div class="text-[11px] font-bold text-slate-600 mb-1">Principales Ciudades / Zonas</div><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-600 text-[11px]"><tr><th class="p-1.5">Ciudad</th><th class="p-1.5">Zona</th><th class="p-1.5 text-right">PDVs</th><th class="p-1.5 text-right">Ppto</th><th class="p-1.5 text-right">Real</th><th class="p-1.5 text-right">Dif.</th></tr></thead><tbody id="ej-m5-ciudades" class="divide-y divide-slate-100"></tbody></table></div>
           </div>
-
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
-            <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Módulo 6 · Análisis por Tipo de Tienda</h2>
+            <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">6. Análisis por Tipo de Tienda</h2>
             <div class="h-48"><canvas id="ej-c-formatos"></canvas></div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 text-slate-600 text-[11px]">
-                  <tr>
-                    <th class="p-1.5">Tipo Tienda</th>
-                    <th class="p-1.5 text-right">Tiendas</th>
-                    <th class="p-1.5 text-right">Prom/Tda</th>
-                    <th class="p-1.5 text-right">Ppto Esc.3</th>
-                    <th class="p-1.5 text-right">Real</th>
-                    <th class="p-1.5 text-right">Dif.</th>
-                  </tr>
-                </thead>
-                <tbody id="ej-m6-formatos" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
+            <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-600 text-[11px]"><tr><th class="p-1.5">Tipo Tienda</th><th class="p-1.5 text-right">PDVs</th><th class="p-1.5 text-right">Prom/PDV</th><th class="p-1.5 text-right">Ppto Esc.3</th><th class="p-1.5 text-right">Real</th><th class="p-1.5 text-right">Dif.</th></tr></thead><tbody id="ej-m6-formatos" class="divide-y divide-slate-100"></tbody></table></div>
           </div>
         </section>
 
-        <!-- CAPA DE INTELIGENCIA ANALÍTICA Y DETALLE DE TIENDA (DRILL-THROUGH) -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-2.5">
-            <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Inteligencia Analítica y Hallazgos Verificables</h2>
-            <div id="ej-hallazgos" class="space-y-2.5 text-xs"></div>
-          </div>
-          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-2">
-            <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Detalle de Tienda (Drill-Through)</h2>
-            <div id="ej-detalle-tienda" class="text-xs text-slate-600">Selecciona una tienda en los rankings para inspeccionar Escenarios 1, 2, 3, Planta Real y ventas mensuales.</div>
-          </div>
+          <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-2.5"><h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Síntesis Gerencial y Puntos de Atención</h2><div id="ej-hallazgos" class="space-y-2 text-xs"></div></div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-2"><h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Ficha de Tienda</h2><div id="ej-detalle-tienda" class="text-xs text-slate-600">Cargando detalle...</div></div>
         </section>
       </div>
-
 
       <div id="view-dashboard" class="space-y-6">
         <section id="kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4"></section>
@@ -3462,21 +3354,36 @@
     });
 
     cargarHistoricoParametrosAnuales();
-// ================= DASHBOARD EJECUTIVO (MÓDULOS 1 A 6) =================
+// ================= DASHBOARD EJECUTIVO GERENCIAL =================
     let ejCharts = {};
     let ejFiltrosInicializados = false;
     let ejUltimoPayload = null;
+    let ejDebounceTimer = null;
+    let ejMapaCiudadesZona = {};
+    let ejTodasCiudades = [];
 
     function _fmtNum(v, dec = 1) {
       if (v === null || v === undefined || Number.isNaN(Number(v))) return 'N/A';
       return Number(v).toLocaleString('es-CO', { minimumFractionDigits: dec, maximumFractionDigits: dec });
     }
-
-    function _fmtPct(v) {
+    function _fmtSigned(v, dec = 1) {
       if (v === null || v === undefined || Number.isNaN(Number(v))) return 'N/A';
-      return `${Number(v) >= 0 ? '+' : ''}${Number(v).toFixed(1)}%`;
+      const n = Number(v);
+      return `${n > 0 ? '+' : ''}${_fmtNum(n, dec)}`;
     }
-
+    function _fmtPct(v, signed = true) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return 'N/A';
+      const n = Number(v);
+      const sign = signed && n > 0 ? '+' : '';
+      return `${sign}${n.toFixed(1).replace('.', ',')}%`;
+    }
+    function _fmtFormatoLabel(fmt) {
+      const s = String(fmt || '').trim().toLowerCase();
+      if (s === 'autoservicio') return 'Autoservicio';
+      if (s === 'tradicional') return 'Tradicional';
+      if (s === 'basico' || s === 'básico') return 'Básico';
+      return fmt || 'Sin clasificar';
+    }
     function _ejQs() {
       return new URLSearchParams({
         zona: document.getElementById('ej-f-zona')?.value || 'TODAS',
@@ -3489,37 +3396,21 @@
         umbral_spn_pct: document.getElementById('ej-u-spn')?.value || '12',
       });
     }
-
-    let ejDebounceTimer = null;
-    let ejMapaCiudadesZona = {};
-    let ejTodasCiudades = [];
-
     function debouncedCargarEjecutivo() {
       clearTimeout(ejDebounceTimer);
       ejDebounceTimer = setTimeout(() => cargarDashboardEjecutivo(), 280);
     }
-
     function _repoblarCiudadesEjecutivo(zonaSel) {
       const cSel = document.getElementById('ej-f-ciudad');
       if (!cSel) return;
-      const lista = (zonaSel && zonaSel !== 'TODAS' && ejMapaCiudadesZona[zonaSel])
-        ? ejMapaCiudadesZona[zonaSel]
-        : ejTodasCiudades;
+      const lista = (zonaSel && zonaSel !== 'TODAS' && ejMapaCiudadesZona[zonaSel]) ? ejMapaCiudadesZona[zonaSel] : ejTodasCiudades;
       cSel.innerHTML = '<option value="TODAS">Ciudad: Todas</option>';
-      lista.forEach(c => {
-        const o = document.createElement('option');
-        o.value = c;
-        o.textContent = c;
-        cSel.appendChild(o);
-      });
+      lista.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; cSel.appendChild(o); });
     }
-
     function onCambioZonaEjecutivo() {
-      const zVal = document.getElementById('ej-f-zona')?.value || 'TODAS';
-      _repoblarCiudadesEjecutivo(zVal);
+      _repoblarCiudadesEjecutivo(document.getElementById('ej-f-zona')?.value || 'TODAS');
       cargarDashboardEjecutivo();
     }
-
     function resetFiltrosEjecutivo() {
       document.getElementById('ej-f-zona').value = 'TODAS';
       _repoblarCiudadesEjecutivo('TODAS');
@@ -3532,7 +3423,6 @@
       document.getElementById('ej-u-spn').value = '12';
       cargarDashboardEjecutivo();
     }
-
     async function exportarCsvEjecutivo() {
       try {
         const qs = _ejQs();
@@ -3545,264 +3435,146 @@
         const headers = ['cod', 'pdv', 'zona', 'ciudad', 'formato', 'e1_total', 'e2_total', 'e3_fija', 'e3_spn', 'e3_total', 'real_fija', 'real_spn', 'real_total', 'diff_real_vs_e3', 'diff_pct', 'pct_spn'];
         const lines = [headers.join(',')];
         filas.forEach(r => lines.push(headers.map(h => JSON.stringify(r[h] ?? '')).join(',')));
+        const bom = String.fromCharCode(0xFEFF);
         const sep = String.fromCharCode(10);
-        const blob = new Blob(['\uFEFF' + lines.join(sep)], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([bom + lines.join(sep)], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = 'dashboard_ejecutivo_planta.csv';
-        a.click();
+        a.href = url; a.download = 'dashboard_ejecutivo_planta.csv'; a.click();
         URL.revokeObjectURL(url);
-      } catch (err) {
-        console.error('Error exportando CSV completo:', err);
-      }
+      } catch (err) { console.error('Error exportando CSV:', err); }
     }
-
     function seleccionarTiendaEjecutivo(cod) {
       const box = document.getElementById('ej-detalle-tienda');
       const r = (ejUltimoPayload?.tiendas || []).find(x => String(x.cod) === String(cod));
       if (!r || !box) return;
       box.innerHTML = `
-        <div class="space-y-1.5">
-          <div class="font-bold text-slate-900 text-sm">${r.pdv} <span class="text-xs font-normal text-slate-500">(${r.cod})</span></div>
-          <div class="text-slate-600">${r.zona} · ${r.ciudad} · Formato: <b>${r.formato}</b></div>
-          <div class="grid grid-cols-2 gap-1.5 pt-1">
-            <div class="bg-blue-50 p-2 rounded">Esc. 1 PPTO: <b>${_fmtNum(r.e1_total)}</b></div>
-            <div class="bg-blue-50 p-2 rounded">Esc. 2 12M: <b>${_fmtNum(r.e2_total)}</b></div>
-            <div class="bg-emerald-50 p-2 rounded">Esc. 3 Def.: <b>${_fmtNum(r.e3_total)}</b> (Fija ${_fmtNum(r.e3_fija)} + SPN ${_fmtNum(r.e3_spn)})</div>
-            <div class="bg-slate-100 p-2 rounded">Planta Real: <b>${_fmtNum(r.real_total)}</b> (Dif: <b>${_fmtNum(r.diff_real_vs_e3)}</b>)</div>
+        <div class="space-y-2">
+          <div><div class="font-bold text-slate-900 text-sm">${r.pdv} <span class="text-xs font-normal text-slate-500">(${r.cod})</span></div>
+          <div class="text-slate-600">${r.zona} · ${r.ciudad} · <b>${_fmtFormatoLabel(r.formato)}</b></div></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-blue-50/70 p-2 rounded-lg">Esc. 1 PPTO: <b>${_fmtNum(r.e1_total)}</b></div>
+            <div class="bg-blue-50/70 p-2 rounded-lg">Esc. 2 12M: <b>${_fmtNum(r.e2_total)}</b></div>
+            <div class="bg-emerald-50/70 p-2 rounded-lg">Esc. 3 Def.: <b>${_fmtNum(r.e3_total)}</b><br><span class="text-[10px] text-slate-600">Fija ${_fmtNum(r.e3_fija)} · SPN ${_fmtNum(r.e3_spn)}</span></div>
+            <div class="bg-slate-100 p-2 rounded-lg">Real Op.: <b>${_fmtNum(r.real_total)}</b><br><span class="text-[10px] text-slate-600">Dif: <b>${_fmtSigned(r.diff_real_vs_e3)}</b></span></div>
           </div>
-          <div class="text-[11px] text-slate-500 pt-1">Venta PPTO mes: $${_fmtNum(r.vta_ppto_mes, 0)} · Venta Real mes: $${_fmtNum(r.vta_real_mes, 0)}</div>
+          <div class="text-[11px] text-slate-500 pt-1 border-t border-slate-100">Venta PPTO mes: $${_fmtNum(r.vta_ppto_mes / 1e6, 1)}M · Venta Real mes: $${_fmtNum(r.vta_real_mes / 1e6, 1)}M</div>
         </div>`;
     }
-
     async function cargarDashboardEjecutivo() {
       try {
         const resp = await fetch(`/api/dashboard/ejecutivo?${_ejQs().toString()}`);
         if (!resp.ok) return;
         const d = await resp.json();
         ejUltimoPayload = d;
-
         if (!ejFiltrosInicializados && d.meta?.filtros_disponibles) {
           const fd = d.meta.filtros_disponibles;
           const zSel = document.getElementById('ej-f-zona');
           (fd.zonas || []).forEach(z => { const o = document.createElement('option'); o.value = z; o.textContent = z; zSel.appendChild(o); });
+          const fSel = document.getElementById('ej-f-formato');
+          (fd.formatos || []).forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = _fmtFormatoLabel(f); fSel.appendChild(o); });
           ejTodasCiudades = fd.ciudades || [];
           ejMapaCiudadesZona = fd.ciudades_por_zona || {};
           _repoblarCiudadesEjecutivo(document.getElementById('ej-f-zona')?.value || 'TODAS');
-          const fSel = document.getElementById('ej-f-formato');
-          (fd.formatos || []).forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = f; fSel.appendChild(o); });
           ejFiltrosInicializados = true;
         }
-
         const k = d.kpis;
+        const escCorto = (d.meta?.escenario_label || 'Esc. 3').split('·')[0].trim();
+        const desvSel = Number(k.real_seleccionado || 0) - Number(k.ppto_seleccionado || 0);
+        const desvSelPct = (k.ppto_seleccionado && Math.abs(k.ppto_seleccionado) > 1e-9) ? (desvSel / k.ppto_seleccionado) * 100.0 : null;
+        const cumpSelPct = (k.ppto_seleccionado && Math.abs(k.ppto_seleccionado) > 1e-9) ? (k.real_seleccionado / k.ppto_seleccionado) * 100.0 : null;
         const badge = document.getElementById('ej-estado-global');
-        if (k.desviacion_abs > 0.05) {
-          badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800';
-          badge.textContent = `Situación: Excedente (${_fmtNum(k.desviacion_abs)} pers.)`;
-        } else if (k.desviacion_abs < -0.05) {
-          badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-800';
-          badge.textContent = `Situación: Déficit (${_fmtNum(k.desviacion_abs)} pers.)`;
+        if (desvSel > 0.05) {
+          badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900';
+          badge.textContent = `Excedente (${_fmtSigned(desvSel)} pers. vs. ${escCorto})`;
+        } else if (desvSel < -0.05) {
+          badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-900';
+          badge.textContent = `Déficit (${_fmtSigned(desvSel)} pers. vs. ${escCorto})`;
         } else {
-          badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
-          badge.textContent = 'Situación: Equilibrio';
+          badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900';
+          badge.textContent = `Equilibrio (vs. ${escCorto})`;
         }
-
+        const titPr = document.getElementById('ej-tit-ppto-real');
+        if (titPr) titPr.textContent = `${escCorto} vs. Planta Real Operativa`;
         document.getElementById('ej-m1-kpis').innerHTML = `
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-l-4 border-l-blue-600">
-            <div class="text-[11px] font-bold text-slate-500 uppercase">Tiendas · Esc. 3 Definitivo</div>
-            <div class="text-xl font-extrabold text-blue-900 mt-0.5">${_fmtNum(k.e3_total)} <span class="text-xs font-semibold text-slate-500">(${k.tiendas} tdas)</span></div>
+          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-blue-700">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Esc. 3 Definitivo (${k.tiendas} PDVs)</div>
+            <div class="text-xl font-extrabold text-blue-950 mt-0.5">${_fmtNum(k.e3_total)}</div>
             <div class="text-[11px] text-slate-500 mt-1">Fija: ${_fmtNum(k.e3_fija)} · SPN: ${_fmtNum(k.e3_spn)}</div>
           </div>
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-l-4 border-l-slate-600">
-            <div class="text-[11px] font-bold text-slate-500 uppercase">Esc. 1 PPTO · Esc. 2 12M</div>
+          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-slate-600">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Esc. 1 PPTO / Esc. 2 12M</div>
             <div class="text-xl font-extrabold text-slate-800 mt-0.5">${_fmtNum(k.e1_total)} <span class="text-xs font-semibold text-slate-500">/ ${_fmtNum(k.e2_total)}</span></div>
-            <div class="text-[11px] text-slate-500 mt-1">Prom/tienda: ${_fmtNum(k.promedio_por_tienda, 2)} · %SPN: ${_fmtPct(k.participacion_spn_pct)}</div>
+            <div class="text-[11px] text-slate-500 mt-1">Prom/PDV: ${_fmtNum(k.promedio_por_tienda, 2)} · SPN: ${_fmtPct(k.participacion_spn_pct, false)}</div>
           </div>
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-l-4 border-l-emerald-600">
-            <div class="text-[11px] font-bold text-slate-500 uppercase">Planta Real Total</div>
+          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-600">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Planta Real Operativa</div>
             <div class="text-xl font-extrabold text-emerald-700 mt-0.5">${_fmtNum(k.real_total)}</div>
-            <div class="text-[11px] text-slate-500 mt-1">Fija real: ${_fmtNum(k.real_fija)} · SPN real: ${_fmtNum(k.real_spn)}</div>
+            <div class="text-[11px] text-slate-500 mt-1">Fija: ${_fmtNum(k.real_fija)} · SPN: ${_fmtNum(k.real_spn)}</div>
           </div>
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-l-4 border-l-amber-600">
-            <div class="text-[11px] font-bold text-slate-500 uppercase">Desviación (Real - Ppto)</div>
-            <div class="text-xl font-extrabold text-amber-700 mt-0.5">${k.desviacion_abs >= 0 ? '+' : ''}${_fmtNum(k.desviacion_abs)} <span class="text-xs">(${_fmtPct(k.desviacion_pct)})</span></div>
-            <div class="text-[11px] text-slate-500 mt-1">Cumplimiento: ${_fmtPct(k.cumplimiento_pct)}</div>
+          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-amber-600">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Desviación vs. ${escCorto}</div>
+            <div class="text-xl font-extrabold text-amber-800 mt-0.5">${_fmtSigned(desvSel)} <span class="text-xs font-semibold">(${_fmtPct(desvSelPct)})</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">Cumplimiento: ${_fmtPct(cumpSelPct, false)}</div>
           </div>
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-l-4 border-l-indigo-600">
-            <div class="text-[11px] font-bold text-slate-500 uppercase">Venta Mensual (No Dotación)</div>
-            <div class="text-lg font-extrabold text-indigo-800 mt-0.5">$${_fmtNum(k.venta_ppto_mes / 1e6, 1)}M</div>
+          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-indigo-600">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Venta Mensual (Referencia)</div>
+            <div class="text-lg font-extrabold text-indigo-900 mt-0.5">$${_fmtNum(k.venta_ppto_mes / 1e6, 1)}M</div>
             <div class="text-[11px] text-slate-500 mt-1">Real 12M mes: $${_fmtNum(k.venta_real_mes / 1e6, 1)}M</div>
-          </div>
-        `;
-
+          </div>`;
         Object.values(ejCharts).forEach(ch => ch && ch.destroy());
         ejCharts = {};
-
         const esc = d.escenarios || [];
         ejCharts.esc = new Chart(document.getElementById('ej-c-escenarios'), {
           type: 'bar',
-          data: {
-            labels: esc.map(x => x.nombre),
-            datasets: [
-              { label: 'Fija', data: esc.map(x => x.fija), backgroundColor: '#1d4ed8' },
-              { label: 'SPN', data: esc.map(x => x.spn), backgroundColor: '#d97706' },
-            ]
-          },
+          data: { labels: ['Esc. 1 PPTO', 'Esc. 2 12M', 'Esc. 3 Def.'], datasets: [{ label: 'Fija', data: esc.map(x => x.fija), backgroundColor: '#1d4ed8' }, { label: 'SPN', data: esc.map(x => x.spn), backgroundColor: '#d97706' }] },
           options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
         });
-
         ejCharts.comp = new Chart(document.getElementById('ej-c-composicion'), {
           type: 'doughnut',
-          data: {
-            labels: ['Planta Fija Def.', 'SPN Definitivo'],
-            datasets: [{ data: [k.e3_fija, k.e3_spn], backgroundColor: ['#1d4ed8', '#d97706'] }]
-          },
+          data: { labels: ['Planta Fija Def.', 'SPN Definitivo'], datasets: [{ data: [k.e3_fija, k.e3_spn], backgroundColor: ['#1d4ed8', '#d97706'] }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
         });
-
         ejCharts.pr = new Chart(document.getElementById('ej-c-ppto-real'), {
           type: 'bar',
-          data: {
-            labels: ['Presupuesto (' + (d.meta?.escenario_label || 'Esc.3') + ')', 'Planta Real'],
-            datasets: [{ label: 'Personas', data: [k.ppto_seleccionado, k.real_seleccionado], backgroundColor: ['#1d4ed8', '#16a34a'] }]
-          },
+          data: { labels: [escCorto, 'Planta Real Op.'], datasets: [{ label: 'Personas', data: [k.ppto_seleccionado, k.real_seleccionado], backgroundColor: ['#1d4ed8', '#16a34a'] }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
-
-        const wf = d.waterfall || [];
+        const deltasEsc = [Number(k.e2_total || 0) - Number(k.e1_total || 0), Number(k.e3_fija || 0) - Number(k.e2_fija || 0), Number(k.e3_spn || 0) - Number(k.e2_spn || 0), Number(k.e3_total || 0) - Number(k.e1_total || 0)];
         ejCharts.wf = new Chart(document.getElementById('ej-c-waterfall'), {
           type: 'bar',
-          data: {
-            labels: wf.map(w => w.etiqueta),
-            datasets: [{
-              label: 'Personas',
-              data: wf.map(w => [w.inicio, w.fin]),
-              backgroundColor: wf.map(w => w.delta >= 0 ? '#1d4ed8' : '#dc2626'),
-            }]
-          },
+          data: { labels: ['Esc. 2 vs Esc. 1', 'Ajuste Fija (3 vs 2)', 'Ajuste SPN (3 vs 2)', 'Total (Esc. 3 vs 1)'], datasets: [{ label: 'Variación (Personas)', data: deltasEsc, backgroundColor: deltasEsc.map(v => v >= 0 ? '#1d4ed8' : '#d97706'), borderRadius: 4 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
-
         document.getElementById('ej-m2-tabla').innerHTML = esc.map(x => `
-          <tr>
-            <td class="p-2 font-semibold">${x.nombre}</td>
-            <td class="p-2 text-right">${_fmtNum(x.fija)}</td>
-            <td class="p-2 text-right">${_fmtNum(x.spn)}</td>
-            <td class="p-2 text-right font-bold">${_fmtNum(x.total)}</td>
-            <td class="p-2 text-right">${_fmtPct(x.pct_spn)}</td>
-            <td class="p-2 text-right">${_fmtNum(x.diff_vs_e3_abs)} (${_fmtPct(x.diff_vs_e3_pct)})</td>
-          </tr>`).join('');
-
-        document.getElementById('ej-m2-focos').innerHTML = (d.rankings?.top_diff_escenarios || []).slice(0, 5).map(t => `
-          <div class="flex justify-between cursor-pointer hover:bg-slate-50 px-1.5 py-0.5 rounded" onclick="seleccionarTiendaEjecutivo('${t.cod}')">
-            <span><b>${t.pdv}</b> (${t.zona})</span>
-            <span>Esc.1: ${_fmtNum(t.e1_total)} → Esc.3: <b>${_fmtNum(t.e3_total)}</b></span>
-          </div>`).join('');
-
+          <tr><td class="p-2 font-semibold">${x.nombre}</td><td class="p-2 text-right">${_fmtNum(x.fija)}</td><td class="p-2 text-right">${_fmtNum(x.spn)}</td><td class="p-2 text-right font-bold">${_fmtNum(x.total)}</td><td class="p-2 text-right">${_fmtPct(x.pct_spn, false)}</td><td class="p-2 text-right">${_fmtSigned(x.diff_vs_e3_abs)} (${_fmtPct(x.diff_vs_e3_pct)})</td></tr>`).join('');
+        const focos = (d.rankings?.top_diff_escenarios || []).slice(0, 5);
+        document.getElementById('ej-m2-focos').innerHTML = focos.length
+          ? focos.map(t => `<div class="flex justify-between items-center cursor-pointer hover:bg-slate-100/70 px-1.5 py-1 rounded" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2"><b>${t.pdv}</b> <span class="text-slate-500">(${t.zona})</span></span><span class="whitespace-nowrap">Esc. 1: ${_fmtNum(t.e1_total)} → Esc. 3: <b>${_fmtNum(t.e3_total)}</b></span></div>`).join('')
+          : '<div class="py-2 text-slate-400">Sin diferencias entre Esc. 1 y Esc. 3.</div>';
         const cd = d.conteo_desviacion || { deficit: 0, equilibrio: 0, excedente: 0 };
-        document.getElementById('ej-m3-resumen').innerHTML = `
-          <div class="p-2 rounded bg-rose-50 text-rose-800"><b>Déficit</b><br>${cd.deficit} tiendas</div>
-          <div class="p-2 rounded bg-emerald-50 text-emerald-800"><b>Equilibrio</b><br>${cd.equilibrio} tiendas</div>
-          <div class="p-2 rounded bg-amber-50 text-amber-800"><b>Excedente</b><br>${cd.excedente} tiendas</div>
-        `;
-        document.getElementById('ej-m3-exc').innerHTML = (d.rankings?.excedentes || []).slice(0, 5).map(t => `
-          <div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')">
-            <span class="truncate pr-2">${t.pdv}</span>
-            <span class="font-bold text-rose-700">+${_fmtNum(t.diff_real_vs_e3)}</span>
-          </div>`).join('') || '<div class="py-2 text-slate-400">Sin excedentes</div>';
-        document.getElementById('ej-m3-def').innerHTML = (d.rankings?.deficits || []).slice(0, 5).map(t => `
-          <div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')">
-            <span class="truncate pr-2">${t.pdv}</span>
-            <span class="font-bold text-amber-700">${_fmtNum(t.diff_real_vs_e3)}</span>
-          </div>`).join('') || '<div class="py-2 text-slate-400">Sin déficits</div>';
-
-        document.getElementById('ej-m4-resumen').innerHTML = `
-          <div class="p-2 rounded bg-blue-50 text-blue-900"><b>SPN Esc. 1 / Esc. 2</b><br>${_fmtNum(k.e1_spn)} / ${_fmtNum(k.e2_spn)}</div>
-          <div class="p-2 rounded bg-amber-50 text-amber-900"><b>SPN Definitivo (Esc. 3)</b><br>${_fmtNum(k.e3_spn)} (${_fmtPct(k.participacion_spn_pct)})</div>
-          <div class="p-2 rounded bg-emerald-50 text-emerald-900"><b>SPN Real (Dif. vs Esc. 3)</b><br>${_fmtNum(k.real_spn)} (${(k.real_spn - k.e3_spn) >= 0 ? '+' : ''}${_fmtNum(k.real_spn - k.e3_spn)})</div>
-        `;
-        document.getElementById('ej-m4-top').innerHTML = (d.rankings?.top_spn || []).slice(0, 5).map(t => `
-          <div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')">
-            <span class="truncate pr-2">${t.pdv} (${t.zona})</span>
-            <span class="font-bold text-amber-800">${_fmtNum(t.e3_spn, 2)} SPN</span>
-          </div>`).join('') || '<div class="py-2 text-slate-400">Sin SPN en filtro</div>';
-
-        document.getElementById('ej-m5-zonas').innerHTML = (d.zonas || []).map(z => `
-          <tr class="hover:bg-slate-50 cursor-pointer" data-zona="${z.zona}" onclick="document.getElementById('ej-f-zona').value=this.dataset.zona; onCambioZonaEjecutivo();">
-            <td class="p-2 font-semibold">${z.zona}</td>
-            <td class="p-2 text-right">${z.tiendas}</td>
-            <td class="p-2 text-right">${_fmtNum(z.ppto_total)}</td>
-            <td class="p-2 text-right">${_fmtNum(z.real_total)}</td>
-            <td class="p-2 text-right font-semibold ${z.diff_abs > 0 ? 'text-rose-700' : (z.diff_abs < 0 ? 'text-amber-700' : 'text-emerald-700')}">${_fmtNum(z.diff_abs)}</td>
-            <td class="p-2 text-right">${_fmtPct(z.participacion_pct)}</td>
-            <td class="p-2 text-right">${_fmtPct(z.cumpl_pct)}</td>
-          </tr>`).join('');
-
-        document.getElementById('ej-m5-ciudades').innerHTML = (d.ciudades || []).slice(0, 25).map(c => `
-          <tr class="hover:bg-slate-50">
-            <td class="p-1.5 font-medium">${c.ciudad}</td>
-            <td class="p-1.5 text-slate-500">${c.zona}</td>
-            <td class="p-1.5 text-right">${c.tiendas}</td>
-            <td class="p-1.5 text-right">${_fmtNum(c.ppto_total)}</td>
-            <td class="p-1.5 text-right">${_fmtNum(c.real_total)}</td>
-            <td class="p-1.5 text-right">${_fmtNum(c.diff_abs)}</td>
-          </tr>`).join('');
-
+        document.getElementById('ej-m3-resumen').innerHTML = `<div class="p-2 rounded-lg bg-amber-50 text-amber-900"><b>Déficit</b><br>${cd.deficit} PDVs</div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-900"><b>Equilibrio</b><br>${cd.equilibrio} PDVs</div><div class="p-2 rounded-lg bg-rose-50 text-rose-900"><b>Excedente</b><br>${cd.excedente} PDVs</div>`;
+        document.getElementById('ej-m3-exc').innerHTML = (d.rankings?.excedentes || []).slice(0, 5).map(t => `<div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2">${t.pdv}</span><span class="font-bold text-rose-700">${_fmtSigned(t.diff_real_vs_e3)}</span></div>`).join('') || '<div class="py-2 text-slate-400">Sin excedentes</div>';
+        document.getElementById('ej-m3-def').innerHTML = (d.rankings?.deficits || []).slice(0, 5).map(t => `<div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2">${t.pdv}</span><span class="font-bold text-amber-800">${_fmtSigned(t.diff_real_vs_e3)}</span></div>`).join('') || '<div class="py-2 text-slate-400">Sin déficits</div>';
+        const difSpn = Number(k.real_spn || 0) - Number(k.e3_spn || 0);
+        document.getElementById('ej-m4-resumen').innerHTML = `<div class="p-2 rounded-lg bg-blue-50 text-blue-950"><b>Esc. 1 / Esc. 2</b><br>${_fmtNum(k.e1_spn)} / ${_fmtNum(k.e2_spn)}</div><div class="p-2 rounded-lg bg-amber-50 text-amber-950"><b>Esc. 3 Def.</b><br>${_fmtNum(k.e3_spn)} (${_fmtPct(k.participacion_spn_pct, false)})</div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-950"><b>Real Op. (Dif.)</b><br>${_fmtNum(k.real_spn)} (${_fmtSigned(difSpn)})</div>`;
+        document.getElementById('ej-m4-top').innerHTML = (d.rankings?.top_spn || []).slice(0, 5).map(t => `<div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2">${t.pdv} <span class="text-slate-400">(${t.zona})</span></span><span class="font-bold text-amber-800">${_fmtNum(t.e3_spn, 2)}</span></div>`).join('') || '<div class="py-2 text-slate-400">Sin SPN en filtro</div>';
+        document.getElementById('ej-m5-zonas').innerHTML = (d.zonas || []).map(z => `<tr class="hover:bg-slate-50 cursor-pointer" data-zona="${z.zona}" onclick="document.getElementById('ej-f-zona').value=this.dataset.zona; onCambioZonaEjecutivo();"><td class="p-2 font-semibold text-slate-800">${z.zona}</td><td class="p-2 text-right">${z.tiendas}</td><td class="p-2 text-right">${_fmtNum(z.ppto_total)}</td><td class="p-2 text-right">${_fmtNum(z.real_total)}</td><td class="p-2 text-right font-semibold ${z.diff_abs > 0 ? 'text-rose-700' : (z.diff_abs < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(z.diff_abs)}</td><td class="p-2 text-right">${_fmtPct(z.participacion_pct, false)}</td><td class="p-2 text-right">${_fmtPct(z.cumpl_pct, false)}</td></tr>`).join('');
+        document.getElementById('ej-m5-ciudades').innerHTML = (d.ciudades || []).slice(0, 20).map(c => `<tr class="hover:bg-slate-50"><td class="p-1.5 font-medium text-slate-800">${c.ciudad}</td><td class="p-1.5 text-slate-500">${c.zona}</td><td class="p-1.5 text-right">${c.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(c.ppto_total)}</td><td class="p-1.5 text-right">${_fmtNum(c.real_total)}</td><td class="p-1.5 text-right">${_fmtSigned(c.diff_abs)}</td></tr>`).join('');
         const fmts = d.formatos || [];
         ejCharts.fmt = new Chart(document.getElementById('ej-c-formatos'), {
           type: 'bar',
-          data: {
-            labels: fmts.map(f => f.formato),
-            datasets: [
-              { label: 'Presupuesto Esc. 3', data: fmts.map(f => f.e3_total), backgroundColor: '#1d4ed8' },
-              { label: 'Planta Real', data: fmts.map(f => f.real_total), backgroundColor: '#16a34a' },
-            ]
-          },
+          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: 'Esc. 3 Definitivo', data: fmts.map(f => f.e3_total), backgroundColor: '#1d4ed8' }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: '#16a34a' }] },
           options: { responsive: true, maintainAspectRatio: false }
         });
-
-        document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `
-          <tr>
-            <td class="p-1.5 font-semibold">${f.formato}</td>
-            <td class="p-1.5 text-right">${f.tiendas}</td>
-            <td class="p-1.5 text-right">${_fmtNum(f.prom_tienda, 2)}</td>
-            <td class="p-1.5 text-right">${_fmtNum(f.e3_total)}</td>
-            <td class="p-1.5 text-right">${_fmtNum(f.real_total)}</td>
-            <td class="p-1.5 text-right">${_fmtNum(f.diff_abs)}</td>
-          </tr>`).join('');
-
-        document.getElementById('ej-hallazgos').innerHTML = (d.hallazgos || []).map(h => `
-          <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/60 space-y-1">
-            <div class="font-bold text-slate-900">[${h.tipo}] ${h.hallazgo}</div>
-            <div><b>Evidencia numérica:</b> ${h.evidencia}</div>
-            <div><b>Posible causa (descriptiva):</b> ${h.causa} · <b>Impacto:</b> ${h.impacto}</div>
-            <div class="text-blue-800"><b>Acción sugerida:</b> ${h.accion}</div>
-          </div>`).join('') || '<div class="text-slate-400">Sin hallazgos destacados bajo el filtro actual.</div>';
-      } catch (e) {
-        console.error('Error en cargarDashboardEjecutivo:', e);
-      }
+        document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `<tr><td class="p-1.5 font-semibold text-slate-800">${_fmtFormatoLabel(f.formato)}</td><td class="p-1.5 text-right">${f.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(f.prom_tienda, 2)}</td><td class="p-1.5 text-right">${_fmtNum(f.e3_total)}</td><td class="p-1.5 text-right">${_fmtNum(f.real_total)}</td><td class="p-1.5 text-right font-semibold">${_fmtSigned(f.diff_abs)}</td></tr>`).join('');
+        document.getElementById('ej-hallazgos').innerHTML = (d.hallazgos || []).map(h => `<div class="p-3 rounded-lg border border-slate-200 bg-slate-50/60 space-y-1"><div class="font-bold text-slate-900">${h.hallazgo}</div><div class="text-slate-700"><b>Evidencia:</b> ${h.evidencia} · <b>Impacto:</b> ${h.impacto}</div><div class="text-blue-900"><b>Acción sugerida:</b> ${h.accion}</div></div>`).join('') || '<div class="text-slate-400">Sin hallazgos relevantes bajo el filtro actual.</div>';
+        const tiendaDestacada = (d.rankings?.excedentes?.[0] || d.rankings?.deficits?.[0] || d.tiendas?.[0]);
+        if (tiendaDestacada) seleccionarTiendaEjecutivo(tiendaDestacada.cod);
+        else document.getElementById('ej-detalle-tienda').innerHTML = '<div class="text-slate-400">Sin tiendas bajo el filtro actual.</div>';
+      } catch (e) { console.error('Error cargando dashboard ejecutivo:', e); }
     }
 
-
-  
-    async function actualizarNovedadesPestanas() {
-      try {
-        const resp = await fetch('/api/dashboard/ejecutivo?tienda=__SIN_FILTRO_NOV__');
-        if (!resp.ok) return;
-        const d = await resp.json();
-        const nov = d.novedades_medicas || { fija: 0, spn: 0, total: 0 };
-        const elVal = document.getElementById('matriz-val-novedades');
-        const elSub = document.getElementById('matriz-sub-novedades');
-        if (elVal) elVal.textContent = Number(nov.total).toLocaleString('es-CO');
-        if (elSub) elSub.textContent = `Fija: ${nov.fija} · SPN: ${nov.spn}`;
-        const elEj = document.getElementById('ej-badge-novedades');
-        if (elEj) elEj.textContent = `Novedades médicas: ${nov.total} (Fija: ${nov.fija} · SPN: ${nov.spn})`;
-      } catch (e) {
-        console.error('Error cargando novedades médicas:', e);
-      }
-    }
-    document.addEventListener('DOMContentLoaded', actualizarNovedadesPestanas);
 
   </script>
 </body>
