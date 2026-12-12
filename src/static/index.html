@@ -190,6 +190,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-xs font-bold uppercase tracking-wide text-slate-700">Filtros Globales de Decisión</span>
+              <span id="ej-badge-novedades" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold border border-amber-200">Novedades médicas: cargando...</span>
               <span id="ej-badge-convencion" class="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-200">Convención: Real - Presupuestado</span>
             </div>
             <div class="flex items-center gap-2">
@@ -1448,7 +1449,7 @@
       document.getElementById('page-subtitle').innerText = titles[tab][1];
 
       if (tab === 'ejecutivo') {
-        cargarDashboardEjecutivo();
+        cargarDashboardEjecutivo(); actualizarNovedadesPestanas();
       } else if (esExplorador) {
         modoExplorador = tab;
         configurarCabeceraExplorador(tab);
@@ -3783,6 +3784,25 @@
       }
     }
 
+
+  
+    async function actualizarNovedadesPestanas() {
+      try {
+        const resp = await fetch('/api/dashboard/ejecutivo?tienda=__SIN_FILTRO_NOV__');
+        if (!resp.ok) return;
+        const d = await resp.json();
+        const nov = d.novedades_medicas || { fija: 0, spn: 0, total: 0 };
+        const elVal = document.getElementById('matriz-val-novedades');
+        const elSub = document.getElementById('matriz-sub-novedades');
+        if (elVal) elVal.textContent = Number(nov.total).toLocaleString('es-CO');
+        if (elSub) elSub.textContent = `Fija: ${nov.fija} · SPN: ${nov.spn}`;
+        const elEj = document.getElementById('ej-badge-novedades');
+        if (elEj) elEj.textContent = `Novedades médicas: ${nov.total} (Fija: ${nov.fija} · SPN: ${nov.spn})`;
+      } catch (e) {
+        console.error('Error cargando novedades médicas:', e);
+      }
+    }
+    document.addEventListener('DOMContentLoaded', actualizarNovedadesPestanas);
 
   </script>
 </body>

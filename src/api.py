@@ -1777,6 +1777,31 @@ async def _invalidar_cache_ejecutivo_en_escritura(request, call_next):
         invalidar_cache_dashboard_ejecutivo()
     return response
 
+def _obtener_novedades_medicas_resumen():
+    """Consulta novedades médicas activas en fact_planta_activa x fact_casos_medicos discriminadas por es_movil."""
+    try:
+        q_med = """
+            SELECT
+                UPPER(TRIM(CAST(pa.es_movil AS TEXT))) AS es_movil,
+                COUNT(DISTINCT pa.empleado_cc) AS casos_medicos
+            FROM fact_planta_activa pa
+            INNER JOIN (
+                SELECT DISTINCT TRIM(CAST(empleado_cc AS TEXT)) AS cc
+                FROM fact_casos_medicos
+                WHERE empleado_cc IS NOT NULL
+            ) cm
+                ON TRIM(CAST(pa.empleado_cc AS TEXT)) = cm.cc
+            GROUP BY UPPER(TRIM(CAST(pa.es_movil AS TEXT)))
+        """
+        df_m = pd.read_sql(q_med, ENGINE)
+        m_map = {str(r["es_movil"] or ""): int(r["casos_medicos"] or 0) for _, r in df_m.iterrows()}
+        fija_med = m_map.get("NO", 0)
+        spn_med = m_map.get("SI", 0)
+        return {"fija": fija_med, "spn": spn_med, "total": fija_med + spn_med}
+    except Exception:
+        return {"fija": 0, "spn": 0, "total": 0}
+
+
 def _obtener_base_dashboard_ejecutivo(ttl_sec: float = 15.0):
     """Obtiene el DataFrame base de PDVs activos enriquecido con SPN real operativo (sin casos médicos) y caché TTL corto."""
     import time as _time
@@ -2159,6 +2184,7 @@ def get_dashboard_ejecutivo(
             "top_spn": top_spn_tiendas,
             "top_diff_escenarios": top_diff_escenarios,
         },
+        "novedades_medicas": _obtener_novedades_medicas_resumen(),
         "hallazgos": hallazgos,
     }
 
