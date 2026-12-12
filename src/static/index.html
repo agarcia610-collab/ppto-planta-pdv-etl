@@ -193,7 +193,6 @@
               <span id="ej-badge-convencion" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">Desviación: Real − Presupuesto</span>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="exportarCsvEjecutivo()" class="text-xs font-semibold bg-copgreen-600 hover:bg-copgreen-700 text-white px-3 py-1.5 rounded-lg transition">⬇ Exportar CSV</button>
               <button type="button" onclick="resetFiltrosEjecutivo()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-300 px-3 py-1.5 rounded-lg transition">↺ Limpiar</button>
             </div>
           </div>
@@ -2616,7 +2615,15 @@
       if (buscar) params.append('buscar', buscar);
 
       const d = await (await fetch(`/api/spn/resumen?${params.toString()}`)).json();
-      const k = d.kpis;
+              const nov = d.novedades_medicas || { fija: 0, spn: 0, total: 0 };
+        const elEjNov = document.getElementById('ej-badge-novedades');
+        if (elEjNov) elEjNov.textContent = `Novedades médicas: ${nov.total} (Fija: ${nov.fija} · SPN: ${nov.spn})`;
+        const elMatVal = document.getElementById('matriz-val-novedades');
+        const elMatSub = document.getElementById('matriz-sub-novedades');
+        if (elMatVal) elMatVal.textContent = Number(nov.total).toLocaleString('es-CO');
+        if (elMatSub) elMatSub.textContent = `Fija: ${nov.fija} · SPN: ${nov.spn}`;
+
+        const k = d.kpis;
       document.getElementById('spn-factor-lbl').innerText = `${k.criterios.factor_spn} (${k.criterios.dias_habiles_spn_anio} / ${k.criterios.dias_no_laborados_anio} días)`;
       document.getElementById('spn-estado-bolsa').innerText = k.clusters_congelados > 0
         ? `🔒 Bolsa Anual Conservada Activa (${k.clusters_congelados} clusters)`
@@ -3606,23 +3613,23 @@ function _fmtNum(v, dec = 1) {
         const esc = d.escenarios || [];
         ejCharts.esc = new Chart(document.getElementById('ej-c-escenarios'), {
           type: 'bar',
-          data: { labels: ['Esc. 1 PPTO', 'Esc. 2 12M', 'Esc. 3 Def.'], datasets: [{ label: 'Fija', data: esc.map(x => x.fija), backgroundColor: _gradCop('ej-c-escenarios', '#15803d', '#166534'), borderColor: '#14532d', borderWidth: 1, borderRadius: 5 }, { label: 'SPN', data: esc.map(x => x.spn), backgroundColor: _gradCop('ej-c-escenarios', '#D9EAD3', '#C6E0B4'), borderColor: '#15803d', borderWidth: 1, borderRadius: 5 }] },
+          data: { labels: ['Esc. 1 PPTO', 'Esc. 2 12M', 'Esc. 3 Def.'], datasets: [{ label: 'Fija', data: esc.map(x => x.fija), backgroundColor: _gradCop('ej-c-escenarios', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }, { label: 'SPN', data: esc.map(x => x.spn), backgroundColor: _gradCop('ej-c-escenarios', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { x: { stacked: true }, y: { stacked: true, grace: '12%' } } }, plugins: [ejDataLabelsPlugin]
         });
         ejCharts.comp = new Chart(document.getElementById('ej-c-composicion'), {
           type: 'doughnut',
-          data: { labels: ['Planta Fija Def.', 'SPN Definitivo'], datasets: [{ data: [k.e3_fija, k.e3_spn], backgroundColor: ['#15803d', '#D9EAD3'], borderColor: ['#14532d', '#15803d'], borderWidth: 2, hoverOffset: 6 }] },
+          data: { labels: ['Planta Fija Def.', 'SPN Definitivo'], datasets: [{ data: [k.e3_fija, k.e3_spn], backgroundColor: ['#6AA84F', '#D9EAD3'], borderColor: ['#38761D', '#6AA84F'], borderWidth: 2, hoverOffset: 6 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }, plugins: [ejDataLabelsPlugin]
         });
         ejCharts.pr = new Chart(document.getElementById('ej-c-ppto-real'), {
           type: 'bar',
-          data: { labels: [escCorto, 'Planta Real Op.'], datasets: [{ label: 'Personas', data: [k.ppto_seleccionado, k.real_seleccionado], backgroundColor: [_gradCop('ej-c-ppto-real', '#D9EAD3', '#C6E0B4'), _gradCop('ej-c-ppto-real', '#15803d', '#14532d')], borderColor: ['#15803d', '#14532d'], borderWidth: 1, borderRadius: 6 }] },
+          data: { labels: [escCorto, 'Planta Real Op.'], datasets: [{ label: 'Personas', data: [k.ppto_seleccionado, k.real_seleccionado], backgroundColor: [_gradCop('ej-c-ppto-real', '#D9EAD3', '#C6E0B4'), _gradCop('ej-c-ppto-real', '#6AA84F', '#558B2F')], borderColor: ['#6AA84F', '#38761D'], borderWidth: 1, borderRadius: 6 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
         });
         const deltasEsc = [Number(k.e2_total || 0) - Number(k.e1_total || 0), Number(k.e3_fija || 0) - Number(k.e2_fija || 0), Number(k.e3_spn || 0) - Number(k.e2_spn || 0), Number(k.e3_total || 0) - Number(k.e1_total || 0)];
         ejCharts.wf = new Chart(document.getElementById('ej-c-waterfall'), {
           type: 'bar',
-          data: { labels: ['Esc. 2 vs Esc. 1', 'Ajuste Fija (3 vs 2)', 'Ajuste SPN (3 vs 2)', 'Total (Esc. 3 vs 1)'], datasets: [{ label: 'Variación (Personas)', data: deltasEsc, backgroundColor: deltasEsc.map(v => v >= 0 ? _gradCop('ej-c-waterfall', '#15803d', '#166534') : _gradCop('ej-c-waterfall', '#D9EAD3', '#C6E0B4')), borderColor: deltasEsc.map(v => v >= 0 ? '#14532d' : '#15803d'), borderWidth: 1, borderRadius: 5 }] },
+          data: { labels: ['Esc. 2 vs Esc. 1', 'Ajuste Fija (3 vs 2)', 'Ajuste SPN (3 vs 2)', 'Total (Esc. 3 vs 1)'], datasets: [{ label: 'Variación (Personas)', data: deltasEsc, backgroundColor: deltasEsc.map(v => v >= 0 ? _gradCop('ej-c-waterfall', '#6AA84F', '#558B2F') : _gradCop('ej-c-waterfall', '#D9EAD3', '#C6E0B4')), borderColor: deltasEsc.map(v => v >= 0 ? '#38761D' : '#6AA84F'), borderWidth: 1, borderRadius: 5 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
         });
         document.getElementById('ej-m2-tabla').innerHTML = esc.map(x => `
@@ -3643,7 +3650,7 @@ function _fmtNum(v, dec = 1) {
         const fmts = d.formatos || [];
         ejCharts.fmt = new Chart(document.getElementById('ej-c-formatos'), {
           type: 'bar',
-          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: 'Esc. 3 Definitivo', data: fmts.map(f => f.e3_total), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#15803d', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#16a34a', '#14532d'), borderColor: '#14532d', borderWidth: 1, borderRadius: 5 }] },
+          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: 'Esc. 3 Definitivo', data: fmts.map(f => f.e3_total), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }] },
           options: { responsive: true, maintainAspectRatio: false, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
         });
         document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `<tr><td class="p-1.5 font-semibold text-slate-800">${_fmtFormatoLabel(f.formato)}</td><td class="p-1.5 text-right">${f.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(f.prom_tienda, 2)}</td><td class="p-1.5 text-right">${_fmtNum(f.e3_total)}</td><td class="p-1.5 text-right">${_fmtNum(f.real_total)}</td><td class="p-1.5 text-right font-semibold">${_fmtSigned(f.diff_abs)}</td></tr>`).join('');
@@ -3680,6 +3687,23 @@ function _fmtNum(v, dec = 1) {
         else document.getElementById('ej-detalle-tienda').innerHTML = '<div class="text-slate-400">Sin tiendas bajo el filtro actual.</div>';
       } catch (e) { console.error('Error cargando dashboard ejecutivo:', e); }
     }
+  
+    async function actualizarNovedadesPestanas() {
+      try {
+        const resp = await fetch('/api/dashboard/ejecutivo?tienda=__SIN_FILTRO_NOV__');
+        if (!resp.ok) return;
+        const d = await resp.json();
+        const nov = d.novedades_medicas || { fija: 0, spn: 0, total: 0 };
+        const elVal = document.getElementById('matriz-val-novedades');
+        const elSub = document.getElementById('matriz-sub-novedades');
+        if (elVal) elVal.textContent = Number(nov.total).toLocaleString('es-CO');
+        if (elSub) elSub.textContent = `Fija: ${nov.fija} · SPN: ${nov.spn}`;
+        const elEj = document.getElementById('ej-badge-novedades');
+        if (elEj) elEj.textContent = `Novedades médicas: ${nov.total} (Fija: ${nov.fija} · SPN: ${nov.spn})`;
+      } catch (e) { console.error('Error cargando novedades médicas:', e); }
+    }
+    document.addEventListener('DOMContentLoaded', actualizarNovedadesPestanas);
+
   </script>
 </body>
 </html>
