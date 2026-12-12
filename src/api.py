@@ -1187,7 +1187,7 @@ def obtener_detalle_pdv_global(
         )
         df_filt = df_filt[mask]
 
-    df_filt["brecha_planta"] = df_filt["planta_final_base_ppto"].fillna(0) - df_filt["planta_final_base_vtar"].fillna(0)
+    df_filt["brecha_planta"] = df_filt["planta_calc_ppto"].fillna(0) - df_filt["planta_calc_vtar"].fillna(0)
     if diagnostico == "ENFRIAMIENTO_RIESGO_PYG":
         df_filt = df_filt.sort_values("impulso_2m_pct", ascending=True)
     elif diagnostico == "ESTABLE_ALINEADO":
@@ -1203,7 +1203,7 @@ def obtener_detalle_pdv_global(
         "cod_contable", "cod_com", "punto_de_venta", "ciudad", "zona",
         "unidad_negocio", "servicio_24h", "ppto_vta_total_mes", "vta_real_prom_mes",
         "vta_prom_ultimos_6m", "vta_prom_ultimos_2m", "tendencia_6m_pct", "impulso_2m_pct",
-        "planta_real_sin_medicos", "planta_final_base_ppto", "planta_final_base_vtar",
+        "planta_real_sin_medicos", "planta_calc_ppto", "planta_calc_vtar", "planta_final_base_ppto", "planta_final_base_vtar",
         "brecha_planta", "diagnostico_comercial",
     ]
     cols_exist = [c for c in cols if c in df_filt.columns]

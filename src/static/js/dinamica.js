@@ -26,7 +26,7 @@ function cambiarPaginaDG(nuevaPagina) {
       (items || []).forEach(r => {
         const z = String(r.zona || 'SIN ZONA').trim();
         if (!grupos[z]) {
-          grupos[z] = { zona: z, pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 };
+          grupos[z] = { zona: z, pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, dec: 0, brecha: 0 };
         }
         const g = grupos[z];
         g.pdvs += 1;
@@ -35,8 +35,9 @@ function cambiarPaginaDG(nuevaPagina) {
         g.v6 += Number(r.vta_prom_ultimos_6m || 0);
         g.v2 += Number(r.vta_prom_ultimos_2m || 0);
         g.real += Number(r.planta_real_sin_medicos || 0);
-        g.pyg += Number(r.planta_final_base_ppto || 0);
-        g.opt += Number(r.planta_final_base_vtar || 0);
+        g.pyg  += Number(r.planta_calc_ppto || 0);
+        g.opt  += Number(r.planta_calc_vtar || 0);
+        g.dec  += Number(r.planta_final_base_ppto || 0);
         g.brecha += Number(r.brecha_planta || 0);
       });
 
@@ -71,32 +72,42 @@ function cambiarPaginaDG(nuevaPagina) {
           <td class="py-2.5 px-3 text-right font-mono font-semibold">${g.real.toFixed(1).replace('.0', '')}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${g.pyg.toFixed(1).replace('.0', '')}</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${g.opt.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(g.brecha.toFixed(1)))}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-emerald-900 bg-emerald-50/40">${g.dec.toFixed(1).replace('.0', '')}</td>
         </tr>`;
       }).join('');
 
       const tot = filas.reduce((acc, g) => ({
         pdvs: acc.pdvs + g.pdvs, ppto: acc.ppto + g.ppto, v12: acc.v12 + g.v12, v6: acc.v6 + g.v6, v2: acc.v2 + g.v2,
-        real: acc.real + g.real, pyg: acc.pyg + g.pyg, opt: acc.opt + g.opt, brecha: acc.brecha + g.brecha
-      }), { pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 });
+        real: acc.real + g.real, pyg: acc.pyg + g.pyg, opt: acc.opt + g.opt, dec: acc.dec + g.dec, brecha: acc.brecha + g.brecha
+      }), { pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, dec: 0, brecha: 0 });
 
       const pctTotalEnZonas = sumaTotalesZonas > 0 ? ((tot.pdvs / sumaTotalesZonas) * 100).toFixed(1) + '%' : '—';
 
-      tfoot.innerHTML = `
-        <tr>
-          <td class="py-2.5 px-3">TOTAL CONSOLIDADO</td>
-          <td class="py-2.5 px-3 text-right font-mono">${tot.pdvs}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">${pctTotalEnZonas}</td>
-          <td class="py-2.5 px-3 text-right font-mono">100.0%</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.ppto).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.v12).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v6).toLocaleString()} ${badgeTendencia(calcPct(tot.v6, tot.v12))}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v2).toLocaleString()} ${badgeTendencia(calcPct(tot.v2, tot.v12))}</td>
-          <td class="py-2.5 px-3 text-right font-mono">${tot.real.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">${tot.pyg.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-teal-800">${tot.opt.toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(tot.brecha.toFixed(1)))}</td>
-        </tr>`;
+      if (tfoot) tfoot.innerHTML = '';
+      const wrapZona = tbody.closest('.overflow-auto');
+      let barZona = wrapZona && wrapZona.parentElement ? wrapZona.parentElement.querySelector('.dg-total-fijo-bar') : null;
+      if (wrapZona && wrapZona.parentElement && !barZona) {
+        barZona = document.createElement('div');
+        barZona.className = 'dg-total-fijo-bar mb-2.5 px-3 py-2 rounded-lg bg-emerald-50 border border-copgreen-600/30 text-xs font-bold text-slate-900 overflow-x-auto';
+        wrapZona.parentElement.insertBefore(barZona, wrapZona);
+      }
+      if (barZona) {
+        barZona.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 min-w-max">
+            <span class="text-copgreen-900 font-extrabold">TOTAL CONSOLIDADO</span>
+            <span class="font-mono">PDVs: <b>${tot.pdvs}</b></span>
+            <span class="font-mono text-copgreen-800">Part. Zona: <b>${pctTotalEnZonas}</b></span>
+            <span class="font-mono">Part. Tarjeta: <b>100.0%</b></span>
+            <span class="font-mono">PPTO: <b>$${Math.round(tot.ppto).toLocaleString()}</b></span>
+            <span class="font-mono">Vta 12M: <b>$${Math.round(tot.v12).toLocaleString()}</b></span>
+            <span class="font-mono">Prom 6M: <b>$${Math.round(tot.v6).toLocaleString()}</b> ${badgeTendencia(calcPct(tot.v6, tot.v12))}</span>
+            <span class="font-mono">Prom 2M: <b>$${Math.round(tot.v2).toLocaleString()}</b> ${badgeTendencia(calcPct(tot.v2, tot.v12))}</span>
+            <span class="font-mono">Real: <b>${tot.real.toFixed(1).replace('.0', '')}</b></span>
+            <span class="font-mono text-copgreen-800">P&G: <b>${tot.pyg.toFixed(1).replace('.0', '')}</b></span>
+            <span class="font-mono text-teal-800">Óptima Vta: <b>${tot.opt.toFixed(1).replace('.0', '')}</b></span>
+            <span class="font-mono text-emerald-950 bg-emerald-100 px-2 py-0.5 rounded">Decisión Final: <b>${tot.dec.toFixed(1).replace('.0', '')}</b></span>
+          </div>`;
+      }
     }
 
 // ===================================================================
@@ -406,9 +417,9 @@ function cambiarPaginaDG(nuevaPagina) {
           <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(Number(r.vta_prom_ultimos_6m || 0)).toLocaleString()} ${badgeTendencia(r.tendencia_6m_pct)}</td>
           <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(Number(r.vta_prom_ultimos_2m || 0)).toLocaleString()} ${badgeTendencia(r.impulso_2m_pct)}</td>
           <td class="py-2.5 px-3 text-right font-mono font-semibold">${r.planta_real_sin_medicos}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${r.planta_final_base_ppto}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${r.planta_final_base_vtar}</td>
-          <td class="py-2.5 px-3 text-right">${badgeVariacion(r.brecha_planta)}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${r.planta_calc_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${r.planta_calc_vtar}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-extrabold text-emerald-900 bg-emerald-50/40">${Number(r.planta_final_base_ppto || 0).toFixed(1).replace('.0', '')}</td>
           <td class="py-2.5 px-3 text-center">${badgeConcepto(r.diagnostico_comercial)}</td>
         </tr>`).join('');
 
@@ -441,7 +452,7 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     const c = String(r.ciudad || 'SIN CIUDAD').trim();
     const key = c.toUpperCase();
     if (!grupos[key]) {
-      grupos[key] = { ciudad: c, key, pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 };
+      grupos[key] = { ciudad: c, key, pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, dec: 0, brecha: 0 };
     }
     const g = grupos[key];
     g.pdvs += 1;
@@ -450,8 +461,9 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     g.v6   += Number(r.vta_prom_ultimos_6m || 0);
     g.v2   += Number(r.vta_prom_ultimos_2m || 0);
     g.real += Number(r.planta_real_sin_medicos || 0);
-    g.pyg  += Number(r.planta_final_base_ppto || 0);
-    g.opt  += Number(r.planta_final_base_vtar || 0);
+    g.pyg  += Number(r.planta_calc_ppto || 0);
+    g.opt  += Number(r.planta_calc_vtar || 0);
+        g.dec  += Number(r.planta_final_base_ppto || 0);
     g.brecha += Number(r.brecha_planta || 0);
   });
 
@@ -469,8 +481,8 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     pdvs: a.pdvs + g.pdvs,
     totCiudad: a.totCiudad + Number(mapaTotCiudad[g.key] || 0),
     ppto: a.ppto + g.ppto, v12: a.v12 + g.v12, v6: a.v6 + g.v6, v2: a.v2 + g.v2,
-    real: a.real + g.real, pyg: a.pyg + g.pyg, opt: a.opt + g.opt, brecha: a.brecha + g.brecha
-  }), { pdvs: 0, totCiudad: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 });
+    real: a.real + g.real, pyg: a.pyg + g.pyg, opt: a.opt + g.opt, dec: a.dec + g.dec, brecha: a.brecha + g.brecha
+  }), { pdvs: 0, totCiudad: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, dec: 0, brecha: 0 });
 
   const calcPct = (num, den) => den > 0 ? ((num - den) / den) * 100 : 0;
   const inicio = (paginaActualCiudadDG - 1) * ITEMS_CIUDAD_DG;
@@ -493,26 +505,36 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
         <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-800">${g.real.toFixed(1).replace('.0', '')}</td>
         <td class="py-2.5 px-3 text-right font-mono font-bold text-copgreen-700">${g.pyg.toFixed(1).replace('.0', '')}</td>
         <td class="py-2.5 px-3 text-right font-mono font-bold text-teal-700">${g.opt.toFixed(1).replace('.0', '')}</td>
-        <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(g.brecha.toFixed(1)))}</td>
+        <td class="py-2.5 px-3 text-right font-mono font-extrabold text-emerald-900 bg-emerald-50/40">${g.dec.toFixed(1).replace('.0', '')}</td>
       </tr>`;
   }).join('');
 
   const pctTotalEnCiudades = tot.totCiudad > 0 ? ((tot.pdvs / tot.totCiudad) * 100).toFixed(1) + '%' : '-';
-  tbody.innerHTML = htmlFilas + `
-    <tr class="bg-slate-100/90 font-bold text-slate-800 border-t-2 border-slate-300">
-      <td class="py-2.5 px-3">TOTAL CONSOLIDADO</td>
-      <td class="py-2.5 px-3 text-right font-mono">${tot.pdvs}</td>
-      <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">${pctTotalEnCiudades}</td>
-      <td class="py-2.5 px-3 text-right font-mono">100.0%</td>
-      <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.ppto).toLocaleString()}</td>
-      <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.v12).toLocaleString()}</td>
-      <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v6).toLocaleString()} ${badgeTendencia(calcPct(tot.v6, tot.v12))}</td>
-      <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v2).toLocaleString()} ${badgeTendencia(calcPct(tot.v2, tot.v12))}</td>
-      <td class="py-2.5 px-3 text-right font-mono">${tot.real.toFixed(1).replace('.0', '')}</td>
-      <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">${tot.pyg.toFixed(1).replace('.0', '')}</td>
-      <td class="py-2.5 px-3 text-right font-mono text-teal-800">${tot.opt.toFixed(1).replace('.0', '')}</td>
-      <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(tot.brecha.toFixed(1)))}</td>
-    </tr>`;
+  const wrapCiudad = tbody.closest('.overflow-auto');
+  let barCiudad = wrapCiudad && wrapCiudad.parentElement ? wrapCiudad.parentElement.querySelector('.dg-total-fijo-bar') : null;
+  if (wrapCiudad && wrapCiudad.parentElement && !barCiudad) {
+    barCiudad = document.createElement('div');
+    barCiudad.className = 'dg-total-fijo-bar mb-2.5 px-3 py-2 rounded-lg bg-emerald-50 border border-copgreen-600/30 text-xs font-bold text-slate-900 overflow-x-auto';
+    wrapCiudad.parentElement.insertBefore(barCiudad, wrapCiudad);
+  }
+  if (barCiudad) {
+    barCiudad.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 min-w-max">
+        <span class="text-copgreen-900 font-extrabold">TOTAL CONSOLIDADO</span>
+        <span class="font-mono">PDVs: <b>${tot.pdvs}</b></span>
+        <span class="font-mono text-copgreen-800">Part. Ciudad: <b>${pctTotalEnCiudades}</b></span>
+        <span class="font-mono">Part. Tarjeta: <b>100.0%</b></span>
+        <span class="font-mono">PPTO: <b>$${Math.round(tot.ppto).toLocaleString()}</b></span>
+        <span class="font-mono">Vta 12M: <b>$${Math.round(tot.v12).toLocaleString()}</b></span>
+        <span class="font-mono">Prom 6M: <b>$${Math.round(tot.v6).toLocaleString()}</b> ${badgeTendencia(calcPct(tot.v6, tot.v12))}</span>
+        <span class="font-mono">Prom 2M: <b>$${Math.round(tot.v2).toLocaleString()}</b> ${badgeTendencia(calcPct(tot.v2, tot.v12))}</span>
+        <span class="font-mono">Real: <b>${tot.real.toFixed(1).replace('.0', '')}</b></span>
+        <span class="font-mono text-copgreen-800">P&G: <b>${tot.pyg.toFixed(1).replace('.0', '')}</b></span>
+        <span class="font-mono text-teal-800">Óptima Vta: <b>${tot.opt.toFixed(1).replace('.0', '')}</b></span>
+        <span class="font-mono text-emerald-950 bg-emerald-100 px-2 py-0.5 rounded">Decisión Final: <b>${tot.dec.toFixed(1).replace('.0', '')}</b></span>
+      </div>`;
+  }
+  tbody.innerHTML = htmlFilas;
 
   if (typeof renderizarControlesPaginacion === 'function') {
     renderizarControlesPaginacion('paginacion-resumen-ciudad-dg', paginaActualCiudadDG, filas.length, 'cambiarPaginaCiudadDG', 'Ciudades');

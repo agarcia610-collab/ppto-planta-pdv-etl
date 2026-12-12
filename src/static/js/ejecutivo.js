@@ -247,11 +247,39 @@ function _fmtNum(v, dec = 1) {
           </div>`;
         Object.values(ejCharts).forEach(ch => ch && ch.destroy());
         ejCharts = {};
+        const _ejHoverPtr = (event, elements) => {
+          if (event?.native?.target) event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+        };
+        const _ejToggleFiltro = (idSel, valor, valorDefault) => {
+          const sel = document.getElementById(idSel);
+          if (!sel || !valor) return;
+          sel.value = (sel.value === valor) ? valorDefault : valor;
+          cargarDashboardEjecutivo();
+        };
         const esc = d.escenarios || [];
         ejCharts.esc = new Chart(document.getElementById('ej-c-escenarios'), {
           type: 'bar',
           data: { labels: ['Esc. 1 PPTO', 'Esc. 2 12M', 'Esc. 3 Def.'], datasets: [{ label: 'Fija', data: esc.map(x => x.fija), backgroundColor: _gradCop('ej-c-escenarios', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }, { label: 'SPN', data: esc.map(x => x.spn), backgroundColor: _gradCop('ej-c-escenarios', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { x: { stacked: true }, y: { stacked: true, grace: '12%' } } }, plugins: [ejDataLabelsPlugin]
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onHover: _ejHoverPtr,
+            onClick: (_e, elements) => {
+              if (!elements.length) return;
+              const vals = ['sug_ppto', 'vtar', 'ppto'];
+              _ejToggleFiltro('ej-f-escenario', vals[elements[0].index], 'ppto');
+            },
+            plugins: {
+              legend: {
+                position: 'top',
+                onClick: (_e, item) => {
+                  const comps = ['fija', 'spn'];
+                  _ejToggleFiltro('ej-f-componente', comps[item.datasetIndex], 'total');
+                }
+              }
+            },
+            scales: { x: { stacked: true }, y: { stacked: true, grace: '12%' } }
+          }, plugins: [ejDataLabelsPlugin]
         });
         ejCharts.comp = new Chart(document.getElementById('ej-c-composicion'), {
           type: 'doughnut',
@@ -270,10 +298,20 @@ function _fmtNum(v, dec = 1) {
             maintainAspectRatio: false,
             cutout: '52%',
             layout: { padding: { top: 22, bottom: 10, left: 32, right: 32 } },
+            onHover: _ejHoverPtr,
+            onClick: (_e, elements) => {
+              if (!elements.length) return;
+              const comps = ['fija', 'spn'];
+              _ejToggleFiltro('ej-f-componente', comps[elements[0].index], 'total');
+            },
             plugins: {
               legend: {
                 position: 'bottom',
-                labels: { boxWidth: 12, padding: 14, font: { size: 11, weight: '600' } }
+                labels: { boxWidth: 12, padding: 14, font: { size: 11, weight: '600' } },
+                onClick: (_e, item) => {
+                  const comps = ['fija', 'spn'];
+                  _ejToggleFiltro('ej-f-componente', comps[item.index], 'total');
+                }
               }
             }
           },
@@ -329,7 +367,27 @@ function _fmtNum(v, dec = 1) {
         ejCharts.wf = new Chart(document.getElementById('ej-c-waterfall'), {
           type: 'bar',
           data: { labels: ['Esc. 2 vs Esc. 1', 'Ajuste Fija (3 vs 2)', 'Ajuste SPN (3 vs 2)', 'Total (Esc. 3 vs 1)'], datasets: [{ label: 'Variación (Personas)', data: deltasEsc, backgroundColor: deltasEsc.map(v => v >= 0 ? _gradCop('ej-c-waterfall', '#6AA84F', '#558B2F') : _gradCop('ej-c-waterfall', '#D9EAD3', '#C6E0B4')), borderColor: deltasEsc.map(v => v >= 0 ? '#38761D' : '#6AA84F'), borderWidth: 1, borderRadius: 5 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onHover: _ejHoverPtr,
+            onClick: (_e, elements) => {
+              if (!elements.length) return;
+              const idx = elements[0].index;
+              if (idx === 0) _ejToggleFiltro('ej-f-escenario', 'vtar', 'ppto');
+              else if (idx === 1) _ejToggleFiltro('ej-f-componente', 'fija', 'total');
+              else if (idx === 2) _ejToggleFiltro('ej-f-componente', 'spn', 'total');
+              else {
+                const sEsc = document.getElementById('ej-f-escenario');
+                const sComp = document.getElementById('ej-f-componente');
+                if (sEsc) sEsc.value = 'ppto';
+                if (sComp) sComp.value = 'total';
+                cargarDashboardEjecutivo();
+              }
+            },
+            plugins: { legend: { display: false } },
+            scales: { y: { grace: '14%' } }
+          }, plugins: [ejDataLabelsPlugin]
         });
         document.getElementById('ej-m2-tabla').innerHTML = esc.map(x => `
           <tr><td class="p-2 font-semibold">${x.nombre}</td><td class="p-2 text-right">${_fmtNum(x.fija)}</td><td class="p-2 text-right">${_fmtNum(x.spn)}</td><td class="p-2 text-right font-bold">${_fmtNum(x.total)}</td><td class="p-2 text-right">${_fmtPct(x.pct_spn, false)}</td><td class="p-2 text-right">${_fmtSigned(x.diff_vs_e3_abs)} (${_fmtPct(x.diff_vs_e3_pct)})</td></tr>`).join('');
@@ -338,7 +396,7 @@ function _fmtNum(v, dec = 1) {
           ? focos.map(t => `<div class="flex justify-between items-center cursor-pointer hover:bg-slate-100/70 px-1.5 py-1 rounded" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2"><b>${t.pdv}</b> <span class="text-slate-500">(${t.zona})</span></span><span class="whitespace-nowrap">Esc. 1: ${_fmtNum(t.e1_total)} → Esc. 3: <b>${_fmtNum(t.e3_total)}</b></span></div>`).join('')
           : '<div class="py-2 text-slate-400">Sin diferencias entre Esc. 1 y Esc. 3.</div>';
         const cd = d.conteo_desviacion || { deficit: 0, equilibrio: 0, excedente: 0 };
-        document.getElementById('ej-m3-resumen').innerHTML = `<div class="p-2 rounded-lg bg-amber-50 text-amber-900"><b>Déficit</b><br>${cd.deficit} PDVs</div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-900"><b>Equilibrio</b><br>${cd.equilibrio} PDVs</div><div class="p-2 rounded-lg bg-rose-50 text-rose-900"><b>Excedente</b><br>${cd.excedente} PDVs</div>`;
+        document.getElementById('ej-m3-resumen').innerHTML = `<div class="p-2 rounded-lg bg-amber-50 text-amber-900 cursor-pointer hover:ring-2 hover:ring-amber-400 transition" onclick="const s=document.getElementById('ej-f-desv'); if(s){s.value=s.value==='deficit'?'todos':'deficit'; cargarDashboardEjecutivo();}"><b>Déficit</b><br>${cd.deficit} PDVs</div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-900 cursor-pointer hover:ring-2 hover:ring-emerald-400 transition" onclick="const s=document.getElementById('ej-f-desv'); if(s){s.value=s.value==='equilibrio'?'todos':'equilibrio'; cargarDashboardEjecutivo();}"><b>Equilibrio</b><br>${cd.equilibrio} PDVs</div><div class="p-2 rounded-lg bg-rose-50 text-rose-900 cursor-pointer hover:ring-2 hover:ring-rose-400 transition" onclick="const s=document.getElementById('ej-f-desv'); if(s){s.value=s.value==='excedente'?'todos':'excedente'; cargarDashboardEjecutivo();}"><b>Excedente</b><br>${cd.excedente} PDVs</div>`;
         document.getElementById('ej-m3-exc').innerHTML = (d.rankings?.excedentes || []).slice(0, 5).map(t => `<div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2">${t.pdv}</span><span class="font-bold text-rose-700">${_fmtSigned(t.diff_real_vs_e3)}</span></div>`).join('') || '<div class="py-2 text-slate-400">Sin excedentes</div>';
         document.getElementById('ej-m3-def').innerHTML = (d.rankings?.deficits || []).slice(0, 5).map(t => `<div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2">${t.pdv}</span><span class="font-bold text-amber-800">${_fmtSigned(t.diff_real_vs_e3)}</span></div>`).join('') || '<div class="py-2 text-slate-400">Sin déficits</div>';
         const difSpn = Number(k.real_spn || 0) - Number(k.e3_spn || 0);
@@ -350,7 +408,17 @@ function _fmtNum(v, dec = 1) {
         ejCharts.fmt = new Chart(document.getElementById('ej-c-formatos'), {
           type: 'bar',
           data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: 'Esc. 3 Definitivo', data: fmts.map(f => f.e3_total), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }] },
-          options: { responsive: true, maintainAspectRatio: false, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onHover: _ejHoverPtr,
+            onClick: (_e, elements) => {
+              if (!elements.length) return;
+              const f = fmts[elements[0].index];
+              if (f && f.formato) _ejToggleFiltro('ej-f-formato', f.formato, 'TODOS');
+            },
+            scales: { y: { grace: '14%' } }
+          }, plugins: [ejDataLabelsPlugin]
         });
         document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `<tr><td class="p-1.5 font-semibold text-slate-800">${_fmtFormatoLabel(f.formato)}</td><td class="p-1.5 text-right">${f.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(f.prom_tienda, 2)}</td><td class="p-1.5 text-right">${_fmtNum(f.e3_total)}</td><td class="p-1.5 text-right">${_fmtNum(f.real_total)}</td><td class="p-1.5 text-right font-semibold">${_fmtSigned(f.diff_abs)}</td></tr>`).join('');
         document.getElementById('ej-hallazgos').innerHTML = (d.hallazgos || []).map(h => `<div class="p-3 rounded-lg border border-slate-200 bg-slate-50/60 space-y-1"><div class="font-bold text-slate-900">${h.hallazgo}</div><div class="text-slate-700"><b>Evidencia:</b> ${h.evidencia} · <b>Impacto:</b> ${h.impacto}</div><div class="text-blue-900"><b>Acción sugerida:</b> ${h.accion}</div></div>`).join('') || '<div class="text-slate-400">Sin hallazgos relevantes bajo el filtro actual.</div>';
