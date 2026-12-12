@@ -65,9 +65,10 @@
           Análisis y Decisión
         </div>
 
-                <button onclick="switchTab('ejecutivo')" id="nav-ejecutivo"
-          class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-white/20 text-white shadow-sm transition">
-          <span>📊</span><span>Dashboard Ejecutivo</span>
+                <button onclick="switchTab('ejecutivo')" id="nav-ejecutivo" title="Dashboard Ejecutivo"
+                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-white/20 text-white shadow-sm transition">
+          <span class="text-base shrink-0">📊</span>
+          <span class="sidebar-label truncate">Dashboard Ejecutivo</span>
         </button>
         <button onclick="switchTab('global')" id="nav-global"
                 class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-white/20 text-white shadow-sm transition">
@@ -1311,8 +1312,9 @@
     }
 
     function switchTab(tab) {
-      const allNavs = ['dashboard', 'ppto', 'ventas', 'comparativo', 'global', 'detalle-global', 'spn', 'historico', 'carga', 'parametros', 'gobierno-spn'];
+      const allNavs = ['ejecutivo', 'dashboard', 'comparativo', 'global', 'detalle-global', 'spn', 'historico', 'carga', 'parametros', 'gobierno-spn'];
       const titles = {
+        ejecutivo: ['DASHBOARD EJECUTIVO DE PRESUPUESTO Y PLANTA', 'Puente de decisión, matriz de riesgo operativo, concentración zonal y cobertura SPN'],
         dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Visión ejecutiva dual, comparativo zonal y simulador de metas de productividad'],
         ppto: ['ANÁLISIS DETALLADO EN FUNCIÓN DEL PRESUPUESTO DE VENTAS', 'Dimensionamiento oficial para estructuración financiera y control del PPTO ANUAL'],
         ventas: ['ANÁLISIS DETALLADO EN FUNCIÓN DE VENTAS REALES (12M · 6M · ÚLTIMOS 2M)', 'Planta óptima operativa para seguimiento trimestral de zonas según evolución comercial'],
@@ -1336,6 +1338,7 @@
       });
 
       const esExplorador = ['ppto', 'ventas', 'comparativo'].includes(tab);
+      document.getElementById('view-ejecutivo').classList.toggle('hidden', tab !== 'ejecutivo');
       document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
       document.getElementById('view-explorador-dual').classList.toggle('hidden', !esExplorador);
       document.getElementById('view-global').classList.toggle('hidden', tab !== 'global');
@@ -1349,7 +1352,9 @@
       document.getElementById('page-title').innerText = titles[tab][0];
       document.getElementById('page-subtitle').innerText = titles[tab][1];
 
-      if (esExplorador) {
+      if (tab === 'ejecutivo') {
+        cargarDashboardEjecutivo();
+      } else if (esExplorador) {
         modoExplorador = tab;
         configurarCabeceraExplorador(tab);
         cargarPDVs();
