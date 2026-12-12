@@ -574,7 +574,8 @@
               <span>🧭 Distribución de Conceptos en el Contexto Seleccionado</span>
               <span class="text-[11px] bg-copgreen-800 px-2.5 py-0.5 rounded-full">Clic para filtrar tabla</span>
             </div>
-            <div id="dg-cards-participacion" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 items-center"></div>
+            <div id="dg-cards-participacion" class="p-5 pb-3 grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 items-center"></div>
+            <div id="dg-cards-analisis" class="px-5 pb-4 pt-2.5 border-t border-slate-100 bg-slate-50/60 text-[11px] text-slate-700 leading-snug"></div>
           </section>
         </div>
 
@@ -2312,6 +2313,42 @@
         ].sort((a, b) => b.c - a.c);
         const dom = conceptos[0];
         elPieInt.innerHTML = `<b>Lectura:</b> <b>${dom.nombre}</b> concentra la mayor participación con <b>${dom.c}</b> de <b>${d.total_pdvs_contexto}</b> PDVs (<b>${dom.pct}%</b>) en el contexto seleccionado.`;
+      }
+
+      // Micro-lectura por tarjeta + Análisis Gerencial Consolidado
+      const microLecturas = [
+        'Prioridad alta · Evaluar refuerzo de planta por sobrecarga comercial.',
+        'Seguimiento activo · Validar consolidación antes de ampliar dotación.',
+        'Foco de control · Contener ampliaciones y auditar brecha P&G.',
+        'Operación controlada · Mantener dotación actual sin ajustes.'
+      ];
+      document.querySelectorAll('#dg-cards-participacion > div').forEach((card, idx) => {
+        if (microLecturas[idx] && !card.querySelector('.dg-micro-lectura')) {
+          const pEl = document.createElement('p');
+          pEl.className = 'dg-micro-lectura mt-2 pt-1.5 border-t border-slate-200/70 text-[11px] text-slate-600 leading-tight';
+          pEl.textContent = microLecturas[idx];
+          card.appendChild(pEl);
+        }
+      });
+
+      const elCardsAnalisis = document.getElementById('dg-cards-analisis');
+      if (elCardsAnalisis) {
+        const totCtx = Number(d.total_pdvs_contexto || 0);
+        const expCount = Number(p.VENTA_SUPERA_PPTO.count || 0) + Number(p.ACELERACION_COMERCIAL.count || 0);
+        const expPct = totCtx > 0 ? ((expCount / totCtx) * 100).toFixed(1).replace('.', ',') : '0,0';
+        const enfCount = Number(p.ENFRIAMIENTO_RIESGO_PYG.count || 0);
+        const enfPct = String(p.ENFRIAMIENTO_RIESGO_PYG.pct || 0).replace('.', ',');
+        const estCount = Number(p.ESTABLE_ALINEADO.count || 0);
+        const estPct = String(p.ESTABLE_ALINEADO.pct || 0).replace('.', ',');
+
+        let recomendacion = 'Mantener equilibrio operativo y seguimiento mensual por zona.';
+        if (totCtx > 0 && (enfCount / totCtx) >= 0.5) {
+          recomendacion = 'Priorizar contención de planta y revisión de P&G en las zonas con mayor enfriamiento.';
+        } else if (totCtx > 0 && (expCount / totCtx) >= 0.35) {
+          recomendacion = 'Evaluar redistribución o refuerzo de planta en los PDVs con presión comercial alcista.';
+        }
+
+        elCardsAnalisis.innerHTML = `<b>Análisis Gerencial:</b> El bloque en expansión (<b>${expCount} PDVs · ${expPct}%</b>) contrasta frente a <b>${enfCount} PDVs (${enfPct}%)</b> en enfriamiento y <b>${estCount} (${estPct}%)</b> estables. <b>Acción sugerida:</b> ${recomendacion}`;
       }
 
       currentDetalleGlobalItems = d.items;
