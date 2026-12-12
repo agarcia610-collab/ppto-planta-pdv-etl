@@ -492,7 +492,7 @@
         <!-- Gráfico Comparativo Ventas/Dotación + Tabla Consolidada Dual por Zona -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm">
-            📋 Síntesis Ejecutiva por Zona: Presupuesto P&G vs. Planta Óptima por Ventas (Pulso 6M y 2M)
+            📋 Síntesis Ejecutiva por Zona: Presupuesto P&G vs. Planta Óptima por Ventas (PROM 6M y 2M)
           </div>
           <div class="p-5">
             <div class="overflow-x-auto border border-slate-200 rounded-lg">
@@ -503,8 +503,8 @@
                   <th class="py-3 px-3 text-right"># PDV</th>
                   <th class="py-3 px-3 text-right">PPTO Venta Mes</th>
                   <th class="py-3 px-3 text-right">Venta Prom 12M</th>
-                  <th class="py-3 px-3 text-right">Pulso Últ. 6 Meses</th>
-                  <th class="py-3 px-3 text-right">Pulso Últ. 2 Meses</th>
+                  <th class="py-3 px-3 text-right">PROM Últ. 6 Meses</th>
+                  <th class="py-3 px-3 text-right">PROM Últ. 2 Meses</th>
                   <th class="py-3 px-3 text-right">Planta Real</th>
                   <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta P&G (PPTO)</th>
                   <th class="py-3 px-3 text-right font-bold text-teal-800">Planta Óptima (Venta)</th>
@@ -593,8 +593,8 @@
                   <th class="py-3 px-3 min-w-[120px]">Ciudad</th>
                   <th class="py-3 px-3 text-right">PPTO Venta Mes</th>
                   <th class="py-3 px-3 text-right">Venta Prom 12M</th>
-                  <th class="py-3 px-3 text-right">Pulso Últ. 6 Meses</th>
-                  <th class="py-3 px-3 text-right">Pulso Últ. 2 Meses</th>
+                  <th class="py-3 px-3 text-right">PROM Últ. 6 Meses</th>
+                  <th class="py-3 px-3 text-right">PROM Últ. 2 Meses</th>
                   <th class="py-3 px-3 text-right">Planta Real</th>
                   <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta P&G (PPTO)</th>
                   <th class="py-3 px-3 text-right font-bold text-teal-800">Planta Óptima (Venta)</th>
@@ -1046,7 +1046,7 @@
             <span id="mdl-vta-6m" class="font-mono font-bold text-slate-800"></span>
           </div>
           <div>
-            <span class="text-[10px] text-indigo-700 uppercase font-bold block">Pulso Últ. 2M</span>
+            <span class="text-[10px] text-indigo-700 uppercase font-bold block">PROM Últ. 2M</span>
             <span id="mdl-vta-2m" class="font-mono font-extrabold text-indigo-700"></span>
           </div>
         </div>
@@ -1620,7 +1620,7 @@
         grid.innerHTML = `
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PDVs Selección</div><div class="text-lg font-extrabold mt-0.5">${t.num_pdvs.toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-teal-700 uppercase font-bold">Venta Prom 12M</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">$${Math.round(t.vta_real_12m).toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-indigo-700 uppercase font-bold">Pulso Últ. 2 Meses</div><div class="text-lg font-extrabold text-indigo-700 mt-0.5">$${Math.round(t.vta_ultimos_2m).toLocaleString()}</div></div>
+          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-indigo-700 uppercase font-bold">PROM Últ. 2 Meses</div><div class="text-lg font-extrabold text-indigo-700 mt-0.5">$${Math.round(t.vta_ultimos_2m).toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Planta Real</div><div class="text-lg font-extrabold mt-0.5">${t.planta_real.toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border-2 border-teal-600/40"><div class="text-[10px] text-teal-700 uppercase font-extrabold">Óptimo Base Ventas</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">${t.planta_final_vtar.toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Var. vs Real</div><div class="text-lg font-extrabold mt-0.5 ${vNeta > 0 ? 'text-amber-700' : 'text-teal-700'}">${vNeta > 0 ? '+' : ''}${vNeta.toFixed(1)}</div></div>
@@ -1683,7 +1683,7 @@
             <th class="py-2.5 px-2.5 whitespace-nowrap">Formato</th>
             <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Venta Prom 12M</th>
             <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Últ. 6M (Tend.)</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Últ. 2M (Pulso)</th>
+            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Últ. 2M (PROM)</th>
             <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Planta Real</th>
             <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Óptimo Venta</th>
             <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Var. vs Real</th>
@@ -1703,8 +1703,8 @@
             <th class="py-3 px-2.5 text-right whitespace-nowrap text-copgreen-800">PPTO Vts sin 24H</th>
             <th class="py-3 px-2.5 text-right whitespace-nowrap font-extrabold text-copgreen-900">PPTO Vta Mes</th>
             <th class="py-3 px-2.5 text-right whitespace-nowrap">Venta Prom 12M</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap">Pulso Últ. 6M</th>
-            <th class="py-3 px-2.5 text-right whitespace-nowrap">Pulso Últ. 2M</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">PROM Últ. 6M</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">PROM Últ. 2M</th>
             <th class="py-3 px-2.5 text-right whitespace-nowrap">Real</th>
             <th class="py-3 px-2.5 text-right bg-copgreen-50 text-copgreen-900 whitespace-nowrap">Sug. PPTO</th>
             <th class="py-3 px-2.5 text-right bg-teal-50 text-teal-900 whitespace-nowrap">Sug. Venta</th>
@@ -2141,7 +2141,7 @@
       document.getElementById('mdl-ref-vtar').innerText = p.planta_calc_vtar;
 
       document.getElementById('mdl-tendencia-pill').innerHTML =
-        `Tendencia 6M: ${badgeTendencia(p.tendencia_6m_pct)} &nbsp;|&nbsp; Pulso 2M: ${badgeTendencia(p.impulso_2m_pct)}`;
+        `Tendencia 6M: ${badgeTendencia(p.tendencia_6m_pct)} &nbsp;|&nbsp; PROM 2M: ${badgeTendencia(p.impulso_2m_pct)}`;
 
       document.getElementById('mdl-real-adm').innerText = `Real: ${p.real_admon} | PPTO: ${p.sug_ppto_admon} | Vta: ${p.sug_vtar_admon}`;
       document.getElementById('mdl-real-sub').innerText = `Real: ${p.real_subadmon} | PPTO: ${p.sug_ppto_subadmon} | Vta: ${p.sug_vtar_subadmon}`;
