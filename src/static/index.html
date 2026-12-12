@@ -3885,8 +3885,70 @@ function _fmtNum(v, dec = 1) {
         });
         ejCharts.comp = new Chart(document.getElementById('ej-c-composicion'), {
           type: 'doughnut',
-          data: { labels: ['Planta Fija Def.', 'SPN Definitivo'], datasets: [{ data: [k.e3_fija, k.e3_spn], backgroundColor: ['#6AA84F', '#D9EAD3'], borderColor: ['#38761D', '#6AA84F'], borderWidth: 2, hoverOffset: 6 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }, plugins: [ejDataLabelsPlugin]
+          data: {
+            labels: ['Planta Fija Def.', 'SPN Definitivo'],
+            datasets: [{
+              data: [k.e3_fija, k.e3_spn],
+              backgroundColor: ['#6AA84F', '#D9EAD3'],
+              borderColor: '#ffffff',
+              borderWidth: 2,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '52%',
+            layout: { padding: { top: 22, bottom: 10, left: 32, right: 32 } },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { boxWidth: 12, padding: 14, font: { size: 11, weight: '600' } }
+              }
+            }
+          },
+          plugins: [{
+            id: 'ejCompCalloutLabels',
+            afterDatasetsDraw(chart) {
+              const { ctx } = chart;
+              const ds = chart.data.datasets[0];
+              const meta = chart.getDatasetMeta(0);
+              const tot = (ds.data || []).reduce((a, b) => a + Number(b || 0), 0);
+              if (!tot) return;
+              ctx.save();
+              ctx.font = 'bold 11px sans-serif';
+              ctx.textBaseline = 'middle';
+              meta.data.forEach((arc, i) => {
+                const val = Number(ds.data[i] || 0);
+                if (val <= 0) return;
+                const pct = ((val / tot) * 100).toFixed(1).replace('.', ',') + '%';
+                const angle = (arc.startAngle + arc.endAngle) / 2;
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+                const r0 = arc.outerRadius;
+                const r1 = r0 + 12;
+                const x0 = arc.x + cos * r0;
+                const y0 = arc.y + sin * r0;
+                const x1 = arc.x + cos * r1;
+                const y1 = arc.y + sin * r1;
+                const isRight = cos >= 0;
+                const x2 = x1 + (isRight ? 12 : -12);
+
+                ctx.beginPath();
+                ctx.moveTo(x0, y0);
+                ctx.lineTo(x1, y1);
+                ctx.lineTo(x2, y1);
+                ctx.strokeStyle = '#38761D';
+                ctx.lineWidth = 1.1;
+                ctx.stroke();
+
+                ctx.fillStyle = '#1e293b';
+                ctx.textAlign = isRight ? 'left' : 'right';
+                ctx.fillText(pct, x2 + (isRight ? 4 : -4), y1);
+              });
+              ctx.restore();
+            }
+          }]
         });
         ejCharts.pr = new Chart(document.getElementById('ej-c-ppto-real'), {
           type: 'bar',
