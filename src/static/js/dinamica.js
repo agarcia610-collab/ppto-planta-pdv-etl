@@ -2,6 +2,10 @@
 let detalleGlobalPieChart = null;
 let currentDetalleGlobalItems = [];
 let paginaActualDG = 1;
+let dgTotalPdvsPorCiudad = {};
+let currentResumenCiudadesDG = [];
+let paginaActualCiudadDG = 1;
+const ITEMS_CIUDAD_DG = 15;
 
 function cambiarPaginaDG(nuevaPagina) {
       const totalPaginas = Math.max(1, Math.ceil(currentDetalleGlobalItems.length / ITEMS_POR_PAGINA));
@@ -55,7 +59,7 @@ function cambiarPaginaDG(nuevaPagina) {
         const pctEnZona = totZ > 0 ? ((g.pdvs / totZ) * 100).toFixed(1) + '%' : '—';
         const pctEnTarjeta = totalTarjeta > 0 ? ((g.pdvs / totalTarjeta) * 100).toFixed(1) + '%' : '0.0%';
         return `
-        <tr class="hover:bg-slate-50 cursor-pointer transition" data-zona="${g.zona}" onclick="document.getElementById('dg-filtro-zona').value=this.dataset.zona; poblarSelectorCiudadesDG(this.dataset.zona); cargarDetalleGlobal();">
+        <tr class="hover:bg-slate-50 cursor-pointer transition" data-zona="${g.zona}" onclick="document.getElementById('dg-filtro-zona').value=this.dataset.zona; alCambiarZonaDG();">
           <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${g.zona}</td>
           <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
           <td class="py-2.5 px-3 text-right font-mono font-semibold text-copgreen-700" title="${g.pdvs} de ${totZ || '?'} PDVs en ${g.zona}">${pctEnZona}</td>
@@ -339,6 +343,7 @@ function cambiarPaginaDG(nuevaPagina) {
       }
 
       dgTotalPdvsPorZona = d.totales_por_zona || {};
+      dgTotalPdvsPorCiudad = d.totales_por_ciudad || {};
       currentDetalleGlobalItems = d.items;
       paginaActualDG = 1;
       document.getElementById('dg-contador-tabla').innerText = `${d.total_filtrados} PDVs encontrados`;
@@ -347,6 +352,7 @@ function cambiarPaginaDG(nuevaPagina) {
 
     function renderizarTablaDetalleGlobal() {
       if (typeof renderizarTablaResumenZonaDG === 'function') renderizarTablaResumenZonaDG(currentDetalleGlobalItems || []);
+      if (typeof renderizarTablaResumenCiudadDG === 'function') renderizarTablaResumenCiudadDG(currentDetalleGlobalItems || [], true);
       const startIdx = (paginaActualDG - 1) * ITEMS_POR_PAGINA;
       const pageItems = currentDetalleGlobalItems.slice(startIdx, startIdx + ITEMS_POR_PAGINA);
 
@@ -371,3 +377,107 @@ function cambiarPaginaDG(nuevaPagina) {
 
       renderizarControlesPaginacion('paginacion-detalle-global', paginaActualDG, currentDetalleGlobalItems.length, 'cambiarPaginaDG');
     }
+
+function cambiarPaginaCiudadDG(nuevaPagina) {
+  const totalPaginas = Math.max(1, Math.ceil(currentResumenCiudadesDG.length / ITEMS_CIUDAD_DG));
+  paginaActualCiudadDG = Math.min(Math.max(1, nuevaPagina), totalPaginas);
+  renderizarTablaResumenCiudadDG(currentDetalleGlobalItems || [], false);
+}
+
+function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
+  const tbody = document.getElementById('tbody-resumen-ciudad-dg');
+  const badge = document.getElementById('dg-contador-ciudades');
+  if (!tbody) return;
+  if (!items || !items.length) {
+    currentResumenCiudadesDG = [];
+    paginaActualCiudadDG = 1;
+    if (badge) badge.textContent = '0 Ciudades';
+    tbody.innerHTML = '<tr><td colspan="12" class="py-6 text-center text-slate-400">Sin datos para agrupar por ciudad con los filtros actuales.</td></tr>';
+    if (typeof renderizarControlesPaginacion === 'function') {
+      renderizarControlesPaginacion('paginacion-resumen-ciudad-dg', 1, 0, 'cambiarPaginaCiudadDG', 'Ciudades');
+    }
+    return;
+  }
+
+  const grupos = {};
+  items.forEach(r => {
+    const c = String(r.ciudad || 'SIN CIUDAD').trim();
+    const key = c.toUpperCase();
+    if (!grupos[key]) {
+      grupos[key] = { ciudad: c, key, pdvs: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 };
+    }
+    const g = grupos[key];
+    g.pdvs += 1;
+    g.ppto += Number(r.ppto_vta_total_mes || 0);
+    g.v12  += Number(r.vta_real_prom_mes || 0);
+    g.v6   += Number(r.vta_prom_ultimos_6m || 0);
+    g.v2   += Number(r.vta_prom_ultimos_2m || 0);
+    g.real += Number(r.planta_real_sin_medicos || 0);
+    g.pyg  += Number(r.planta_final_base_ppto || 0);
+    g.opt  += Number(r.planta_final_base_vtar || 0);
+    g.brecha += Number(r.brecha_planta || 0);
+  });
+
+  const filas = Object.values(grupos).sort((a, b) => b.pdvs - a.pdvs);
+  currentResumenCiudadesDG = filas;
+  if (resetPagina) paginaActualCiudadDG = 1;
+
+  const totalPaginas = Math.max(1, Math.ceil(filas.length / ITEMS_CIUDAD_DG));
+  if (paginaActualCiudadDG > totalPaginas) paginaActualCiudadDG = totalPaginas;
+
+  if (badge) badge.textContent = `${filas.length} Ciudades`;
+
+  const mapaTotCiudad = dgTotalPdvsPorCiudad || {};
+  const tot = filas.reduce((a, g) => ({
+    pdvs: a.pdvs + g.pdvs,
+    totCiudad: a.totCiudad + Number(mapaTotCiudad[g.key] || 0),
+    ppto: a.ppto + g.ppto, v12: a.v12 + g.v12, v6: a.v6 + g.v6, v2: a.v2 + g.v2,
+    real: a.real + g.real, pyg: a.pyg + g.pyg, opt: a.opt + g.opt, brecha: a.brecha + g.brecha
+  }), { pdvs: 0, totCiudad: 0, ppto: 0, v12: 0, v6: 0, v2: 0, real: 0, pyg: 0, opt: 0, brecha: 0 });
+
+  const calcPct = (num, den) => den > 0 ? ((num - den) / den) * 100 : 0;
+  const inicio = (paginaActualCiudadDG - 1) * ITEMS_CIUDAD_DG;
+  const paginaFilas = filas.slice(inicio, inicio + ITEMS_CIUDAD_DG);
+
+  const htmlFilas = paginaFilas.map(g => {
+    const totC = Number(mapaTotCiudad[g.key] || 0);
+    const pctCiudad = totC > 0 ? ((g.pdvs / totC) * 100).toFixed(1) + '%' : '-';
+    const pctTarjeta = tot.pdvs > 0 ? ((g.pdvs / tot.pdvs) * 100).toFixed(1) + '%' : '0.0%';
+    return `
+      <tr class="hover:bg-slate-50 cursor-pointer transition" data-ciudad="${g.ciudad}" onclick="document.getElementById('dg-filtro-ciudad').value=this.dataset.ciudad; cargarDetallePDVGlobal();">
+        <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${g.ciudad}</td>
+        <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
+        <td class="py-2.5 px-3 text-right font-mono font-bold text-copgreen-700">${pctCiudad}</td>
+        <td class="py-2.5 px-3 text-right font-mono text-slate-600">${pctTarjeta}</td>
+        <td class="py-2.5 px-3 text-right font-mono text-slate-700">$${Math.round(g.ppto).toLocaleString()}</td>
+        <td class="py-2.5 px-3 text-right font-mono text-slate-700">$${Math.round(g.v12).toLocaleString()}</td>
+        <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(g.v6).toLocaleString()} ${badgeTendencia(calcPct(g.v6, g.v12))}</td>
+        <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(g.v2).toLocaleString()} ${badgeTendencia(calcPct(g.v2, g.v12))}</td>
+        <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-800">${g.real.toFixed(1).replace('.0', '')}</td>
+        <td class="py-2.5 px-3 text-right font-mono font-bold text-copgreen-700">${g.pyg.toFixed(1).replace('.0', '')}</td>
+        <td class="py-2.5 px-3 text-right font-mono font-bold text-teal-700">${g.opt.toFixed(1).replace('.0', '')}</td>
+        <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(g.brecha.toFixed(1)))}</td>
+      </tr>`;
+  }).join('');
+
+  const pctTotalEnCiudades = tot.totCiudad > 0 ? ((tot.pdvs / tot.totCiudad) * 100).toFixed(1) + '%' : '-';
+  tbody.innerHTML = htmlFilas + `
+    <tr class="bg-slate-100/90 font-bold text-slate-800 border-t-2 border-slate-300">
+      <td class="py-2.5 px-3">TOTAL CONSOLIDADO</td>
+      <td class="py-2.5 px-3 text-right font-mono">${tot.pdvs}</td>
+      <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">${pctTotalEnCiudades}</td>
+      <td class="py-2.5 px-3 text-right font-mono">100.0%</td>
+      <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.ppto).toLocaleString()}</td>
+      <td class="py-2.5 px-3 text-right font-mono">$${Math.round(tot.v12).toLocaleString()}</td>
+      <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v6).toLocaleString()} ${badgeTendencia(calcPct(tot.v6, tot.v12))}</td>
+      <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(tot.v2).toLocaleString()} ${badgeTendencia(calcPct(tot.v2, tot.v12))}</td>
+      <td class="py-2.5 px-3 text-right font-mono">${tot.real.toFixed(1).replace('.0', '')}</td>
+      <td class="py-2.5 px-3 text-right font-mono text-copgreen-800">${tot.pyg.toFixed(1).replace('.0', '')}</td>
+      <td class="py-2.5 px-3 text-right font-mono text-teal-800">${tot.opt.toFixed(1).replace('.0', '')}</td>
+      <td class="py-2.5 px-3 text-right">${badgeVariacion(Number(tot.brecha.toFixed(1)))}</td>
+    </tr>`;
+
+  if (typeof renderizarControlesPaginacion === 'function') {
+    renderizarControlesPaginacion('paginacion-resumen-ciudad-dg', paginaActualCiudadDG, filas.length, 'cambiarPaginaCiudadDG', 'Ciudades');
+  }
+}

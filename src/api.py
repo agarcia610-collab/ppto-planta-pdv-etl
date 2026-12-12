@@ -1212,6 +1212,10 @@ def obtener_detalle_pdv_global(
         str(k).strip().upper(): int(v)
         for k, v in df_ctx["zona"].fillna("SIN ZONA").value_counts().items()
     }
+    totales_por_ciudad = {
+        str(k).strip().upper(): int(v)
+        for k, v in df_ctx["ciudad"].fillna("SIN CIUDAD").value_counts().items()
+    }
 
     return {
         "contexto": " · ".join([p for p in [f"Zona: {zona}" if zona else "", f"Ciudad: {ciudad}" if ciudad else ""] if p]) or "Consolidado Nacional",
@@ -1219,6 +1223,7 @@ def obtener_detalle_pdv_global(
         "total_filtrados": int(len(df_filt)),
         "participacion": participacion,
         "totales_por_zona": totales_por_zona,
+        "totales_por_ciudad": totales_por_ciudad,
         "items": df_filt[cols_exist].head(limit).fillna(0).to_dict(orient="records"),
     }
 

@@ -612,6 +612,38 @@
         </section>
 
         <!-- Tabla de PDVs -->
+        <!-- Tabla Resumen por Ciudad (GroupBy Ciudad con Paginación 15) -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap justify-between items-center gap-2">
+            <span class="font-bold text-sm">🏙️ Resumen por Ciudad (Agrupado según Tarjeta y Filtros Activos)</span>
+            <span id="dg-contador-ciudades" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">0 Ciudades</span>
+          </div>
+          <div class="p-5">
+            <div class="overflow-auto max-h-[460px] border border-slate-200 rounded-lg">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] tracking-wider sticky top-0 z-10 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3 font-bold">Ciudad</th>
+                    <th class="py-2.5 px-3 font-bold text-right">PDVs</th>
+                    <th class="py-2.5 px-3 font-bold text-right">Part. % Ciudad</th>
+                    <th class="py-2.5 px-3 font-bold text-right">Part. % Tarjeta</th>
+                    <th class="py-2.5 px-3 font-bold text-right">PPTO Venta Mes</th>
+                    <th class="py-2.5 px-3 font-bold text-right">Venta Prom 12M</th>
+                    <th class="py-2.5 px-3 font-bold text-right">Prom Últ. 6 Meses</th>
+                    <th class="py-2.5 px-3 font-bold text-right">Prom Últ. 2 Meses</th>
+                    <th class="py-2.5 px-3 font-bold text-right">Planta Real</th>
+                    <th class="py-2.5 px-3 font-bold text-right">Planta P&amp;G (PPTO)</th>
+                    <th class="py-2.5 px-3 font-bold text-right">Planta Óptima (Venta)</th>
+                    <th class="py-2.5 px-3 font-bold text-right">Brecha (PPTO - Vta)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-resumen-ciudad-dg" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div id="paginacion-resumen-ciudad-dg" class="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs"></div>
+          </div>
+        </section>
+
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap justify-between items-center gap-2">
             <span class="font-bold text-sm">🏪 Detalle por Punto de Venta: Presupuesto P&G vs. Planta Óptima por Ventas</span>
@@ -1251,7 +1283,7 @@
     const ITEMS_POR_PAGINA = 15;
     let paginaActualExp = 1;
 
-    function renderizarControlesPaginacion(containerId, paginaActual, totalItems, fnCambio) {
+    function renderizarControlesPaginacion(containerId, paginaActual, totalItems, fnCambio, etiqueta = 'PDVs') {
       const el = document.getElementById(containerId);
       if (!el) return;
       if (totalItems === 0) {
@@ -1268,7 +1300,7 @@
 
       el.innerHTML = `
         <div class="text-slate-500 font-medium">
-          Mostrando <strong class="text-slate-800">${inicio}–${fin}</strong> de <strong class="text-slate-800">${totalItems}</strong> PDVs
+          Mostrando <strong class="text-slate-800">${inicio}–${fin}</strong> de <strong class="text-slate-800">${totalItems}</strong> ${etiqueta}
         </div>
         <div class="flex items-center gap-1.5">
           <button type="button" ${paginaActual <= 1 ? 'disabled' : `onclick="${fnCambio}(1)"`} class="${btnBase} ${paginaActual <= 1 ? btnOff : btnOn}">« Primera</button>
