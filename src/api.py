@@ -1208,11 +1208,17 @@ def obtener_detalle_pdv_global(
     ]
     cols_exist = [c for c in cols if c in df_filt.columns]
 
+    totales_por_zona = {
+        str(k).strip().upper(): int(v)
+        for k, v in df_ctx["zona"].fillna("SIN ZONA").value_counts().items()
+    }
+
     return {
         "contexto": " · ".join([p for p in [f"Zona: {zona}" if zona else "", f"Ciudad: {ciudad}" if ciudad else ""] if p]) or "Consolidado Nacional",
         "total_pdvs_contexto": total_ctx,
         "total_filtrados": int(len(df_filt)),
         "participacion": participacion,
+        "totales_por_zona": totales_por_zona,
         "items": df_filt[cols_exist].head(limit).fillna(0).to_dict(orient="records"),
     }
 

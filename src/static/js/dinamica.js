@@ -10,47 +10,13 @@ function cambiarPaginaDG(nuevaPagina) {
     }
 
     let dgTotalPdvsPorZona = {};
-    let dgCargandoTotalesZona = false;
-
-    function _obtenerMapaTotalesZonaDG() {
-      if (Object.keys(dgTotalPdvsPorZona).length) return dgTotalPdvsPorZona;
-      if (typeof ejUltimoPayload !== 'undefined' && ejUltimoPayload?.zonas?.length) {
-        ejUltimoPayload.zonas.forEach(z => {
-          dgTotalPdvsPorZona[String(z.zona || '').trim().toUpperCase()] = Number(z.tiendas || 0);
-        });
-      }
-      return dgTotalPdvsPorZona;
-    }
-
-    async function _asegurarTotalesZonaDG() {
-      if (Object.keys(_obtenerMapaTotalesZonaDG()).length || dgCargandoTotalesZona) return;
-      dgCargandoTotalesZona = true;
-      try {
-        const resp = await fetch('/api/dashboard/ejecutivo');
-        if (resp.ok) {
-          const d = await resp.json();
-          (d.zonas || []).forEach(z => {
-            dgTotalPdvsPorZona[String(z.zona || '').trim().toUpperCase()] = Number(z.tiendas || 0);
-          });
-          if (typeof currentDetalleGlobalItems !== 'undefined') {
-            renderizarTablaResumenZonaDG(currentDetalleGlobalItems || []);
-          }
-        }
-      } catch (e) {
-        console.error('Error cargando totales por zona:', e);
-      } finally {
-        dgCargandoTotalesZona = false;
-      }
-    }
-
     function renderizarTablaResumenZonaDG(items) {
       const tbody = document.getElementById('tabla-resumen-zona-dg');
       const tfoot = document.getElementById('tfoot-resumen-zona-dg');
       const badge = document.getElementById('dg-contador-zonas');
       if (!tbody || !tfoot) return;
 
-      const mapaTotZona = _obtenerMapaTotalesZonaDG();
-      if (!Object.keys(mapaTotZona).length) _asegurarTotalesZonaDG();
+      const mapaTotZona = dgTotalPdvsPorZona || {};
 
       const grupos = {};
       (items || []).forEach(r => {
@@ -372,6 +338,7 @@ function cambiarPaginaDG(nuevaPagina) {
         elCardsAnalisis.innerHTML = `<b>Análisis Gerencial:</b> El bloque en expansión (<b>${expCount} PDVs · ${expPct}%</b>) contrasta frente a <b>${enfCount} PDVs (${enfPct}%)</b> en enfriamiento y <b>${estCount} (${estPct}%)</b> estables. <b>Acción sugerida:</b> ${recomendacion}`;
       }
 
+      dgTotalPdvsPorZona = d.totales_por_zona || {};
       currentDetalleGlobalItems = d.items;
       paginaActualDG = 1;
       document.getElementById('dg-contador-tabla').innerText = `${d.total_filtrados} PDVs encontrados`;
