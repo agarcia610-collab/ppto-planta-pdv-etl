@@ -217,6 +217,28 @@ def calcular_spn_completo() -> dict[str, Any]:
     for c in cols_dist[1:]:
         df_pdv_spn[c] = np.where(df_pdv_spn["entra_distribucion"], df_pdv_spn[c].fillna(0.0), 0.0)
 
+    # Reconciliación exacta de residuo de redondeo por cluster y cargo (garantiza sumas enteras exactas)
+    _cl_targets = clusters.set_index("cluster_id")
+    for _pref in ("ppto", "vtar", "sug_ppto"):
+        for _cargo in ("admon", "asesor", "auxiliar"):
+            _col_dist = f"dist_{_cargo}_{_pref}"
+            _col_spn = f"spn_{_cargo}_{_pref}"
+            for _cid, _grp in df_pdv_spn[df_pdv_spn["entra_distribucion"]].groupby("cluster_id", sort=False):
+                if _cid not in _cl_targets.index:
+                    continue
+                _objetivo = float(_cl_targets.at[_cid, _col_spn])
+                _actual = float(_grp[_col_dist].sum())
+                _diff = round(_objetivo - _actual, 4)
+                if abs(_diff) >= 1e-6:
+                    _first_idx = _grp.index[0]
+                    df_pdv_spn.at[_first_idx, _col_dist] = round(float(df_pdv_spn.at[_first_idx, _col_dist]) + _diff, 4)
+        df_pdv_spn[f"dist_total_{_pref}"] = np.round(
+            df_pdv_spn[f"dist_admon_{_pref}"]
+            + df_pdv_spn[f"dist_asesor_{_pref}"]
+            + df_pdv_spn[f"dist_auxiliar_{_pref}"],
+            4,
+        )
+
     # Totales para Financiero (Planta Fija + Fracción SPN distribuida)
     df_pdv_spn["sug_ppto_planta_act"] = np.where(df_pdv_spn["activo_operacion"], df_pdv_spn["planta_calc_ppto"].fillna(0.0), 0.0)
     df_pdv_spn["fin_total_ppto"] = np.round(df_pdv_spn["ppto_planta_act"] + df_pdv_spn["dist_total_ppto"], 4)
@@ -594,9 +616,9 @@ def generar_excel_talento_humano(df_pdv_spn: pd.DataFrame, prefijo: str = "ppto"
 
     # Fila 1: Totales generales de columnas E..U
     fila1_vals = {
-        5: tot_e, 6: tot_f, 7: tot_g, 8: tot_h, 9: tot_i, 10: tot_j,
-        11: tot_k, 12: tot_l, 13: tot_m, 14: tot_n, 15: tot_o, 16: tot_p,
-        17: tot_q, 18: tot_r, 19: tot_s, 20: tot_t, 21: tot_u,
+        5: round(tot_e, 4), 6: round(tot_f, 4), 7: round(tot_g, 4), 8: round(tot_h, 4), 9: round(tot_i, 4), 10: round(tot_j, 4),
+        11: round(tot_k, 4), 12: round(tot_l, 4), 13: round(tot_m, 4), 14: round(tot_n, 4), 15: round(tot_o, 4), 16: round(tot_p, 4),
+        17: round(tot_q, 4), 18: round(tot_r, 4), 19: round(tot_s, 4), 20: round(tot_t, 4), 21: round(tot_u, 4),
     }
     for col_idx in range(1, 22):
         c1 = ws.cell(1, col_idx, fila1_vals.get(col_idx))
