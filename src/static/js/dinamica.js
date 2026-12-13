@@ -103,7 +103,7 @@ function cambiarPaginaDG(nuevaPagina) {
             <span class="font-mono">Prom 6M: <b>$${Math.round(tot.v6).toLocaleString()}</b> ${badgeTendencia(calcPct(tot.v6, tot.v12))}</span>
             <span class="font-mono">Prom 2M: <b>$${Math.round(tot.v2).toLocaleString()}</b> ${badgeTendencia(calcPct(tot.v2, tot.v12))}</span>
             <span class="font-mono">Real: <b>${tot.real.toFixed(1).replace('.0', '')}</b></span>
-            <span class="font-mono text-copgreen-800">P&G: <b>${tot.pyg.toFixed(1).replace('.0', '')}</b></span>
+            <span class="font-mono text-copgreen-800">Comercial: <b>${tot.pyg.toFixed(1).replace('.0', '')}</b></span>
             <span class="font-mono text-teal-800">Óptima Vta: <b>${tot.opt.toFixed(1).replace('.0', '')}</b></span>
             <span class="font-mono text-emerald-950 bg-emerald-100 px-2 py-0.5 rounded">Decisión Final: <b>${tot.dec.toFixed(1).replace('.0', '')}</b></span>
           </div>`;
@@ -174,7 +174,7 @@ function cambiarPaginaDG(nuevaPagina) {
       if (buscar) params.append('buscar', buscar);
 
       const resp = await fetch(`/api/detalle-pdv-global?${params.toString()}`);
-      if (!resp.ok) return mostrarToast('Error cargando Detalle PDV P&G vs Vta');
+      if (!resp.ok) return mostrarToast('Error cargando Detalle PDV PPTO vs Vta');
       const d = await resp.json();
 
       document.getElementById('dg-contexto-badge').innerText = d.contexto;
@@ -211,7 +211,7 @@ function cambiarPaginaDG(nuevaPagina) {
           labels: [
             `Venta > PPTO (${p.VENTA_SUPERA_PPTO.pct}%)`,
             `Aceleración 6M/2M (${p.ACELERACION_COMERCIAL.pct}%)`,
-            `Enfriamiento P&G (${p.ENFRIAMIENTO_RIESGO_PYG.pct}%)`,
+            `Enfriamiento Comercial (${p.ENFRIAMIENTO_RIESGO_PYG.pct}%)`,
             `Estables (${p.ESTABLE_ALINEADO.pct}%)`
           ],
           datasets: [{
@@ -358,7 +358,7 @@ function cambiarPaginaDG(nuevaPagina) {
       const microLecturas = [
         'Prioridad alta · Evaluar refuerzo de planta por sobrecarga comercial.',
         'Seguimiento activo · Validar consolidación antes de ampliar dotación.',
-        'Foco de control · Contener ampliaciones y auditar brecha P&G.',
+        'Foco de control · Contener ampliaciones y auditar brecha Comercial.',
         'Operación controlada · Mantener dotación actual sin ajustes.'
       ];
       document.querySelectorAll('#dg-cards-participacion > div').forEach((card, idx) => {
@@ -382,7 +382,7 @@ function cambiarPaginaDG(nuevaPagina) {
 
         let recomendacion = 'Mantener equilibrio operativo y seguimiento mensual por zona.';
         if (totCtx > 0 && (enfCount / totCtx) >= 0.5) {
-          recomendacion = 'Priorizar contención de planta y revisión de P&G en las zonas con mayor enfriamiento.';
+          recomendacion = 'Priorizar contención de planta y revisión Comercial en las zonas con mayor enfriamiento.';
         } else if (totCtx > 0 && (expCount / totCtx) >= 0.35) {
           recomendacion = 'Evaluar redistribución o refuerzo de planta en los PDVs con presión comercial alcista.';
         }
@@ -529,7 +529,7 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
         <span class="font-mono">Prom 6M: <b>$${Math.round(tot.v6).toLocaleString()}</b> ${badgeTendencia(calcPct(tot.v6, tot.v12))}</span>
         <span class="font-mono">Prom 2M: <b>$${Math.round(tot.v2).toLocaleString()}</b> ${badgeTendencia(calcPct(tot.v2, tot.v12))}</span>
         <span class="font-mono">Real: <b>${tot.real.toFixed(1).replace('.0', '')}</b></span>
-        <span class="font-mono text-copgreen-800">P&G: <b>${tot.pyg.toFixed(1).replace('.0', '')}</b></span>
+        <span class="font-mono text-copgreen-800">Comercial: <b>${tot.pyg.toFixed(1).replace('.0', '')}</b></span>
         <span class="font-mono text-teal-800">Óptima Vta: <b>${tot.opt.toFixed(1).replace('.0', '')}</b></span>
         <span class="font-mono text-emerald-950 bg-emerald-100 px-2 py-0.5 rounded">Decisión Final: <b>${tot.dec.toFixed(1).replace('.0', '')}</b></span>
       </div>`;
