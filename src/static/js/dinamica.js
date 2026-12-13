@@ -351,7 +351,7 @@ function cambiarPaginaDG(nuevaPagina) {
           { nombre: 'Estables y Alineadas', c: p.ESTABLE_ALINEADO.count, pct: p.ESTABLE_ALINEADO.pct }
         ].sort((a, b) => b.c - a.c);
         const dom = conceptos[0];
-        elPieInt.innerHTML = `<b>Lectura:</b> <b>${dom.nombre}</b> concentra la mayor participación con <b>${dom.c}</b> de <b>${d.total_pdvs_contexto}</b> PDVs (<b>${dom.pct}%</b>) en el contexto seleccionado.`;
+        elPieInt.innerHTML = `<b>Análisis:</b> <b>${dom.nombre}</b> concentra la mayor participación con <b>${dom.c}</b> de <b>${d.total_pdvs_contexto}</b> PDVs (<b>${dom.pct}%</b>) en el contexto seleccionado.`;
       }
 
       // Micro-lectura por tarjeta + Análisis Gerencial Consolidado

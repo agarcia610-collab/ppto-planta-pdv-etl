@@ -425,28 +425,28 @@ function _fmtNum(v, dec = 1) {
                 const elIntEsc = document.getElementById('ej-int-escenarios');
         if (elIntEsc) {
           const dif31 = Number(k.e3_total || 0) - Number(k.e1_total || 0);
-          elIntEsc.innerHTML = `<b>Lectura:</b> El Presupuesto Definitivo (<b>${_fmtNum(k.e3_total)}</b>) ajusta en <b>${_fmtSigned(dif31)}</b> personas el cálculo automático de ventas (${_fmtNum(k.e1_total)}).`;
+          elIntEsc.innerHTML = `<b>Análisis:</b> El Presupuesto Definitivo (<b>${_fmtNum(k.e3_total)}</b>) ajusta en <b>${_fmtSigned(dif31)}</b> personas el cálculo automático de ventas (${_fmtNum(k.e1_total)}).`;
         }
         const elIntComp = document.getElementById('ej-int-composicion');
         if (elIntComp) {
-          elIntComp.innerHTML = `<b>Lectura:</b> La planta fija concentra <b>${_fmtNum(k.e3_fija)}</b> cargos y el respaldo móvil SPN <b>${_fmtNum(k.e3_spn)}</b> (<b>${_fmtPct(k.participacion_spn_pct, false)}</b> del total).`;
+          elIntComp.innerHTML = `<b>Análisis:</b> La planta fija concentra <b>${_fmtNum(k.e3_fija)}</b> cargos y el respaldo móvil SPN <b>${_fmtNum(k.e3_spn)}</b> (<b>${_fmtPct(k.participacion_spn_pct, false)}</b> del total).`;
         }
         const elIntPr = document.getElementById('ej-int-ppto-real');
         if (elIntPr) {
           const estTxt = desvSel > 0.05 ? 'excedente' : (desvSel < -0.05 ? 'déficit' : 'equilibrio');
-          elIntPr.innerHTML = `<b>Lectura:</b> Operación real en <b>${_fmtNum(k.real_seleccionado)}</b> vs. <b>${_fmtNum(k.ppto_seleccionado)}</b> (${escCorto}), con <b>${estTxt}</b> de <b>${_fmtSigned(desvSel)}</b> (${_fmtPct(desvSelPct)}).`;
+          elIntPr.innerHTML = `<b>Análisis:</b> Operación real en <b>${_fmtNum(k.real_seleccionado)}</b> vs. <b>${_fmtNum(k.ppto_seleccionado)}</b> (${escCorto}), con <b>${estTxt}</b> de <b>${_fmtSigned(desvSel)}</b> (${_fmtPct(desvSelPct)}).`;
         }
         const elIntWf = document.getElementById('ej-int-waterfall');
         if (elIntWf) {
           const d21 = Number(k.e2_total || 0) - Number(k.e1_total || 0);
           const dF32 = Number(k.e3_fija || 0) - Number(k.e2_fija || 0);
           const dS32 = Number(k.e3_spn || 0) - Number(k.e2_spn || 0);
-          elIntWf.innerHTML = `<b>Lectura:</b> Pasar de PPTO Ventas a 12M varía <b>${_fmtSigned(d21)}</b>; las decisiones manuales suman <b>${_fmtSigned(dF32)}</b> en fija y <b>${_fmtSigned(dS32)}</b> en SPN.`;
+          elIntWf.innerHTML = `<b>Análisis:</b> Pasar de PPTO Ventas a 12M varía <b>${_fmtSigned(d21)}</b>; las decisiones manuales suman <b>${_fmtSigned(dF32)}</b> en fija y <b>${_fmtSigned(dS32)}</b> en SPN.`;
         }
         const elIntFmt = document.getElementById('ej-int-formatos');
         if (elIntFmt && fmts.length) {
           const topF = fmts[0];
-          elIntFmt.innerHTML = `<b>Lectura:</b> <b>${_fmtFormatoLabel(topF.formato)}</b> lidera con <b>${_fmtNum(topF.e3_total)}</b> presupuestados (${_fmtNum(topF.prom_tienda, 2)}/PDV) y brecha real de <b>${_fmtSigned(topF.diff_abs)}</b>.`;
+          elIntFmt.innerHTML = `<b>Análisis:</b> <b>${_fmtFormatoLabel(topF.formato)}</b> lidera con <b>${_fmtNum(topF.e3_total)}</b> presupuestados (${_fmtNum(topF.prom_tienda, 2)}/PDV) y brecha real de <b>${_fmtSigned(topF.diff_abs)}</b>.`;
         }
 
         const tiendaDestacada = (d.rankings?.excedentes?.[0] || d.rankings?.deficits?.[0] || d.tiendas?.[0]);

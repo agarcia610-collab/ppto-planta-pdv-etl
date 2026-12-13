@@ -50,7 +50,7 @@
       <div class="px-4 py-4 border-b border-white/15 flex items-center justify-between">
         <div id="sidebar-header-text" class="overflow-hidden">
           <h2 class="text-base font-extrabold tracking-tight leading-tight truncate">Planta PDV</h2>
-          <p class="text-[11px] text-emerald-100/90 truncate mt-0.5">P&G y Optimización Trimestral</p>
+          <p class="text-[11px] text-emerald-100/90 truncate mt-0.5">PPTO y Optimización Trimestral</p>
         </div>
         <button onclick="toggleSidebar()" title="Expandir / Contraer menú"
                 class="p-2 rounded-lg bg-copgreen-700 hover:bg-copgreen-800 text-white transition shrink-0">
@@ -133,7 +133,7 @@
     <div class="p-3 border-t border-white/15 text-[11px] text-emerald-100/80 space-y-2">
       <div class="sidebar-label px-2">
         <div class="font-semibold text-white">PostgreSQL · Suite v3.0</div>
-        <div>Gobierno Dual P&G / Comercial</div>
+        <div>Gobierno - PPTO / Comercial</div>
       </div>
       <a href="/docs" target="_blank"
          class="flex items-center justify-center gap-2 w-full bg-copgreen-800 hover:bg-copgreen-900 text-white py-2 px-2 rounded-lg font-semibold transition">
@@ -169,7 +169,7 @@
             PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA
           </h1>
           <p id="page-subtitle" class="text-xs text-slate-500">
-            Gobierno presupuestal P&G y seguimiento trimestral de planta óptima según dinámica de ventas
+            Gobierno presupuestal y seguimiento trimestral de planta óptima según dinámica de ventas
           </p>
         </div>
       </div>
@@ -345,7 +345,7 @@
           <section class="w-full  bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
             <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
               <div class="font-bold text-sm flex items-center gap-2">
-                <span>📊</span> Dotación Comparativa por Zona Geográfica (P&G vs. Venta Real)
+                <span>📊</span> Comparativa - Zona Geográfica (PPTP VTA vs. Venta Real)
               </div>
               
             </div>
@@ -424,7 +424,7 @@
                 <option value="">Toda Dinámica Comercial</option>
                 <option value="VENTA_SUPERA_PPTO">🔥 Venta Real > PPTO</option>
                 <option value="ACELERACION_COMERCIAL">📈 Tendencia Alza (6M / 2M)</option>
-                <option value="ENFRIAMIENTO_RIESGO_PYG">📉 Tendencia Baja (Riesgo P&G)</option>
+                <option value="ENFRIAMIENTO_RIESGO_PYG">📉 Tendencia Baja (Riesgo PPTO)</option>
                 <option value="ESTABLE_ALINEADO">✅ Estable / Alineado</option>
               </select>
 
@@ -483,7 +483,7 @@
         <!-- 4 Cuadrantes Estratégicos de Toma de Decisiones (Clicables) -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-sm">🧭 Matriz de Diagnóstico Gerencial: P&G Presupuestal vs. Tendencia Comercial (12M · 6M · Últimos 2 Meses)</span>
+            <span class="font-bold text-sm">🧭 Matriz de Diagnóstico Gerencial: PPTP VTA vs. Tendencia Comercial (12M · 6M · Últimos 2 Meses)</span>
             <span class="text-[11px] bg-copgreen-800 px-2.5 py-0.5 rounded-full">Haz clic en un cuadrante para auditar sus droguerías</span>
           </div>
           <div id="global-cuadrantes" class="p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
@@ -492,7 +492,7 @@
         <!-- Gráfico Comparativo Ventas/Dotación + Tabla Consolidada Dual por Zona -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm">
-            📋 Síntesis Ejecutiva por Zona: Presupuesto P&G vs. Planta Óptima por Ventas (PROM 6M y 2M)
+            📋 Síntesis Ejecutiva por Zona: Presupuesto VTA vs. Planta Óptima por Ventas (PROM 6M y 2M)
           </div>
           <div class="p-5">
             <div class="overflow-x-auto border border-slate-200 rounded-lg">
@@ -506,10 +506,10 @@
                   <th class="py-3 px-3 text-right">PROM Últ. 6 Meses</th>
                   <th class="py-3 px-3 text-right">PROM Últ. 2 Meses</th>
                   <th class="py-3 px-3 text-right">Planta Real</th>
-                  <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta P&G (PPTO)</th>
+                  <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta (PPTO)</th>
                   <th class="py-3 px-3 text-right font-bold text-teal-800">Planta Óptima (Venta)</th>
                   <th class="py-3 px-3 text-right">Brecha (PPTO - Vta)</th>
-                  <th class="py-3 px-3 text-center">Alertas (Vta>PPTO / Baja)</th>
+                  <th class="py-3 px-3 text-center">Alertas (Vta > PPTO / Baja)</th>
                 </tr>
               </thead>
                 <tbody id="tabla-global-zonas" class="divide-y divide-slate-100"></tbody>
@@ -526,7 +526,7 @@
         <!-- Barra de Filtros -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-sm">📍 Filtros de Análisis: Detalle PDV P&G vs. Ventas</span>
+            <span class="font-bold text-sm">📍 Filtros de Análisis: Detalle PDV PPTO vs. Ventas</span>
             <span id="dg-contexto-badge" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">Consolidado Nacional</span>
           </div>
           <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -542,7 +542,7 @@
               <option value="">Todos los Conceptos</option>
               <option value="VENTA_SUPERA_PPTO">🔥 VENTA REAL SUPERA AL PPTO</option>
               <option value="ACELERACION_COMERCIAL">📈 ACELERACIÓN (ÚLT. 6M / 2M)</option>
-              <option value="ENFRIAMIENTO_RIESGO_PYG">📉 ENFRIAMIENTO / RIESGO P&G</option>
+              <option value="ENFRIAMIENTO_RIESGO_PYG">📉 ENFRIAMIENTO / RIESGO PPTO</option>
               <option value="ESTABLE_ALINEADO">✅ ESTABLES Y ALINEADAS</option>
             </select>
 
@@ -646,7 +646,7 @@
 
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap justify-between items-center gap-2">
-            <span class="font-bold text-sm">🏪 Detalle por Punto de Venta: Presupuesto P&G vs. Planta Óptima por Ventas</span>
+            <span class="font-bold text-sm">🏪 Detalle por Punto de Venta: Presupuesto VTA vs. Planta Óptima por Ventas</span>
             <span id="dg-contador-tabla" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">0 PDVs</span>
           </div>
           <div class="p-5">
@@ -662,7 +662,7 @@
                   <th class="py-3 px-3 text-right">PROM Últ. 6 Meses</th>
                   <th class="py-3 px-3 text-right">PROM Últ. 2 Meses</th>
                   <th class="py-3 px-3 text-right">Planta Real</th>
-                  <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta P&G (PPTO)</th>
+                  <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta (PPTO)</th>
                   <th class="py-3 px-3 text-right font-bold text-teal-800">Planta Óptima (Venta)</th>
                     <th class="py-2.5 px-3 font-bold text-right text-emerald-900">Planta Óptima (Decisión Final)</th>
                   <th class="py-3 px-3 text-center">Concepto</th>
@@ -737,11 +737,11 @@
       <div id="view-carga" class="hidden space-y-6">
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm flex items-center gap-2">
-            <span>🔒</span> Paso 1: Congelar Versión Oficial en Tabla Histórica (P&G Anual o Corte Trimestral)
+            <span>🔒</span> Paso 1: Congelar Versión Oficial en Tabla Histórica (PPTO Anual o Corte Trimestral)
           </div>
           <div class="p-5 space-y-4">
             <p class="text-xs text-slate-600">
-              Guarda en PostgreSQL la fotografía aprobada (puedes elegir congelar en función del <strong>PPTO de Ventas para P&G</strong> o en función del <strong>Promedio de Ventas Reales para seguimiento trimestral</strong>).
+              Guarda en PostgreSQL la fotografía aprobada (puedes elegir congelar en función del <strong>PPTO de Ventas para</strong> o en función del <strong>Promedio de Ventas Reales para seguimiento trimestral</strong>).
             </p>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
               <div>
@@ -750,12 +750,12 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre del Cierre / Corte*</label>
-                <input id="hist-nombre" type="text" value="PPTO Inicial 2027 - P&G" placeholder="Ej: Revisión Q2 Ventas 2027" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input id="hist-nombre" type="text" value="PPTO Inicial 2027" placeholder="Ej: Revisión Q2 Ventas 2027" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Base de Decisión a Congelar</label>
                 <select id="hist-escenario" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
-                  <option value="PPTO" selected>Base PPTO de Ventas (Ancla P&G)</option>
+                  <option value="PPTO" selected>Base PPTO de Ventas </option>
                   <option value="VTAR">Base Ventas Reales 12M (Óptimo Operativo)</option>
                 </select>
               </div>
@@ -1208,7 +1208,7 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Justificación de la Decisión (Auditoría P&G / Operaciones)</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Justificación de la Decisión (Auditoría PPTO VTA / Operaciones)</label>
           <input id="inp-observacion" type="text" placeholder="Ej: Se adopta planta por Venta Real dado crecimiento sostenido en últimos 2 meses..."
                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-copgreen-600" />
         </div>
@@ -1434,7 +1434,7 @@
 
       if (modo === 'ppto') {
         bar.className = 'bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
-        title.innerHTML = '<span>🎯</span> Detalle de Planta en Función del Presupuesto de Ventas (Ancla P&G)';
+        title.innerHTML = '<span>🎯</span> Detalle de Planta en Función del Presupuesto de Ventas';
       } else if (modo === 'ventas') {
         bar.className = 'bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
         title.innerHTML = '<span>📈</span> Detalle de Planta Óptima en Función de Ventas Reales (12M y Tendencia 6M / 2M)';
@@ -1952,7 +1952,7 @@
 
       document.getElementById('global-kpis').innerHTML = `
         <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-copgreen-600">
-          <div class="text-[11px] font-bold text-copgreen-700 uppercase">Escenario P&G (Base PPTO Ventas)</div>
+          <div class="text-[11px] font-bold text-copgreen-700 uppercase">Escenario (Base PPTO Ventas)</div>
           <div class="text-2xl font-extrabold text-slate-900 mt-1">${m.planta_ppto.toLocaleString()} pers.</div>
           <div class="text-xs text-slate-500 mt-1">Venta PPTO: $${Math.round(m.vta_ppto_mes).toLocaleString()}/mes · Prod: $${m.prod_por_persona_ppto.toLocaleString()}/pers</div>
         </div>
@@ -1983,8 +1983,8 @@
           <p class="text-[11px] text-slate-600 mt-1.5">Tiendas mejorando su tendencia comercial en el último semestre o últimos 2 meses (+6% o más). Candidatas a refuerzo trimestral.</p>
         </div>
         <div onclick="filtrarCuadranteGlobal('ENFRIAMIENTO_RIESGO_PYG')" class="cursor-pointer border-2 border-rose-500/30 hover:border-rose-500 bg-rose-50/40 rounded-xl p-4 transition">
-          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-rose-900">📉 ENFRIAMIENTO / RIESGO P&G</span><span class="text-xl font-extrabold text-rose-800">${c.ENFRIAMIENTO_RIESGO_PYG}</span></div>
-          <p class="text-[11px] text-slate-600 mt-1.5">Tiendas con caída de tendencia en últimos 6M o 2M. Asignar planta por encima de su venta real deteriora el margen del P&G.</p>
+          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-rose-900">📉 ENFRIAMIENTO / RIESGO PPTO</span><span class="text-xl font-extrabold text-rose-800">${c.ENFRIAMIENTO_RIESGO_PYG}</span></div>
+          <p class="text-[11px] text-slate-600 mt-1.5">Tiendas con caída de tendencia en últimos 6M o 2M. Asignar planta por encima de su venta real deteriora el margen del PPTO.</p>
         </div>
         <div onclick="filtrarCuadranteGlobal('ESTABLE_ALINEADO')" class="cursor-pointer border border-slate-200 hover:border-slate-400 bg-slate-50 rounded-xl p-4 transition">
           <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-slate-700">✅ ESTABLES Y ALINEADAS</span><span class="text-xl font-extrabold text-slate-800">${c.ESTABLE_ALINEADO}</span></div>
@@ -2058,7 +2058,7 @@
       } else {
         bCar.className = 'px-2.5 py-1 rounded-md bg-copgreen-600 text-white transition';
         bEsc.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:bg-slate-100 transition';
-        sub.innerHTML = 'Composición Base PPTO (P&G) · Etiqueta interna: <strong>% del Cargo en la Zona</strong> · Etiqueta externa: <strong>Total Personas Zona</strong>';
+        sub.innerHTML = 'Composición Base PPTO · Etiqueta interna: <strong>% del Cargo en la Zona</strong> · Etiqueta externa: <strong>Total Personas Zona</strong>';
         wrap.className = 'h-[460px] w-full';
       }
       dibujarGraficoZonasEjecutivo();
@@ -2132,7 +2132,7 @@
             labels,
             datasets: [
               { label: 'Planta Real Depurada', data: reales, backgroundColor: '#94a3b8', borderRadius: 3, barPercentage: 0.85, categoryPercentage: 0.82 },
-              { label: 'Base PPTO Ventas (P&G)', data: pptos, backgroundColor: '#198754', borderRadius: 3, barPercentage: 0.85, categoryPercentage: 0.82 },
+              { label: 'Base PPTO Ventas ', data: pptos, backgroundColor: '#198754', borderRadius: 3, barPercentage: 0.85, categoryPercentage: 0.82 },
               { label: 'Base Venta Real 12M (Operativo)', data: vtas, backgroundColor: '#0f766e', borderRadius: 3, barPercentage: 0.85, categoryPercentage: 0.82 }
             ]
           },
@@ -2351,7 +2351,7 @@
         if (inpHistAnio) inpHistAnio.value = anio;
         const inpHistNom = document.getElementById('hist-nombre');
         if (inpHistNom) {
-          inpHistNom.value = `PPTO Inicial ${anio} - P&G`;
+          inpHistNom.value = `PPTO Inicial ${anio}`;
           inpHistNom.placeholder = `Ej: Revisión Q2 Ventas ${anio}`;
         }
         const inpSpn = document.getElementById('spn-hist-anio');
