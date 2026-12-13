@@ -185,7 +185,7 @@ function cambiarPaginaDG(nuevaPagina) {
       const cardsMeta = [
         { key: 'VENTA_SUPERA_PPTO', titulo: '🔥 VENTA REAL SUPERA AL PPTO', color: 'border-teal-600/40 bg-teal-50/40 text-teal-900', numCls: 'text-teal-800' },
         { key: 'ACELERACION_COMERCIAL', titulo: '📈 ACELERACIÓN (ÚLT. 6M / 2M)', color: 'border-copgreen-600/40 bg-copgreen-50/40 text-copgreen-900', numCls: 'text-copgreen-700' },
-        { key: 'ENFRIAMIENTO_RIESGO_PYG', titulo: '📉 ENFRIAMIENTO / RIESGO P&G', color: 'border-rose-500/40 bg-rose-50/40 text-rose-900', numCls: 'text-rose-700' },
+        { key: 'ENFRIAMIENTO_RIESGO_PYG', titulo: '📉 ENFRIAMIENTO / RIESGO COMERCIAL', color: 'border-rose-500/40 bg-rose-50/40 text-rose-900', numCls: 'text-rose-700' },
         { key: 'ESTABLE_ALINEADO', titulo: '✅ ESTABLES Y ALINEADAS', color: 'border-slate-300 bg-slate-50 text-slate-800', numCls: 'text-slate-700' },
       ];
 
@@ -347,7 +347,7 @@ function cambiarPaginaDG(nuevaPagina) {
         const conceptos = [
           { nombre: 'Venta Real Supera al PPTO', c: p.VENTA_SUPERA_PPTO.count, pct: p.VENTA_SUPERA_PPTO.pct },
           { nombre: 'Aceleración Comercial (6M/2M)', c: p.ACELERACION_COMERCIAL.count, pct: p.ACELERACION_COMERCIAL.pct },
-          { nombre: 'Enfriamiento / Riesgo P&G', c: p.ENFRIAMIENTO_RIESGO_PYG.count, pct: p.ENFRIAMIENTO_RIESGO_PYG.pct },
+          { nombre: 'Enfriamiento / Riesgo Comercial', c: p.ENFRIAMIENTO_RIESGO_PYG.count, pct: p.ENFRIAMIENTO_RIESGO_PYG.pct },
           { nombre: 'Estables y Alineadas', c: p.ESTABLE_ALINEADO.count, pct: p.ESTABLE_ALINEADO.pct }
         ].sort((a, b) => b.c - a.c);
         const dom = conceptos[0];
