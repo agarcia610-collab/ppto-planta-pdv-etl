@@ -735,6 +735,16 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     inyectarEstilosFilas();
     configurarDrillDown();
     configurarBotonSubir();
+    const barra = document.getElementById('dg-barra-filtros');
+    const mainEl = document.querySelector('main');
+    if (barra && mainEl) {
+      const esMainScroll = getComputedStyle(mainEl).overflowY !== 'visible';
+      if (esMainScroll) {
+        // Compensar padding superior de <main> para que quede pegada al borde inferior del header
+        const pt = parseFloat(getComputedStyle(mainEl).paddingTop) || 0;
+        barra.style.top = `${-pt}px`;
+      }
+    }
   };
 
   if (document.readyState === 'loading') {
