@@ -261,17 +261,17 @@ function _fmtNum(v, dec = 1) {
           <!-- FILA 2: Desviaciones vs. Escenarios -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-copgreen-700">
-              <div class="text-[11px] font-bold text-slate-600 uppercase">Desviación vs. Escenario 1</div>
+              <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 1</div>
               <div class="text-xl font-extrabold text-copgreen-900 mt-1">${_fmtSigned(d1.abs)} <span class="text-xs font-semibold">(${_fmtPct(d1.pct)})</span></div>
               <div class="text-xs text-slate-500 mt-1">Cumplimiento: ${_fmtPct(d1.cump, false)} · Real: ${_fmtNum(realComp)} vs Esc. 1: ${_fmtNum(e1Comp)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-teal-700">
-              <div class="text-[11px] font-bold text-slate-600 uppercase">Desviación vs. Escenario 2</div>
+              <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 2</div>
               <div class="text-xl font-extrabold text-teal-900 mt-1">${_fmtSigned(d2.abs)} <span class="text-xs font-semibold">(${_fmtPct(d2.pct)})</span></div>
               <div class="text-xs text-slate-500 mt-1">Cumplimiento: ${_fmtPct(d2.cump, false)} · Real: ${_fmtNum(realComp)} vs Esc. 2: ${_fmtNum(e2Comp)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-amber-600">
-              <div class="text-[11px] font-bold text-slate-600 uppercase">Desviación vs. Escenario 3</div>
+              <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real  vs. Escenario 3</div>
               <div class="text-xl font-extrabold text-amber-800 mt-1">${_fmtSigned(d3.abs)} <span class="text-xs font-semibold">(${_fmtPct(d3.pct)})</span></div>
               <div class="text-xs text-slate-500 mt-1">Cumplimiento: ${_fmtPct(d3.cump, false)} · Real: ${_fmtNum(realComp)} vs Esc. 3: ${_fmtNum(e3Comp)}</div>
             </div>

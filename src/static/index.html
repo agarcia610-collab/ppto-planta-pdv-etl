@@ -215,8 +215,8 @@
           </div>
           <div id="ej-m1-kpis" class="space-y-3.5"></div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Dotación por Escenario (Fija + SPN)</h3><div class="h-60"><canvas id="ej-c-escenarios"></canvas></div><p id="ej-int-escenarios" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Composición Planta Definitiva (Fija vs. SPN)</h3><div class="h-60"><canvas id="ej-c-composicion"></canvas></div><p id="ej-int-composicion" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Planta por Escenario (Fija + SPN)</h3><div class="h-60"><canvas id="ej-c-escenarios"></canvas></div><p id="ej-int-escenarios" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Composición Planta Sugerida (Fija vs. SPN)</h3><div class="h-60"><canvas id="ej-c-composicion"></canvas></div><p id="ej-int-composicion" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 id="ej-tit-ppto-real" class="text-xs font-bold text-slate-800 mb-2">Presupuesto vs. Planta Real Operativa</h3><div class="h-60"><canvas id="ej-c-ppto-real"></canvas></div><p id="ej-int-ppto-real" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
           </div>
         </section>
@@ -426,7 +426,7 @@
                     <th class="py-2.5 px-3 text-right">Planta Real</th>
                     <th class="py-2.5 px-3 text-right">Planta P&amp;G (PPTO)</th>
                     <th class="py-2.5 px-3 text-right">Planta Óptima (Venta)</th>
-                    <th class="py-2.5 px-3 font-bold text-right text-emerald-900">Planta Óptima (Decisión Final)</th>
+                    <th class="py-2.5 px-3 font-bold text-right text-emerald-900">Planta Óptima (Análisis Sugerido)</th>
                   </tr>
                 </thead>
                 <tbody id="tabla-resumen-zona-dg" class="divide-y divide-slate-100"></tbody>
@@ -459,7 +459,7 @@
                     <th class="py-2.5 px-3 font-bold text-right">Planta Real</th>
                     <th class="py-2.5 px-3 font-bold text-right">Planta P&amp;G (PPTO)</th>
                     <th class="py-2.5 px-3 font-bold text-right">Planta Óptima (Venta)</th>
-                    <th class="py-2.5 px-3 font-bold text-right text-emerald-900">Planta Óptima (Decisión Final)</th>
+                    <th class="py-2.5 px-3 font-bold text-right text-emerald-900">Planta Óptima (Análisis Sugerido)</th>
                   </tr>
                 </thead>
                 <tbody id="tbody-resumen-ciudad-dg" class="divide-y divide-slate-100"></tbody>
@@ -489,7 +489,7 @@
                   <th class="py-3 px-3 text-right">Planta Real</th>
                   <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta (PPTO)</th>
                   <th class="py-3 px-3 text-right font-bold text-teal-800">Planta Óptima (Venta)</th>
-                    <th class="py-2.5 px-3 font-bold text-right text-emerald-900">Planta Óptima (Decisión Final)</th>
+                    <th class="py-2.5 px-3 font-bold text-right text-emerald-900">Planta Óptima (Análisis Sugerido)</th>
                   <th class="py-3 px-3 text-center">Concepto</th>
                 </tr>
               </thead>
@@ -692,12 +692,12 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
               <div class="flex flex-col gap-2">
                 <button type="button" onclick="descargarEntregableSPN('financiero_sug_ppto', 'ExportableParaFinanciero_PPTO_VENTA.xlsx')" class="w-full text-left bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Contabilidad (PPTO)</button>
-                <button type="button" onclick="descargarEntregableSPN('financiero_ppto', 'ExportableParaFinanciero_DECISION_FINAL.xlsx')" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Contabilidad (Decisión Final)</button>
+                <button type="button" onclick="descargarEntregableSPN('financiero_ppto', 'ExportableParaFinanciero_DECISION_FINAL.xlsx')" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Contabilidad (Análisis Sugerido)</button>
                 <button type="button" onclick="descargarEntregableSPN('financiero_vtar', 'ExportableParaFinanciero_VENTAS.xlsx')" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-600/30 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Contabilidad (Ventas)</button>
               </div>
               <div class="flex flex-col gap-2">
                 <button type="button" onclick="descargarEntregableSPN('th_sug_ppto', 'ExportableParaTalentoHumano_PPTO_VENTA.xlsx')" class="w-full text-left bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Talento Humano (PPTO)</button>
-                <button type="button" onclick="descargarEntregableSPN('th_ppto', 'ExportableParaTalentoHumano_DECISION_FINAL.xlsx')" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Talento Humano (Decisión Final)</button>
+                <button type="button" onclick="descargarEntregableSPN('th_ppto', 'ExportableParaTalentoHumano_DECISION_FINAL.xlsx')" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Talento Humano (Análisis Sugerido)</button>
                 <button type="button" onclick="descargarEntregableSPN('th_vtar', 'ExportableParaTalentoHumano_VENTAS.xlsx')" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">📥 Talento Humano (Ventas)</button>
               </div>
             </div>
@@ -1306,7 +1306,7 @@
           </p>
         </div>
         <div onclick="switchTab('comparativo')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-amber-600">
-          <p class="text-[11px] font-bold text-amber-800 uppercase">Decisión Final ↗</p>
+          <p class="text-[11px] font-bold text-amber-800 uppercase">Análisis Sugerido ↗</p>
           <p class="text-2xl font-extrabold text-amber-900 mt-1">${kpis.ppto_final_ventas_2026.toLocaleString()}</p>
           <p class="text-[11px] font-semibold ${varFinal > 0 ? 'text-amber-700' : 'text-copgreen-700'} mt-1">
             ${varFinal >= 0 ? '+' : ''}${varFinal.toFixed(1)} vs. Real · ${diffSug >= 0 ? '+' : ''}${diffSug.toFixed(1)} vs. Sugerido
@@ -1414,7 +1414,7 @@
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Planta Real Activa</div><div class="text-lg font-extrabold mt-0.5">${t.planta_real.toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border border-copgreen-600/40"><div class="text-[10px] text-copgreen-700 uppercase font-extrabold">Sugerido PPTO</div><div class="text-lg font-extrabold text-copgreen-700 mt-0.5">${t.planta_calc_ppto.toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border border-teal-600/40"><div class="text-[10px] text-teal-700 uppercase font-extrabold">Sugerido Ventas</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">${t.planta_final_vtar.toLocaleString()}</div></div>
-          <div class="bg-amber-50/50 p-2.5 rounded-lg border-2 border-amber-500/60"><div class="text-[10px] text-amber-900 uppercase font-extrabold">Decisión Final</div><div class="text-lg font-extrabold text-amber-900 mt-0.5">${t.planta_final_ppto.toLocaleString()}</div></div>
+          <div class="bg-amber-50/50 p-2.5 rounded-lg border-2 border-amber-500/60"><div class="text-[10px] text-amber-900 uppercase font-extrabold">Análisis Sugerido</div><div class="text-lg font-extrabold text-amber-900 mt-0.5">${t.planta_final_ppto.toLocaleString()}</div></div>
         `;
       }
     }
@@ -1438,7 +1438,7 @@
             <th class="py-3 px-2.5 text-right whitespace-nowrap">Real</th>
             <th class="py-3 px-2.5 text-right bg-copgreen-50 text-copgreen-900 whitespace-nowrap">Sug. PPTO</th>
             <th class="py-3 px-2.5 text-right bg-teal-50 text-teal-900 whitespace-nowrap">Sug. Venta</th>
-            <th class="py-3 px-2.5 text-right font-extrabold bg-amber-100/70 text-amber-950 whitespace-nowrap">Decisión Final</th>
+            <th class="py-3 px-2.5 text-right font-extrabold bg-amber-100/70 text-amber-950 whitespace-nowrap">Análisis Sugerido</th>
             <th class="py-3 px-2.5 text-right bg-amber-50 text-amber-900 whitespace-nowrap">Planta Fija sin 24H</th>
             <th class="py-3 px-2.5 text-right bg-amber-50 text-amber-900 whitespace-nowrap">Planta 24H</th>
             <th class="py-3 px-2 text-right whitespace-nowrap">Admon</th>
