@@ -30,7 +30,7 @@
       document.getElementById('mdl-real-aux').innerText = `Real: ${p.real_auxiliar} | PPTO: ${p.sug_ppto_auxiliar} | Vta: ${p.sug_vtar_auxiliar}`;
 
       // Si estamos en la pestaña 'ventas' y no tiene ajuste manual previo, precargar cargos de ventas; si no, los de PPTO/aprobados
-      const pref = (!tieneAjuste && modoExplorador === 'ventas') ? 'vtar' : 'ppto';
+      const pref = 'ppto';
       document.getElementById('inp-cargo-adm').value = Number(p[`${pref}_admon`] || 0);
       document.getElementById('inp-cargo-sub').value = Number(p[`${pref}_subadmon`] || 0);
       document.getElementById('inp-cargo-ase').value = Number(p[`${pref}_asesor`] || 0);

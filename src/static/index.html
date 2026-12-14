@@ -377,12 +377,6 @@
               <span>🎯</span> Análisis Detallado por Punto de Venta
             </div>
             <div class="flex items-center gap-2">
-              <!-- Conmutador rápido entre las 3 lentes analíticas sin perder filtros activos -->
-              <div class="hidden md:flex bg-black/20 p-0.5 rounded-lg text-[11px] font-semibold">
-                <button onclick="switchTab('ppto')" id="pill-ppto" class="px-2.5 py-1 rounded-md">Base PPTO</button>
-                <button onclick="switchTab('ventas')" id="pill-ventas" class="px-2.5 py-1 rounded-md">Base Ventas</button>
-                <button onclick="switchTab('comparativo')" id="pill-comparativo" class="px-2.5 py-1 rounded-md">Comparativo Dual</button>
-              </div>
               <span id="contador-pdvs" class="text-xs bg-black/25 px-3 py-1 rounded-full font-semibold">Cargando...</span>
             </div>
           </div>
@@ -1169,7 +1163,7 @@
 
   <script>
     let sidebarCollapsed = false;
-    let modoExplorador = 'ppto'; // 'ppto' | 'ventas' | 'comparativo'
+    let modoExplorador = 'comparativo';
     let zonasChart = null;
     let historicoChart = null;
     let currentPDVs = [];
@@ -1251,6 +1245,7 @@
 
     function switchTab(tab) {
       if (tab === 'global' || tab === 'historico') tab = 'detalle-global';
+      if (tab === 'ppto' || tab === 'ventas') tab = 'comparativo';
       const allNavs = ['ejecutivo', 'dashboard', 'comparativo', 'detalle-global', 'spn', 'carga', 'parametros', 'gobierno-spn'];
       const titles = {
         ejecutivo: ['DASHBOARD EJECUTIVO DE PRESUPUESTO Y PLANTA', 'Puente de decisión, matriz de riesgo operativo, concentración zonal y cobertura SPN'],
@@ -1276,7 +1271,7 @@
         }
       });
 
-      const esExplorador = ['ppto', 'ventas', 'comparativo'].includes(tab);
+      const esExplorador = tab === 'comparativo';
       document.getElementById('view-ejecutivo').classList.toggle('hidden', tab !== 'ejecutivo');
       document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
       document.getElementById('view-explorador-dual').classList.toggle('hidden', !esExplorador);
@@ -1309,32 +1304,13 @@
       }
     }
 
-    function configurarCabeceraExplorador(modo) {
+    function configurarCabeceraExplorador() {
       const bar = document.getElementById('exp-header-bar');
       const title = document.getElementById('exp-header-title');
-      ['ppto', 'ventas', 'comparativo'].forEach(m => {
-        const pill = document.getElementById(`pill-${m}`);
-        if (pill) {
-          pill.className = m === modo
-            ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs font-bold'
-            : 'px-2.5 py-1 rounded-md text-white/85 hover:text-white';
-        }
-      });
-
-      if (modo === 'ppto') {
-        bar.className = 'bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
-        title.innerHTML = '<span>🎯</span> Detalle de Planta en Función del Presupuesto de Ventas';
-      } else if (modo === 'ventas') {
-        bar.className = 'bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
-        title.innerHTML = '<span>📈</span> Detalle de Planta Óptima en Función de Ventas Reales (12M y Tendencia 6M / 2M)';
-      } else {
-        bar.className = 'bg-copgreen-700 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
-        title.innerHTML = '<span>⚖️</span> Matriz Comparativa Dual (PPTO Ventas vs. Venta Real 12M) & Ajuste Informado';
-      }
+      if (bar) bar.className = 'bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3';
+      if (title) title.innerHTML = '<span>⚖️</span> Matriz Comparativa Dual (PPTO Ventas vs. Venta Real 12M) & Ajuste Informado';
       const btnDualXlsx = document.getElementById('btn-exportar-dual-xlsx');
-      if (btnDualXlsx) btnDualXlsx.classList.toggle('hidden', (modo === 'ppto' || modo === 'ventas'));
-      if (false) {
-      }
+      if (btnDualXlsx) btnDualXlsx.classList.remove('hidden');
     }
 
     function badgeVariacion(v) {
@@ -1439,7 +1415,7 @@
           <p class="text-2xl font-extrabold text-slate-900 mt-1">${kpis.planta_real_depurada.toLocaleString()}</p>
           <p class="text-[11px] text-slate-500 mt-1">Sin móviles ni casos médicos</p>
         </div>
-        <div onclick="switchTab('ppto')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copgreen-700">
+        <div onclick="switchTab('comparativo')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-copgreen-700">
           <p class="text-[11px] font-bold text-copgreen-700 uppercase">Sugerido PPTO ↗</p>
           <p class="text-2xl font-extrabold text-copgreen-700 mt-1">${sugPpto.toLocaleString()}</p>
           <p class="text-[11px] font-semibold ${varSug > 0 ? 'text-amber-700' : 'text-copgreen-700'} mt-1">
@@ -1546,38 +1522,8 @@
     function renderizarTotalizadorContextual(t) {
       const grid = document.getElementById('tot-cards-grid');
       const btnDualXlsxTop = document.getElementById('btn-exportar-dual-xlsx');
-      if (btnDualXlsxTop) btnDualXlsxTop.classList.toggle('hidden', (modoExplorador === 'ppto' || modoExplorador === 'ventas'));
-      if (modoExplorador === 'ppto') {
-        const vNeta = t.variacion_ppto;
-        grid.innerHTML = `
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PDVs Selección</div><div class="text-lg font-extrabold mt-0.5">${t.num_pdvs.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PPTO Venta Mes</div><div class="text-lg font-extrabold text-copgreen-700 mt-0.5">$${Math.round(t.vta_ppto_mes).toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Planta Real</div><div class="text-lg font-extrabold mt-0.5">${t.planta_real.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Sugerido Auto PPTO</div><div class="text-lg font-extrabold text-slate-600 mt-0.5">${t.planta_calc_ppto.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border-2 border-copgreen-600/40"><div class="text-[10px] text-copgreen-700 uppercase font-extrabold">Final Base PPTO</div><div class="text-lg font-extrabold text-copgreen-700 mt-0.5">${t.planta_final_ppto.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Var. vs Real</div><div class="text-lg font-extrabold mt-0.5 ${vNeta > 0 ? 'text-amber-700' : 'text-copgreen-700'}">${vNeta > 0 ? '+' : ''}${vNeta.toFixed(1)}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border text-[11px] font-mono font-bold flex flex-col justify-center">
-            <div class="text-[10px] text-slate-500 uppercase font-sans">Cargos PPTO</div>
-            <div>Ad:${t.ppto_admon} · Sb:${t.ppto_subadmon}</div>
-            <div>As:<span class="text-copgreen-700">${t.ppto_asesor}</span> · Ax:<span class="text-amber-700">${t.ppto_auxiliar}</span></div>
-          </div>
-        `;
-      } else if (modoExplorador === 'ventas') {
-        const vNeta = t.variacion_vtar;
-        grid.innerHTML = `
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PDVs Selección</div><div class="text-lg font-extrabold mt-0.5">${t.num_pdvs.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-teal-700 uppercase font-bold">Venta Prom 12M</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">$${Math.round(t.vta_real_12m).toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-indigo-700 uppercase font-bold">PROM Últ. 2 Meses</div><div class="text-lg font-extrabold text-indigo-700 mt-0.5">$${Math.round(t.vta_ultimos_2m).toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Planta Real</div><div class="text-lg font-extrabold mt-0.5">${t.planta_real.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border-2 border-teal-600/40"><div class="text-[10px] text-teal-700 uppercase font-extrabold">Óptimo Base Ventas</div><div class="text-lg font-extrabold text-teal-700 mt-0.5">${t.planta_final_vtar.toLocaleString()}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">Var. vs Real</div><div class="text-lg font-extrabold mt-0.5 ${vNeta > 0 ? 'text-amber-700' : 'text-teal-700'}">${vNeta > 0 ? '+' : ''}${vNeta.toFixed(1)}</div></div>
-          <div class="bg-white p-2.5 rounded-lg border text-[11px] font-mono font-bold flex flex-col justify-center">
-            <div class="text-[10px] text-slate-500 uppercase font-sans">Cargos Venta</div>
-            <div>Ad:${t.vtar_admon} · Sb:${t.vtar_subadmon}</div>
-            <div>As:<span class="text-teal-700">${t.vtar_asesor}</span> · Ax:<span class="text-amber-700">${t.vtar_auxiliar}</span></div>
-          </div>
-        `;
-      } else {
+      if (btnDualXlsxTop) btnDualXlsxTop.classList.remove('hidden');
+      {
         grid.innerHTML = `
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-slate-500 uppercase font-bold">PDVs Selección</div><div class="text-lg font-extrabold mt-0.5">${t.num_pdvs.toLocaleString()}</div></div>
           <div class="bg-white p-2.5 rounded-lg border"><div class="text-[10px] text-copgreen-700 uppercase font-bold">PPTO Venta Mes</div><div class="text-base font-extrabold text-copgreen-700 mt-0.5">$${Math.round(t.vta_ppto_mes).toLocaleString()}</div></div>
@@ -1596,53 +1542,7 @@
       const startIdx = (paginaActualExp - 1) * ITEMS_POR_PAGINA;
       const pageItems = items.slice(startIdx, startIdx + ITEMS_POR_PAGINA);
 
-      if (modoExplorador === 'ppto') {
-        thead.innerHTML = `
-          <tr>
-            <th class="py-2.5 px-2.5 whitespace-nowrap sticky left-0 z-30 bg-slate-100 w-[62px] min-w-[62px]">Cód.</th>
-            <th class="py-2.5 px-2 whitespace-nowrap sticky left-[62px] z-30 bg-slate-100 w-[60px] min-w-[60px]">Com.</th>
-            <th class="py-2.5 px-3 whitespace-nowrap sticky left-[122px] z-30 bg-slate-100 border-r border-slate-200 min-w-[165px]">Punto de Venta</th>
-            <th class="py-2.5 px-2.5 whitespace-nowrap">Ciudad</th>
-            <th class="py-2.5 px-2.5 whitespace-nowrap">Zona</th>
-            <th class="py-2.5 px-2.5 whitespace-nowrap">Formato</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">PPTO Vta Mes</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Planta Real</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Sugerido PPTO</th>
-            <th class="py-2.5 px-2.5 text-center whitespace-nowrap">Origen</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Final PPTO</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Var. vs Real</th>
-            <th class="py-2.5 px-2 text-right whitespace-nowrap">Admon</th>
-            <th class="py-2.5 px-2 text-right whitespace-nowrap">Sub-Admon</th>
-            <th class="py-2.5 px-2 text-right whitespace-nowrap text-copgreen-800">Asesor</th>
-            <th class="py-2.5 px-2 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
-            <th class="py-2.5 px-2.5 text-center whitespace-nowrap sticky right-0 z-30 bg-slate-100 border-l border-slate-200">Gestión</th>
-          </tr>`;
-        tbody.innerHTML = pageItems.map((p, idx) => filaSimpleHTML(p, startIdx + idx, 'ppto')).join('');
-
-      } else if (modoExplorador === 'ventas') {
-        thead.innerHTML = `
-          <tr>
-            <th class="py-2.5 px-2.5 whitespace-nowrap sticky left-0 z-30 bg-slate-100 w-[62px] min-w-[62px]">Cód.</th>
-            <th class="py-2.5 px-2 whitespace-nowrap sticky left-[62px] z-30 bg-slate-100 w-[60px] min-w-[60px]">Com.</th>
-            <th class="py-2.5 px-3 whitespace-nowrap sticky left-[122px] z-30 bg-slate-100 border-r border-slate-200 min-w-[165px]">Punto de Venta</th>
-            <th class="py-2.5 px-2.5 whitespace-nowrap">Ciudad</th>
-            <th class="py-2.5 px-2.5 whitespace-nowrap">Zona</th>
-            <th class="py-2.5 px-2.5 whitespace-nowrap">Formato</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Venta Prom 12M</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Últ. 6M (Tend.)</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Últ. 2M (PROM)</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Planta Real</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Óptimo Venta</th>
-            <th class="py-2.5 px-2.5 text-right whitespace-nowrap">Var. vs Real</th>
-            <th class="py-2.5 px-2 text-right whitespace-nowrap">Admon</th>
-            <th class="py-2.5 px-2 text-right whitespace-nowrap">Sub-Admon</th>
-            <th class="py-2.5 px-2 text-right whitespace-nowrap text-teal-800">Asesor</th>
-            <th class="py-2.5 px-2 text-right whitespace-nowrap text-amber-800">Auxiliar</th>
-            <th class="py-2.5 px-2.5 text-center whitespace-nowrap sticky right-0 z-30 bg-slate-100 border-l border-slate-200">Gestión</th>
-          </tr>`;
-        tbody.innerHTML = pageItems.map((p, idx) => filaVentasHTML(p, startIdx + idx)).join('');
-
-      } else {
+      {
         thead.innerHTML = `
           <tr>
             <th class="py-3 px-3 sticky left-0 z-30 bg-slate-100 border-r border-slate-200 min-w-[195px]">Punto de Venta</th>
@@ -2323,9 +2223,9 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261214c"></script>
-  <script src="/static/js/spn.js?v=20261214c"></script>
-  <script src="/static/js/dinamica.js?v=20261214c"></script>
-  <script src="/static/js/ejecutivo.js?v=20261214c"></script>
+  <script src="/static/js/modal_crud.js?v=20261214d"></script>
+  <script src="/static/js/spn.js?v=20261214d"></script>
+  <script src="/static/js/dinamica.js?v=20261214d"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214d"></script>
 </body>
 </html>
