@@ -70,13 +70,8 @@
           <span class="text-base shrink-0">📊</span>
           <span class="sidebar-label truncate">Dashboard Ejecutivo</span>
         </button>
-        <button onclick="switchTab('global')" id="nav-global"
-                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-white/20 text-white shadow-sm transition">
-          <span class="text-base shrink-0">🌐</span>
-          <span class="sidebar-label truncate">Resumen Global Gerencial</span>
-        </button>
 
-        <button onclick="switchTab('detalle-global')" id="nav-detalle-global"
+<button onclick="switchTab('detalle-global')" id="nav-detalle-global"
                 class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">📍</span>
           <span class="sidebar-label truncate">PPTO Ventas vs. Dinámica</span>
@@ -476,57 +471,16 @@
       <!-- =============================================================== -->
       <!-- VISTA 5: RESUMEN GLOBAL GERENCIAL (P&G vs. DESARROLLO COMERCIAL) -->
       <!-- =============================================================== -->
-      <div id="view-global" class="hidden space-y-6">
-        <!-- Síntesis Ejecutiva Dual -->
-        <section id="global-kpis" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></section>
-
-        <!-- 4 Cuadrantes Estratégicos de Toma de Decisiones (Clicables) -->
-        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-sm">🧭 Matriz de Diagnóstico Gerencial: PPTP VTA vs. Tendencia Comercial (12M · 6M · Últimos 2 Meses)</span>
-            <span class="text-[11px] bg-copgreen-800 px-2.5 py-0.5 rounded-full">Haz clic en un cuadrante para auditar sus droguerías</span>
-          </div>
-          <div id="global-cuadrantes" class="p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
-        </section>
-
-        <!-- Gráfico Comparativo Ventas/Dotación + Tabla Consolidada Dual por Zona -->
-        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm">
-            📋 Síntesis Ejecutiva por Zona: Presupuesto VTA vs. Planta Óptima por Ventas (PROM 6M y 2M)
-          </div>
-          <div class="p-5">
-            <div class="overflow-x-auto border border-slate-200 rounded-lg">
-              <table class="w-full min-w-[1180px] text-xs text-left">
-                <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] border-b border-slate-200">
-                  <tr>
-                    <th class="py-3 px-3 sticky left-0 z-20 bg-slate-100 border-r border-slate-200 min-w-[195px]">Zona Geográfica</th>
-                  <th class="py-3 px-3 text-right"># PDV</th>
-                  <th class="py-3 px-3 text-right">PPTO Venta Mes</th>
-                  <th class="py-3 px-3 text-right">Venta Prom 12M</th>
-                  <th class="py-3 px-3 text-right">PROM Últ. 6 Meses</th>
-                  <th class="py-3 px-3 text-right">PROM Últ. 2 Meses</th>
-                  <th class="py-3 px-3 text-right">Planta Real</th>
-                  <th class="py-3 px-3 text-right font-bold text-copgreen-800">Planta (PPTO)</th>
-                  <th class="py-3 px-3 text-right font-bold text-teal-800">Planta Óptima (Venta)</th>
-                  <th class="py-3 px-3 text-right">Brecha (PPTO - Vta)</th>
-                  <th class="py-3 px-3 text-center">Alertas (Vta > PPTO / Baja)</th>
-                </tr>
-              </thead>
-                <tbody id="tabla-global-zonas" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      </div>
-
       <!-- =============================================================== -->
       <!-- VISTA 5B: DETALLE PDV P&G vs VTA + GRÁFICA PASTEL DE PARTICIPACIÓN -->
       <!-- =============================================================== -->
       <div id="view-detalle-global" class="hidden space-y-6">
+        <!-- Síntesis Ejecutiva Dual (4 Tarjetas KPI) -->
+        <section id="global-kpis" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></section>
         <!-- Barra de Filtros -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-sm">📍 Filtros de Análisis: Detalle PDV PPTO vs. Ventas</span>
+            <span class="font-bold text-sm">📍 Filtros de Análisis: Zona - Ciudad - Concepto - PDV</span>
             <span id="dg-contexto-badge" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">Consolidado Nacional</span>
           </div>
           <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -1357,7 +1311,8 @@
     }
 
     function switchTab(tab) {
-      const allNavs = ['ejecutivo', 'dashboard', 'comparativo', 'global', 'detalle-global', 'spn', 'historico', 'carga', 'parametros', 'gobierno-spn'];
+      if (tab === 'global') tab = 'detalle-global';
+      const allNavs = ['ejecutivo', 'dashboard', 'comparativo', 'detalle-global', 'spn', 'historico', 'carga', 'parametros', 'gobierno-spn'];
       const titles = {
         ejecutivo: ['DASHBOARD EJECUTIVO DE PRESUPUESTO Y PLANTA', 'Puente de decisión, matriz de riesgo operativo, concentración zonal y cobertura SPN'],
         dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Visión ejecutiva dual, comparativo zonal y simulador de metas de productividad'],
@@ -1386,7 +1341,6 @@
       document.getElementById('view-ejecutivo').classList.toggle('hidden', tab !== 'ejecutivo');
       document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
       document.getElementById('view-explorador-dual').classList.toggle('hidden', !esExplorador);
-      document.getElementById('view-global').classList.toggle('hidden', tab !== 'global');
       document.getElementById('view-detalle-global').classList.toggle('hidden', tab !== 'detalle-global');
       document.getElementById('view-historico').classList.toggle('hidden', tab !== 'historico');
       document.getElementById('view-carga').classList.toggle('hidden', tab !== 'carga');
@@ -1403,9 +1357,8 @@
         modoExplorador = tab;
         configurarCabeceraExplorador(tab);
         cargarPDVs();
-      } else if (tab === 'global') {
-        cargarAnalisisGlobal();
       } else if (tab === 'detalle-global') {
+        cargarAnalisisGlobal();
         cargarDetallePDVGlobal();
       } else if (tab === 'historico') {
         cargarEvolucionHistorica();
@@ -1950,7 +1903,8 @@
       const m = d.metricas_globales || {};
       const c = d.cuadrantes || { VENTA_SUPERA_PPTO: 0, ACELERACION_COMERCIAL: 0, ENFRIAMIENTO_RIESGO_PYG: 0, ESTABLE_ALINEADO: 0 };
 
-      document.getElementById('global-kpis').innerHTML = `
+      const elGlobalKpis = document.getElementById('global-kpis');
+      if (elGlobalKpis) elGlobalKpis.innerHTML = `
         <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-copgreen-600">
           <div class="text-[11px] font-bold text-copgreen-700 uppercase">Escenario (Base PPTO Ventas)</div>
           <div class="text-2xl font-extrabold text-slate-900 mt-1">${m.planta_ppto.toLocaleString()} pers.</div>
@@ -1975,7 +1929,8 @@
 
       const totCuad = (Number(c.VENTA_SUPERA_PPTO || 0) + Number(c.ACELERACION_COMERCIAL || 0) + Number(c.ENFRIAMIENTO_RIESGO_PYG || 0) + Number(c.ESTABLE_ALINEADO || 0)) || 1;
       const fmtPctCuad = (val) => ((Number(val || 0) / totCuad) * 100).toFixed(1).replace('.', ',') + '%';
-      document.getElementById('global-cuadrantes').innerHTML = `
+      const elGlobalCuad = document.getElementById('global-cuadrantes');
+      if (elGlobalCuad) elGlobalCuad.innerHTML = `
         <div onclick="filtrarCuadranteGlobal('VENTA_SUPERA_PPTO')" class="cursor-pointer border-2 border-teal-600/30 hover:border-teal-600 bg-teal-50/40 rounded-xl p-4 transition">
           <div class="flex justify-between items-center gap-2"><span class="text-xs font-extrabold text-teal-900">🔥 VENTA REAL SUPERA AL PPTO</span><div class="flex items-center gap-2"><span class="text-xl font-extrabold text-teal-800">${c.VENTA_SUPERA_PPTO}</span><span class="px-2 py-0.5 rounded bg-white/80 border border-teal-600/20 text-xs font-extrabold text-teal-900">${fmtPctCuad(c.VENTA_SUPERA_PPTO)}</span></div></div>
           <p class="text-[11px] text-slate-600 mt-1.5">Droguerías cuyo promedio real 12M supera al presupuesto. Riesgo de subdotación comercial si se limita solo por PPTO.</p>
@@ -1994,7 +1949,8 @@
         </div>
       `;
 
-      document.getElementById('tabla-global-zonas').innerHTML = d.zonas_dual.map(z => `
+      const elTablaGlobalZonas = document.getElementById('tabla-global-zonas');
+      if (elTablaGlobalZonas) elTablaGlobalZonas.innerHTML = d.zonas_dual.map(z => `
         <tr onclick="irAZona('${z.zona}')" class="group hover:bg-slate-50 cursor-pointer transition">
           <td class="py-2.5 px-3 text-[11px] font-bold text-slate-800 leading-tight sticky left-0 z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[195px]">${z.zona}</td>
           <td class="py-2.5 px-3 text-right">${z.num_pdv}</td>
@@ -2436,9 +2392,9 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261214"></script>
-  <script src="/static/js/spn.js?v=20261214"></script>
-  <script src="/static/js/dinamica.js?v=20261214"></script>
-  <script src="/static/js/ejecutivo.js?v=20261214"></script>
+  <script src="/static/js/modal_crud.js?v=20261214b"></script>
+  <script src="/static/js/spn.js?v=20261214b"></script>
+  <script src="/static/js/dinamica.js?v=20261214b"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214b"></script>
 </body>
 </html>

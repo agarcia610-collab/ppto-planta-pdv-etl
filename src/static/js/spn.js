@@ -347,4 +347,4 @@
     cargarFormularioParametros();
     cargarFiltrosGeograficos();
     cargarResumenYKPIs();
-    switchTab('global');
+    switchTab('detalle-global');
