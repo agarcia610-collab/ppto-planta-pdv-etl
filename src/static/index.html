@@ -476,7 +476,7 @@
       <!-- =============================================================== -->
       <div id="view-detalle-global" class="hidden space-y-6">
         <!-- Síntesis Ejecutiva Dual (4 Tarjetas KPI) -->
-        <section id="global-kpis" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></section>
+        <section id="global-kpis" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
         <!-- Barra de Filtros -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -1915,15 +1915,10 @@
           <div class="text-2xl font-extrabold text-slate-900 mt-1">${m.planta_vtar.toLocaleString()} pers.</div>
           <div class="text-xs text-slate-500 mt-1">Venta 12M: $${Math.round(m.vta_real_12m).toLocaleString()}/mes · Prod: $${m.prod_por_persona_vtar.toLocaleString()}/pers</div>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-indigo-600">
-          <div class="text-[11px] font-bold text-indigo-700 uppercase">Desarrollo Últimos 2 Meses</div>
-          <div class="text-2xl font-extrabold text-slate-900 mt-1">$${Math.round(m.vta_ultimos_2m).toLocaleString()}</div>
-          <div class="text-xs text-slate-500 mt-1">Prom. Últimos 6M: $${Math.round(m.vta_ultimos_6m).toLocaleString()}/mes</div>
-        </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-amber-500">
-          <div class="text-[11px] font-bold text-amber-700 uppercase">Brecha de Dotación (PPTO vs Venta)</div>
-          <div class="text-2xl font-extrabold text-slate-900 mt-1">${m.brecha_ppto_vs_vtar >= 0 ? '+' : ''}${m.brecha_ppto_vs_vtar.toFixed(1)} pers.</div>
-          <div class="text-xs text-slate-500 mt-1">Planta Real Hoy: ${m.planta_real.toLocaleString()} personas</div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-emerald-700">
+          <div class="text-[11px] font-bold text-emerald-800 uppercase">Escenario Decisión Final</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${Number(m.planta_decision_final ?? m.planta_ppto ?? 0).toLocaleString()} pers.</div>
+          <div class="text-xs text-slate-500 mt-1">Planta Real Hoy: ${m.planta_real.toLocaleString()} pers. · Var: ${(Number(m.variacion_decision_vs_real ?? (m.planta_ppto - m.planta_real)) >= 0 ? '+' : '')}${Number(m.variacion_decision_vs_real ?? (m.planta_ppto - m.planta_real)).toFixed(1)} pers.</div>
         </div>
       `;
 
