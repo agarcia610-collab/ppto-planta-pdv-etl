@@ -93,22 +93,16 @@
           <span class="sidebar-label truncate">Análisis Planta PDV</span>
         </button>
 
-        <button onclick="switchTab('dashboard')" id="nav-dashboard"
-                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
-          <span class="text-base shrink-0">📊</span>
-          <span class="sidebar-label truncate">Panel & Simulador</span>
-        </button>
-
 <button onclick="switchTab('carga')" id="nav-carga"
                 class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">📂</span>
-          <span class="sidebar-label truncate">Carga Base & Cierre Ciclo</span>
+          <span class="sidebar-label truncate">Cargar Bases Fuentes</span>
         </button>
 
         <button onclick="switchTab('parametros')" id="nav-parametros"
                 class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">⚙️</span>
-          <span class="sidebar-label truncate">Parámetros del Modelo</span>
+          <span class="sidebar-label truncate">Parámetros Planta Fija</span>
         </button>
 
         <button onclick="switchTab('gobierno-spn')" id="nav-gobierno-spn"
@@ -219,7 +213,7 @@
             <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">1. Resumen Ejecutivo Organizacional</h2>
             <span id="ej-estado-global" class="text-xs font-bold px-3 py-1 rounded-full"></span>
           </div>
-          <div id="ej-m1-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"></div>
+          <div id="ej-m1-kpis" class="space-y-3.5"></div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Dotación por Escenario (Fija + SPN)</h3><div class="h-60"><canvas id="ej-c-escenarios"></canvas></div><p id="ej-int-escenarios" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold text-slate-800 mb-2">Composición Planta Definitiva (Fija vs. SPN)</h3><div class="h-60"><canvas id="ej-c-composicion"></canvas></div><p id="ej-int-composicion" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 leading-snug"></p></div>
@@ -272,96 +266,6 @@
           <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-2.5"><h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Síntesis Gerencial y Puntos de Atención</h2><div id="ej-hallazgos" class="space-y-2 text-xs"></div></div>
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-2"><h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Ficha de Tienda</h2><div id="ej-detalle-tienda" class="text-xs text-slate-600">Cargando detalle...</div></div>
         </section>
-      </div>
-
-      <div id="view-dashboard" class="hidden space-y-6">
-        <section id="kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4"></section>
-
-        <div class="w-full flex flex-col gap-6">
-          <section class="w-full  bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between">
-            <div>
-              <div class="bg-copgreen-600 text-white px-5 py-3 flex items-center justify-between">
-                <span class="font-bold text-sm">🎛️ Simulador de Productividad</span>
-                <button onclick="resetSimulador()" class="text-[11px] bg-copgreen-800 hover:bg-copgreen-900 px-2.5 py-1 rounded font-semibold">
-                  Restaurar Base
-                </button>
-              </div>
-
-              <div class="p-5 space-y-3">
-                <p class="text-xs text-slate-500">Evalúa sensibilidad de metas mensuales por trabajador en ambos escenarios antes de aprobar parámetros:</p>
-
-                <div>
-                  <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                    <span>Meta Formato PLUS / Autoservicio</span>
-                    <span id="lbl-auto" class="font-extrabold text-copgreen-700">$45,000</span>
-                  </div>
-                  <input id="sim-auto" type="range" min="35000" max="65000" step="500" value="45000"
-                         oninput="document.getElementById('lbl-auto').innerText = '$' + Number(this.value).toLocaleString()"
-                         class="w-full accent-copgreen-600 cursor-pointer" />
-                </div>
-
-                <div>
-                  <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                    <span>Meta Formato Tradicional / Básico</span>
-                    <span id="lbl-trad" class="font-extrabold text-copgreen-700">$37,000</span>
-                  </div>
-                  <input id="sim-trad" type="range" min="28000" max="55000" step="500" value="37000"
-                         oninput="document.getElementById('lbl-trad').innerText = '$' + Number(this.value).toLocaleString()"
-                         class="w-full accent-copgreen-600 cursor-pointer" />
-                </div>
-
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Persona Mínima Operativa por PDV</label>
-                  <select id="sim-piso" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-copgreen-600">
-                    <option value="1.0">1.0 trabajador</option>
-                    <option value="1.5">1.5 trabajadores</option>
-                    <option value="2.0" selected>2.0 trabajadores (Estándar Operativo)</option>
-                    <option value="2.5">2.5 trabajadores</option>
-                    <option value="3.0">3.0 trabajadores</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div class="px-5 pb-5 space-y-3">
-              <button onclick="ejecutarSimulacion()" class="w-full bg-copgreen-600 hover:bg-copgreen-700 text-white text-xs font-bold py-2.5 rounded-lg shadow transition">
-                Simular Impacto en Dotación
-              </button>
-              <div id="sim-result" class="bg-copgreen-50 border border-copgreen-100 rounded-lg p-3.5 text-xs space-y-2 hidden"></div>
-            </div>
-          </section>
-
-          <section class="w-full  bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-            <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-              <div class="font-bold text-sm flex items-center gap-2">
-                <span>📊</span> Comparativa - Zona Geográfica (PPTP VTA vs. Venta Real)
-              </div>
-              
-            </div>
-
-            <div class="p-5 flex-1">
-              
-
-              <div id="zona-table-container" class="overflow-x-auto max-h-[560px] border border-slate-200 rounded-lg">
-                <table class="w-full text-xs text-left">
-                  <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] sticky top-0 border-b">
-                    <tr>
-                      <th class="py-2.5 px-3">Zona</th>
-                      <th class="py-2.5 px-3 text-right"># PDV</th>
-                      <th class="py-2.5 px-3 text-right">Planta Real</th>
-                      <th class="py-2.5 px-3 text-right">PPTO Ant.</th>
-                      <th class="py-2.5 px-3 text-right whitespace-nowrap">Sugerido PPTO</th>
-                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. Sug. vs Real</th>
-                    <th class="py-2.5 px-3 text-right whitespace-nowrap text-amber-900">Decisión Final</th>
-                    <th class="py-3 px-3 text-right whitespace-nowrap">Var. Final vs Real</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tabla-zonas" class="divide-y divide-slate-100"></tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-        </div>
       </div>
 
       <!-- =============================================================== -->
@@ -1237,7 +1141,6 @@
         icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />';
       }
       setTimeout(() => {
-        if (zonasChart) zonasChart.resize();
         if (historicoChart) historicoChart.resize();
         if (typeof detalleGlobalPieChart !== 'undefined' && detalleGlobalPieChart) detalleGlobalPieChart.resize();
       }, 280);
@@ -1246,7 +1149,8 @@
     function switchTab(tab) {
       if (tab === 'global' || tab === 'historico') tab = 'detalle-global';
       if (tab === 'ppto' || tab === 'ventas') tab = 'comparativo';
-      const allNavs = ['ejecutivo', 'dashboard', 'comparativo', 'detalle-global', 'spn', 'carga', 'parametros', 'gobierno-spn'];
+      if (tab === 'dashboard') tab = 'ejecutivo';
+      const allNavs = ['ejecutivo', 'comparativo', 'detalle-global', 'spn', 'carga', 'parametros', 'gobierno-spn'];
       const titles = {
         ejecutivo: ['DASHBOARD EJECUTIVO DE PRESUPUESTO Y PLANTA', 'Puente de decisión, matriz de riesgo operativo, concentración zonal y cobertura SPN'],
         dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Visión ejecutiva dual, comparativo zonal y simulador de metas de productividad'],
@@ -1259,7 +1163,7 @@
         carga: ['CENTRO DE CARGA DRAG & DROP Y CIERRE DE CICLO', 'Actualización trimestral de ventas Qlik, presupuestos anuales y congelamiento histórico'],
         parametros: ['PARÁMETROS ANUALES DEL MODELO PRESUPUESTAL', 'Configuración de metas por formato y activación controlada del motor'],
         spn: ['CÁLCULO Y DISTRIBUCIÓN DE SUPERNUMERARIOS (SPN)', 'Bolsa anual por cluster, entregables para Contabilidad y Talento Humano e histórico'],
-        'gobierno-spn': ['GOBIERNO DE CLUSTERS SPN Y REDISTRIBUCIÓN', 'Gestión de municipios que comparten SPN, cierres de PDV en el año y excepciones de gasto']
+        'gobierno-spn': ['GESTION DE MUNICIPIOS PARA CALCULAR SPN', 'Gestión de municipios que comparten SPN, cierres de PDV en el año y excepciones de gasto']
       };
 
       allNavs.forEach(n => {
@@ -1273,7 +1177,6 @@
 
       const esExplorador = tab === 'comparativo';
       document.getElementById('view-ejecutivo').classList.toggle('hidden', tab !== 'ejecutivo');
-      document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
       document.getElementById('view-explorador-dual').classList.toggle('hidden', !esExplorador);
       document.getElementById('view-detalle-global').classList.toggle('hidden', tab !== 'detalle-global');
       document.getElementById('view-carga').classList.toggle('hidden', tab !== 'carga');
@@ -1398,6 +1301,7 @@
     }
 
     async function cargarResumenYKPIs() {
+      if (!document.getElementById('kpi-cards')) return;
       const kpis = await (await fetch('/api/kpis')).json();
       const sugPpto = Number(kpis.sugerido_ppto ?? kpis.ppto_final_ventas_2026);
       const varSug = Number(kpis.variacion_sug_vs_real ?? (sugPpto - kpis.planta_real_depurada));
@@ -1752,7 +1656,7 @@
           <div class="text-xs text-slate-500 mt-1">Venta 12M: $${Math.round(m.vta_real_12m).toLocaleString()}/mes · Prod: $${m.prod_por_persona_vtar.toLocaleString()}/pers</div>
         </div>
         <div class="bg-white p-4 rounded-xl shadow-sm border border-l-4 border-l-emerald-700">
-          <div class="text-[11px] font-bold text-emerald-800 uppercase">Escenario Decisión Final</div>
+          <div class="text-[11px] font-bold text-emerald-800 uppercase">Escenario Análisis Sugerido</div>
           <div class="text-2xl font-extrabold text-slate-900 mt-1">${Number(m.planta_decision_final ?? m.planta_ppto ?? 0).toLocaleString()} pers.</div>
           <div class="text-xs text-slate-500 mt-1">Planta Real Hoy: ${m.planta_real.toLocaleString()} pers. · Var: ${(Number(m.variacion_decision_vs_real ?? (m.planta_ppto - m.planta_real)) >= 0 ? '+' : '')}${Number(m.variacion_decision_vs_real ?? (m.planta_ppto - m.planta_real)).toFixed(1)} pers.</div>
         </div>
@@ -2223,9 +2127,9 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261214d"></script>
-  <script src="/static/js/spn.js?v=20261214d"></script>
-  <script src="/static/js/dinamica.js?v=20261214d"></script>
-  <script src="/static/js/ejecutivo.js?v=20261214d"></script>
+  <script src="/static/js/modal_crud.js?v=20261214g"></script>
+  <script src="/static/js/spn.js?v=20261214g"></script>
+  <script src="/static/js/dinamica.js?v=20261214g"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214g"></script>
 </body>
 </html>

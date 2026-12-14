@@ -183,7 +183,7 @@
           await cargarFormularioParametros();
           await cargarResumenYKPIs();
           mostrarToast(`✅ Recálculo oficial completado: PPTO=${data.planta_final_ppto} | Ventas=${data.planta_final_vtar}`);
-          switchTab('dashboard');
+          switchTab('ejecutivo');
         } else {
           alert('Error: ' + data.detail);
         }
