@@ -46,7 +46,7 @@
           <div class="text-[11px] text-slate-500">Ad/Sub:${k.spn_admon_sug_ppto} · As:${k.spn_asesor_sug_ppto} · Aux:${k.spn_auxiliar_sug_ppto}</div>
         </div>
         <div class="bg-white p-4 rounded-xl shadow-sm border border-t-4 border-t-amber-600">
-          <div class="text-[11px] font-bold text-amber-800 uppercase">Total SPN (Decisión Final)</div>
+          <div class="text-[11px] font-bold text-amber-800 uppercase">Total SPN (Planta Fija Sugerida)</div>
           <div class="text-2xl font-extrabold text-amber-900 mt-1">${k.total_spn_ppto}</div>
           <div class="text-[11px] font-semibold text-slate-700 mt-1">Planta Fija: ${Number(k.planta_fija_ppto || 0).toLocaleString()}</div>
           <div class="text-[11px] text-slate-500">Ad/Sub:${k.spn_admon_ppto} · As:${k.spn_asesor_ppto} · Aux:${k.spn_auxiliar_ppto}</div>

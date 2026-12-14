@@ -1933,7 +1933,7 @@ def get_dashboard_ejecutivo(
     esc_map = {
         "sug_ppto": ("_e1_fija", "_e1_spn", "_e1_tot", "Escenario 1 · PPTO Venta"),
         "vtar": ("_e2_fija", "_e2_spn", "_e2_tot", "Escenario 2 · Ventas 12M"),
-        "ppto": ("_e3_fija", "_e3_spn", "_e3_tot", "Escenario 3 · Presupuesto Definitivo"),
+        "ppto": ("_e3_fija", "_e3_spn", "_e3_tot", "Escenario 3 · Presupuesto Sugerido"),
     }
     col_f, col_s, col_t, esc_label = esc_map.get(escenario, esc_map["ppto"])
     comp_col = {"fija": col_f, "spn": col_s, "total": col_t}.get(componente, col_t)
@@ -1992,7 +1992,7 @@ def get_dashboard_ejecutivo(
             "diff_vs_e3_pct": _safe_div((e2_t - e3_t) * 100.0, e3_t),
         },
         {
-            "id": "ppto", "nombre": "Esc. 3 · Definitivo",
+            "id": "ppto", "nombre": "Esc. 3 · Análisis Sugerido",
             "fija": round(e3_f, 2), "spn": round(e3_s, 2), "total": round(e3_t, 2),
             "pct_spn": _safe_div(e3_s * 100.0, e3_t),
             "diff_vs_e3_abs": 0.0,
@@ -2005,7 +2005,7 @@ def get_dashboard_ejecutivo(
         {"etiqueta": "Δ Esc. 2 vs 1", "inicio": round(e1_t, 2), "fin": round(e2_t, 2), "delta": round(e2_t - e1_t, 2)},
         {"etiqueta": "Δ Fija a Def.", "inicio": round(e2_t, 2), "fin": round(e2_t + (e3_f - e2_f), 2), "delta": round(e3_f - e2_f, 2)},
         {"etiqueta": "Δ SPN a Def.", "inicio": round(e2_t + (e3_f - e2_f), 2), "fin": round(e3_t, 2), "delta": round(e3_s - e2_s, 2)},
-        {"etiqueta": "Esc. 3 Definitivo", "inicio": 0.0, "fin": round(e3_t, 2), "delta": round(e3_t, 2)},
+        {"etiqueta": "Esc. 3 Análisis Sugerido", "inicio": 0.0, "fin": round(e3_t, 2), "delta": round(e3_t, 2)},
     ]
 
     # Módulo 3 & 4: Desviaciones Real - Presupuestado y Supernumerarios
@@ -2123,20 +2123,20 @@ def get_dashboard_ejecutivo(
         z_max_abs = max(zonas_out, key=lambda x: abs(x["diff_abs"]))
         hallazgos.append({
             "tipo": "Desviación Zonal",
-            "hallazgo": f"La zona {z_max_abs['zona']} concentra la mayor desviación absoluta (Real - Definitivo).",
-            "evidencia": f"Diferencia: {z_max_abs['diff_abs']:+.2f} personas (Real: {z_max_abs['real_total']:.2f} vs. Definitivo: {z_max_abs['ppto_total']:.2f}).",
-            "causa": "Diferencia entre la dotación registrada en planta real y el dimensionamiento definitivo de la zona.",
-            "impacto": f"Representa el {z_max_abs['participacion_pct'] or 0:.1f}% de la planta definitiva filtrada.",
+            "hallazgo": f"La zona {z_max_abs['zona']} concentra la mayor desviación absoluta (Real - Sugerido).",
+            "evidencia": f"Diferencia: {z_max_abs['diff_abs']:+.2f} personas (Real: {z_max_abs['real_total']:.2f} vs. Sugerido: {z_max_abs['ppto_total']:.2f}).",
+            "causa": "Diferencia entre la dotación registrada en planta real y el dimensionamiento sugerido de la zona.",
+            "impacto": f"Representa el {z_max_abs['participacion_pct'] or 0:.1f}% de la planta sugerida filtrada.",
             "accion": "Revisar en detalle las tiendas de mayor brecha en la zona y validar si responde a cobertura o exceso.",
         })
     if formatos_out:
         f_max_abs = max(formatos_out, key=lambda x: abs(x["diff_abs"]))
         hallazgos.append({
             "tipo": "Formato de Tienda",
-            "hallazgo": f"El formato {f_max_abs['formato']} registra la mayor diferencia absoluta frente al presupuesto definitivo.",
+            "hallazgo": f"El formato {f_max_abs['formato']} registra la mayor diferencia absoluta frente al presupuesto sugerido.",
             "evidencia": f"Diferencia: {f_max_abs['diff_abs']:+.2f} personas en {f_max_abs['tiendas']} tiendas (Promedio: {f_max_abs['prom_tienda'] or 0:.2f} pers/tienda).",
             "causa": "Estructura operativa propia del formato y su participación en el total de tiendas.",
-            "impacto": f"Participación del {f_max_abs['participacion_pct'] or 0:.1f}% en la planta definitiva del alcance.",
+            "impacto": f"Participación del {f_max_abs['participacion_pct'] or 0:.1f}% en la planta sugerida del alcance.",
             "accion": "Comparar los tres escenarios en este formato para verificar si la brecha es estructural o puntual.",
         })
     if ciudades_out:
@@ -2144,9 +2144,9 @@ def get_dashboard_ejecutivo(
         if c_max_exc["diff_abs"] > 0:
             hallazgos.append({
                 "tipo": "Excedente por Ciudad",
-                "hallazgo": f"{c_max_exc['ciudad']} ({c_max_exc['zona']}) presenta el mayor saldo positivo (Real > Definitivo).",
+                "hallazgo": f"{c_max_exc['ciudad']} ({c_max_exc['zona']}) presenta el mayor saldo positivo (Real > Sugerido).",
                 "evidencia": f"Excedente bruto de {c_max_exc['diff_abs']:+.2f} personas ({c_max_exc['tiendas']} tiendas).",
-                "causa": "Dotación real activa superior a la planta definitiva asignada en el municipio.",
+                "causa": "Dotación real activa superior a la planta sugerida asignada en el municipio.",
                 "impacto": "Requiere verificación operativa antes de asumir ineficiencia (revisar vacantes, transiciones o 24H).",
                 "accion": "Auditar el listado de tiendas de la ciudad en el análisis territorial.",
             })
@@ -2155,7 +2155,7 @@ def get_dashboard_ejecutivo(
         hallazgos.append({
             "tipo": "Alerta SPN (Umbral Configurable)",
             "hallazgo": f"La participación de supernumerarios ({pct_spn_global:.1f}%) supera el umbral configurado ({umbral_spn_pct:.1f}%).",
-            "evidencia": f"SPN Definitivo: {e3_s:.2f} de {e3_t:.2f} personas totales (Esc. 1: {e1_s:.2f} · Esc. 2: {e2_s:.2f}).",
+            "evidencia": f"SPN Sugerido: {e3_s:.2f} de {e3_t:.2f} personas totales (Esc. 1: {e1_s:.2f} · Esc. 2: {e2_s:.2f}).",
             "causa": "Acumulación de cobertura por clústeres, respaldo >= 8 personas o ajustes en escenarios.",
             "impacto": "Sensibilidad de la cobertura operativa a la distribución entre tiendas del clúster.",
             "accion": "Validar la asignación por clúster y ajustar el umbral en el panel según criterio del negocio.",

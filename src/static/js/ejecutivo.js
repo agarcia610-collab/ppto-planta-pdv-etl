@@ -339,7 +339,7 @@ function _fmtNum(v, dec = 1) {
         ejCharts.comp = new Chart(document.getElementById('ej-c-composicion'), {
           type: 'doughnut',
           data: {
-            labels: ['Planta Fija Def.', 'SPN Definitivo'],
+            labels: ['Planta Fija Def.', 'SPN Requerido Def.'],
             datasets: [{
               data: [k.e3_fija, k.e3_spn],
               backgroundColor: ['#6AA84F', '#D9EAD3'],
@@ -462,7 +462,7 @@ function _fmtNum(v, dec = 1) {
         const fmts = d.formatos || [];
         ejCharts.fmt = new Chart(document.getElementById('ej-c-formatos'), {
           type: 'bar',
-          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: 'Esc. 3 Definitivo', data: fmts.map(f => f.e3_total), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }] },
+          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: 'Esc. 3 Anál. Sugerido', data: fmts.map(f => f.e3_total), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }] },
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -480,7 +480,7 @@ function _fmtNum(v, dec = 1) {
                 const elIntEsc = document.getElementById('ej-int-escenarios');
         if (elIntEsc) {
           const dif31 = Number(k.e3_total || 0) - Number(k.e1_total || 0);
-          elIntEsc.innerHTML = `<b>Análisis:</b> El Presupuesto Definitivo (<b>${_fmtNum(k.e3_total)}</b>) ajusta en <b>${_fmtSigned(dif31)}</b> personas el cálculo automático de ventas (${_fmtNum(k.e1_total)}).`;
+          elIntEsc.innerHTML = `<b>Análisis:</b> El Presupuesto Análisis Sugerido (<b>${_fmtNum(k.e3_total)}</b>) ajusta en <b>${_fmtSigned(dif31)}</b> personas el cálculo automático de ventas (${_fmtNum(k.e1_total)}).`;
         }
         const elIntComp = document.getElementById('ej-int-composicion');
         if (elIntComp) {

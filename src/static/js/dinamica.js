@@ -553,3 +553,94 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     renderizarControlesPaginacion('paginacion-resumen-ciudad-dg', paginaActualCiudadDG, filas.length, 'cambiarPaginaCiudadDG', 'Ciudades');
   }
 }
+
+
+// === ORDENAMIENTO GENERICO TABLAS PPTO PLANTA FIJA ===
+(function initOrdenamientoTablasDetalleGlobal() {
+  function parseValorCelda(td) {
+    const raw = (td ? td.textContent : '').replace(/\s+/g, ' ').trim();
+    if (!raw || raw === '—' || raw === '-' || raw === 'N/A') {
+      return { tipo: 'empty', val: null };
+    }
+    // Extrae el valor principal al inicio (soporta "$5,043,854 ▼ -5.0%", "87.3%", "+12.5", "164.5")
+    const m = raw.match(/^([+-]?\$?\s*[\d,]+(?:\.\d+)?)\s*%?/);
+    if (m) {
+      const numStr = m[1].replace(/[\$,\s]/g, '');
+      const num = Number(numStr);
+      if (!Number.isNaN(num)) {
+        return { tipo: 'num', val: num };
+      }
+    }
+    return { tipo: 'str', val: raw };
+  }
+
+  function ordenarTabla(table, colIdx, th) {
+    const tbody = table.tBodies && table.tBodies[0];
+    if (!tbody) return;
+    const filas = Array.from(tbody.querySelectorAll('tr')).filter(tr => !tr.querySelector('td[colspan]'));
+    if (filas.length < 2) return;
+
+    const dirActual = th.dataset.sortDir === 'asc' ? 'asc' : (th.dataset.sortDir === 'desc' ? 'desc' : null);
+    // Primera pulsación: numérico descendente (mayor a menor), texto ascendente (A-Z)
+    const muestra = filas.map(tr => parseValorCelda(tr.cells[colIdx])).find(p => p.tipo !== 'empty');
+    const nuevaDir = dirActual ? (dirActual === 'asc' ? 'desc' : 'asc') : (muestra && muestra.tipo === 'num' ? 'desc' : 'asc');
+
+    // Actualizar indicadores visuales en todos los encabezados de esta tabla
+    table.querySelectorAll('thead th').forEach(h => {
+      delete h.dataset.sortDir;
+      const ind = h.querySelector('.dg-sort-ind');
+      if (ind) {
+        ind.textContent = '↕';
+        ind.className = 'dg-sort-ind ml-1 text-[9px] text-slate-400';
+      }
+    });
+    th.dataset.sortDir = nuevaDir;
+    const indActivo = th.querySelector('.dg-sort-ind');
+    if (indActivo) {
+      indActivo.textContent = nuevaDir === 'asc' ? '▲' : '▼';
+      indActivo.className = 'dg-sort-ind ml-1 text-[9px] text-copgreen-700 font-bold';
+    }
+
+    const factor = nuevaDir === 'asc' ? 1 : -1;
+    filas.sort((a, b) => {
+      const va = parseValorCelda(a.cells[colIdx]);
+      const vb = parseValorCelda(b.cells[colIdx]);
+      if (va.tipo === 'empty' && vb.tipo === 'empty') return 0;
+      if (va.tipo === 'empty') return 1;
+      if (vb.tipo === 'empty') return -1;
+      if (va.tipo === 'num' && vb.tipo === 'num') {
+        return (va.val - vb.val) * factor;
+      }
+      return String(va.val).localeCompare(String(vb.val), 'es', { numeric: true, sensitivity: 'base' }) * factor;
+    });
+
+    const frag = document.createDocumentFragment();
+    filas.forEach(tr => frag.appendChild(tr));
+    tbody.appendChild(frag);
+  }
+
+  function prepararTablas() {
+    const cont = document.getElementById('view-detalle-global');
+    if (!cont) return;
+    cont.querySelectorAll('table').forEach(table => {
+      const ths = table.querySelectorAll('thead th');
+      ths.forEach((th, idx) => {
+        if (th.dataset.sortReady) return;
+        th.dataset.sortReady = '1';
+        th.classList.add('cursor-pointer', 'select-none', 'hover:bg-slate-200/70', 'transition');
+        th.title = 'Clic para ordenar por esta columna';
+        const ind = document.createElement('span');
+        ind.className = 'dg-sort-ind ml-1 text-[9px] text-slate-400';
+        ind.textContent = '↕';
+        th.appendChild(ind);
+        th.addEventListener('click', () => ordenarTabla(table, idx, th));
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', prepararTablas);
+  } else {
+    prepararTablas();
+  }
+})();

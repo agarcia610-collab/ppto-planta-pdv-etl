@@ -184,9 +184,9 @@
             <select id="ej-f-ciudad" onchange="cargarDashboardEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"><option value="TODAS">Ciudad: Todas</option></select>
             <select id="ej-f-formato" onchange="cargarDashboardEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"><option value="TODOS">Tipo Tienda: Todos</option></select>
             <select id="ej-f-escenario" onchange="cargarDashboardEjecutivo()" class="border border-blue-300 bg-blue-50/50 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-copgreen-900">
-              <option value="ppto">Esc. 3: Definitivo</option>
+              <option value="ppto">Esc. 3: Análisis Sugerido</option>
               <option value="sug_ppto">Esc. 1: PPTO Ventas</option>
-              <option value="vtar">Esc. 2: Ventas 12M</option>
+              <option value="vtar">Esc. 2: Vtas Prom. Mes (U. 12M)</option>
             </select>
             <select id="ej-f-componente" onchange="cargarDashboardEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
               <option value="total">Planta Total (Fija+SPN)</option>
@@ -1152,7 +1152,7 @@
       if (tab === 'dashboard') tab = 'ejecutivo';
       const allNavs = ['ejecutivo', 'comparativo', 'detalle-global', 'spn', 'carga', 'parametros', 'gobierno-spn'];
       const titles = {
-        ejecutivo: ['DASHBOARD EJECUTIVO DE PRESUPUESTO Y PLANTA', 'Puente de decisión, matriz de riesgo operativo, concentración zonal y cobertura SPN'],
+        ejecutivo: ['DASHBOARD EJECUTIVO PRESUPUESTO PLANTA PDV', 'Análisis de decisión, matriz de riesgo operativo, concentración zonal y cobertura SPN'],
         dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Visión ejecutiva dual, comparativo zonal y simulador de metas de productividad'],
         ppto: ['ANÁLISIS DETALLADO EN FUNCIÓN DEL PRESUPUESTO DE VENTAS', 'Dimensionamiento oficial para estructuración financiera y control del PPTO ANUAL'],
         ventas: ['ANÁLISIS DETALLADO EN FUNCIÓN DE VENTAS REALES (12M · 6M · ÚLTIMOS 2M)', 'Planta óptima operativa para seguimiento trimestral de zonas según evolución comercial'],
@@ -2127,9 +2127,9 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261214g"></script>
-  <script src="/static/js/spn.js?v=20261214g"></script>
-  <script src="/static/js/dinamica.js?v=20261214g"></script>
-  <script src="/static/js/ejecutivo.js?v=20261214g"></script>
+  <script src="/static/js/modal_crud.js?v=20261214h"></script>
+  <script src="/static/js/spn.js?v=20261214h"></script>
+  <script src="/static/js/dinamica.js?v=20261214h"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214h"></script>
 </body>
 </html>
