@@ -209,41 +209,96 @@ function _fmtNum(v, dec = 1) {
         const badge = document.getElementById('ej-estado-global');
         if (desvSel > 0.05) {
           badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900';
-          badge.textContent = `Excedente (${_fmtSigned(desvSel)} pers. vs. ${escCorto})`;
+          badge.textContent = `Excedente (${_fmtSigned(desvSel)} pers. en el ${escCorto})`;
         } else if (desvSel < -0.05) {
           badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-900';
-          badge.textContent = `Déficit (${_fmtSigned(desvSel)} pers. vs. ${escCorto})`;
+          badge.textContent = `Déficit (${_fmtSigned(desvSel)} pers. en el ${escCorto})`;
         } else {
           badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900';
           badge.textContent = `Equilibrio (vs. ${escCorto})`;
         }
         const titPr = document.getElementById('ej-tit-ppto-real');
         if (titPr) titPr.textContent = `${escCorto} vs. Planta Real Operativa`;
+        const compKey = (d.meta && d.meta.componente_activo) || 'total';
+        const realComp = Number(k[`real_${compKey}`] ?? k.real_total ?? 0);
+        const e1Comp = Number(k[`e1_${compKey}`] ?? k.e1_total ?? 0);
+        const e2Comp = Number(k[`e2_${compKey}`] ?? k.e2_total ?? 0);
+        const e3Comp = Number(k[`e3_${compKey}`] ?? k.e3_total ?? 0);
+        const calcDesv = (realVal, baseVal) => {
+          const abs = realVal - baseVal;
+          const pct = baseVal > 0 ? (abs / baseVal) * 100 : 0;
+          const cump = baseVal > 0 ? (realVal / baseVal) * 100 : 0;
+          return { abs, pct, cump };
+        };
+        const d3 = calcDesv(realComp, e3Comp);
+        const d1 = calcDesv(realComp, e1Comp);
+        const d2 = calcDesv(realComp, e2Comp);
+
+        const prodPpto = k.e1_fija > 0 ? (k.venta_ppto_mes / k.e1_fija) : 0;
+        const prodVta12 = k.e2_fija > 0 ? (k.venta_real_mes / k.e2_fija) : 0;
+        const varSugVsReal = Number(k.e3_fija || 0) - Number(k.real_fija || 0);
+
         document.getElementById('ej-m1-kpis').innerHTML = `
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-copgreen-700">
-            <div class="text-[10px] font-bold text-slate-500 uppercase">Esc. 3 Definitivo (${k.tiendas} PDVs)</div>
-            <div class="text-xl font-extrabold text-copgreen-900 mt-0.5">${_fmtNum(k.e3_total)}</div>
-            <div class="text-[11px] text-slate-500 mt-1">Fija: ${_fmtNum(k.e3_fija)} · SPN: ${_fmtNum(k.e3_spn)}</div>
+          <!-- FILA 1: Escenarios de Planta -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-copgreen-600">
+              <div class="text-[11px] font-bold text-copgreen-700 uppercase">Escenario (Base PPTO Ventas)</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e1_fija).toLocaleString()} pers.</div>
+              <div class="text-xs text-slate-500 mt-1">Venta PPTO: $${Math.round(k.venta_ppto_mes).toLocaleString()}/mes · Prod: $${_fmtNum(prodPpto, 1)}/pers</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-teal-600">
+              <div class="text-[11px] font-bold text-teal-700 uppercase">Escenario Operativo (Venta Real 12M)</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e2_fija).toLocaleString()} pers.</div>
+              <div class="text-xs text-slate-500 mt-1">Venta 12M: $${Math.round(k.venta_real_mes).toLocaleString()}/mes · Prod: $${_fmtNum(prodVta12, 1)}/pers</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-700">
+              <div class="text-[11px] font-bold text-emerald-800 uppercase">Escenario Análisis Sugerido</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e3_fija).toLocaleString()} pers.</div>
+              <div class="text-xs text-slate-500 mt-1">Planta Real Hoy: ${Math.round(k.real_fija).toLocaleString()} pers. · Var: ${varSugVsReal >= 0 ? '+' : ''}${varSugVsReal.toFixed(1)} pers.</div>
+            </div>
           </div>
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-slate-600">
-            <div class="text-[10px] font-bold text-slate-500 uppercase">Esc. 1 PPTO / Esc. 2 12M</div>
-            <div class="text-xl font-extrabold text-slate-800 mt-0.5">${_fmtNum(k.e1_total)} <span class="text-xs font-semibold text-slate-500">/ ${_fmtNum(k.e2_total)}</span></div>
-            <div class="text-[11px] text-slate-500 mt-1">Prom/PDV: ${_fmtNum(k.promedio_por_tienda, 2)} · SPN: ${_fmtPct(k.participacion_spn_pct, false)}</div>
+
+          <!-- FILA 2: Desviaciones vs. Escenarios -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-copgreen-700">
+              <div class="text-[11px] font-bold text-slate-600 uppercase">Desviación vs. Escenario 1</div>
+              <div class="text-xl font-extrabold text-copgreen-900 mt-1">${_fmtSigned(d1.abs)} <span class="text-xs font-semibold">(${_fmtPct(d1.pct)})</span></div>
+              <div class="text-xs text-slate-500 mt-1">Cumplimiento: ${_fmtPct(d1.cump, false)} · Real: ${_fmtNum(realComp)} vs Esc. 1: ${_fmtNum(e1Comp)}</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-teal-700">
+              <div class="text-[11px] font-bold text-slate-600 uppercase">Desviación vs. Escenario 2</div>
+              <div class="text-xl font-extrabold text-teal-900 mt-1">${_fmtSigned(d2.abs)} <span class="text-xs font-semibold">(${_fmtPct(d2.pct)})</span></div>
+              <div class="text-xs text-slate-500 mt-1">Cumplimiento: ${_fmtPct(d2.cump, false)} · Real: ${_fmtNum(realComp)} vs Esc. 2: ${_fmtNum(e2Comp)}</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-amber-600">
+              <div class="text-[11px] font-bold text-slate-600 uppercase">Desviación vs. Escenario 3</div>
+              <div class="text-xl font-extrabold text-amber-800 mt-1">${_fmtSigned(d3.abs)} <span class="text-xs font-semibold">(${_fmtPct(d3.pct)})</span></div>
+              <div class="text-xs text-slate-500 mt-1">Cumplimiento: ${_fmtPct(d3.cump, false)} · Real: ${_fmtNum(realComp)} vs Esc. 3: ${_fmtNum(e3Comp)}</div>
+            </div>
           </div>
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-600">
-            <div class="text-[10px] font-bold text-slate-500 uppercase">Planta Real Operativa</div>
-            <div class="text-xl font-extrabold text-emerald-700 mt-0.5">${_fmtNum(k.real_total)}</div>
-            <div class="text-[11px] text-slate-500 mt-1">Fija: ${_fmtNum(k.real_fija)} · SPN: ${_fmtNum(k.real_spn)}</div>
-          </div>
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-amber-600">
-            <div class="text-[10px] font-bold text-slate-500 uppercase">Desviación vs. ${escCorto}</div>
-            <div class="text-xl font-extrabold text-amber-800 mt-0.5">${_fmtSigned(desvSel)} <span class="text-xs font-semibold">(${_fmtPct(desvSelPct)})</span></div>
-            <div class="text-[11px] text-slate-500 mt-1">Cumplimiento: ${_fmtPct(cumpSelPct, false)}</div>
-          </div>
-          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-indigo-600">
-            <div class="text-[10px] font-bold text-slate-500 uppercase">Venta Mensual (Referencia)</div>
-            <div class="text-lg font-extrabold text-indigo-900 mt-0.5">$${_fmtNum(k.venta_ppto_mes / 1e6, 1)}M</div>
-            <div class="text-[11px] text-slate-500 mt-1">Real 12M mes: $${_fmtNum(k.venta_real_mes / 1e6, 1)}M</div>
+
+          <!-- FILA 3: Referencias de Venta Promedio Mensual -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-indigo-600">
+              <div class="text-[11px] font-bold text-indigo-700 uppercase">PPTO Venta Prom Mes (Referencia)</div>
+              <div class="text-xl font-extrabold text-indigo-950 mt-1">$${Math.round(k.venta_ppto_mes || 0).toLocaleString()}</div>
+              <div class="text-xs text-slate-500 mt-1">Equivalente: $${_fmtNum((k.venta_ppto_mes || 0) / 1e6, 1)}M / mes</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-sky-600">
+              <div class="text-[11px] font-bold text-sky-700 uppercase">Venta Prom Mes (12 M)</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1">$${Math.round(k.venta_real_mes || 0).toLocaleString()}</div>
+              <div class="text-xs text-slate-500 mt-1">Equivalente: $${_fmtNum((k.venta_real_mes || 0) / 1e6, 1)}M / mes</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-violet-600">
+              <div class="text-[11px] font-bold text-violet-700 uppercase">Venta Prom Mes (6 M)</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1">$${Math.round(k.venta_ultimos_6m || 0).toLocaleString()}</div>
+              <div class="text-xs text-slate-500 mt-1">Equivalente: $${_fmtNum((k.venta_ultimos_6m || 0) / 1e6, 1)}M / mes</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-fuchsia-600">
+              <div class="text-[11px] font-bold text-fuchsia-700 uppercase">Venta Prom Mes (2 M)</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1">$${Math.round(k.venta_ultimos_2m || 0).toLocaleString()}</div>
+              <div class="text-xs text-slate-500 mt-1">Equivalente: $${_fmtNum((k.venta_ultimos_2m || 0) / 1e6, 1)}M / mes</div>
+            </div>
           </div>`;
         Object.values(ejCharts).forEach(ch => ch && ch.destroy());
         ejCharts = {};
