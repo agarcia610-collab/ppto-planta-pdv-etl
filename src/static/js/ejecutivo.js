@@ -418,38 +418,6 @@ function _fmtNum(v, dec = 1) {
           data: { labels: [escCorto, 'Planta Real Op.'], datasets: [{ label: 'Personas', data: [k.ppto_seleccionado, k.real_seleccionado], backgroundColor: [_gradCop('ej-c-ppto-real', '#D9EAD3', '#C6E0B4'), _gradCop('ej-c-ppto-real', '#6AA84F', '#558B2F')], borderColor: ['#6AA84F', '#38761D'], borderWidth: 1, borderRadius: 6 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
         });
-        const deltasEsc = [Number(k.e2_total || 0) - Number(k.e1_total || 0), Number(k.e3_fija || 0) - Number(k.e2_fija || 0), Number(k.e3_spn || 0) - Number(k.e2_spn || 0), Number(k.e3_total || 0) - Number(k.e1_total || 0)];
-        ejCharts.wf = new Chart(document.getElementById('ej-c-waterfall'), {
-          type: 'bar',
-          data: { labels: ['Esc. 2 vs Esc. 1', 'Ajuste Fija (3 vs 2)', 'Ajuste SPN (3 vs 2)', 'Total (Esc. 3 vs 1)'], datasets: [{ label: 'Variación (Personas)', data: deltasEsc, backgroundColor: deltasEsc.map(v => v >= 0 ? _gradCop('ej-c-waterfall', '#6AA84F', '#558B2F') : _gradCop('ej-c-waterfall', '#D9EAD3', '#C6E0B4')), borderColor: deltasEsc.map(v => v >= 0 ? '#38761D' : '#6AA84F'), borderWidth: 1, borderRadius: 5 }] },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            onHover: _ejHoverPtr,
-            onClick: (_e, elements) => {
-              if (!elements.length) return;
-              const idx = elements[0].index;
-              if (idx === 0) _ejToggleFiltro('ej-f-escenario', 'vtar', 'ppto');
-              else if (idx === 1) _ejToggleFiltro('ej-f-componente', 'fija', 'total');
-              else if (idx === 2) _ejToggleFiltro('ej-f-componente', 'spn', 'total');
-              else {
-                const sEsc = document.getElementById('ej-f-escenario');
-                const sComp = document.getElementById('ej-f-componente');
-                if (sEsc) sEsc.value = 'ppto';
-                if (sComp) sComp.value = 'total';
-                cargarDashboardEjecutivo();
-              }
-            },
-            plugins: { legend: { display: false } },
-            scales: { y: { grace: '14%' } }
-          }, plugins: [ejDataLabelsPlugin]
-        });
-        document.getElementById('ej-m2-tabla').innerHTML = esc.map(x => `
-          <tr><td class="p-2 font-semibold">${x.nombre}</td><td class="p-2 text-right">${_fmtNum(x.fija)}</td><td class="p-2 text-right">${_fmtNum(x.spn)}</td><td class="p-2 text-right font-bold">${_fmtNum(x.total)}</td><td class="p-2 text-right">${_fmtPct(x.pct_spn, false)}</td><td class="p-2 text-right">${_fmtSigned(x.diff_vs_e3_abs)} (${_fmtPct(x.diff_vs_e3_pct)})</td></tr>`).join('');
-        const focos = (d.rankings?.top_diff_escenarios || []).slice(0, 5);
-        document.getElementById('ej-m2-focos').innerHTML = focos.length
-          ? focos.map(t => `<div class="flex justify-between items-center cursor-pointer hover:bg-slate-100/70 px-1.5 py-1 rounded" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2"><b>${t.pdv}</b> <span class="text-slate-500">(${t.zona})</span></span><span class="whitespace-nowrap">Esc. 1: ${_fmtNum(t.e1_total)} → Esc. 3: <b>${_fmtNum(t.e3_total)}</b></span></div>`).join('')
-          : '<div class="py-2 text-slate-400">Sin diferencias entre Esc. 1 y Esc. 3.</div>';
         const cd = d.conteo_desviacion || { deficit: 0, equilibrio: 0, excedente: 0 };
         document.getElementById('ej-m3-resumen').innerHTML = `<div class="p-2 rounded-lg bg-amber-50 text-amber-900 cursor-pointer hover:ring-2 hover:ring-amber-400 transition" onclick="const s=document.getElementById('ej-f-desv'); if(s){s.value=s.value==='deficit'?'todos':'deficit'; cargarDashboardEjecutivo();}"><b>Déficit</b><br>${cd.deficit} PDVs</div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-900 cursor-pointer hover:ring-2 hover:ring-emerald-400 transition" onclick="const s=document.getElementById('ej-f-desv'); if(s){s.value=s.value==='equilibrio'?'todos':'equilibrio'; cargarDashboardEjecutivo();}"><b>Equilibrio</b><br>${cd.equilibrio} PDVs</div><div class="p-2 rounded-lg bg-rose-50 text-rose-900 cursor-pointer hover:ring-2 hover:ring-rose-400 transition" onclick="const s=document.getElementById('ej-f-desv'); if(s){s.value=s.value==='excedente'?'todos':'excedente'; cargarDashboardEjecutivo();}"><b>Excedente</b><br>${cd.excedente} PDVs</div>`;
         document.getElementById('ej-m3-exc').innerHTML = (d.rankings?.excedentes || []).slice(0, 5).map(t => `<div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2">${t.pdv}</span><span class="font-bold text-rose-700">${_fmtSigned(t.diff_real_vs_e3)}</span></div>`).join('') || '<div class="py-2 text-slate-400">Sin excedentes</div>';
@@ -457,8 +425,6 @@ function _fmtNum(v, dec = 1) {
         const difSpn = Number(k.real_spn || 0) - Number(k.e3_spn || 0);
         document.getElementById('ej-m4-resumen').innerHTML = `<div class="p-2 rounded-lg bg-blue-50 text-copgreen-900"><b>Esc. 1 / Esc. 2</b><br>${_fmtNum(k.e1_spn)} / ${_fmtNum(k.e2_spn)}</div><div class="p-2 rounded-lg bg-amber-50 text-amber-950"><b>Esc. 3 Def.</b><br>${_fmtNum(k.e3_spn)} (${_fmtPct(k.participacion_spn_pct, false)})</div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-950"><b>Real Op. (Dif.)</b><br>${_fmtNum(k.real_spn)} (${_fmtSigned(difSpn)})</div>`;
         document.getElementById('ej-m4-top').innerHTML = (d.rankings?.top_spn || []).slice(0, 5).map(t => `<div class="py-1 flex justify-between cursor-pointer hover:bg-slate-50" onclick="seleccionarTiendaEjecutivo('${t.cod}')"><span class="truncate pr-2">${t.pdv} <span class="text-slate-400">(${t.zona})</span></span><span class="font-bold text-amber-800">${_fmtNum(t.e3_spn, 2)}</span></div>`).join('') || '<div class="py-2 text-slate-400">Sin SPN en filtro</div>';
-        document.getElementById('ej-m5-zonas').innerHTML = (d.zonas || []).map(z => `<tr class="hover:bg-slate-50 cursor-pointer" data-zona="${z.zona}" onclick="document.getElementById('ej-f-zona').value=this.dataset.zona; onCambioZonaEjecutivo();"><td class="p-2 font-semibold text-slate-800">${z.zona}</td><td class="p-2 text-right">${z.tiendas}</td><td class="p-2 text-right">${_fmtNum(z.ppto_total)}</td><td class="p-2 text-right">${_fmtNum(z.real_total)}</td><td class="p-2 text-right font-semibold ${z.diff_abs > 0 ? 'text-rose-700' : (z.diff_abs < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(z.diff_abs)}</td><td class="p-2 text-right">${_fmtPct(z.participacion_pct, false)}</td><td class="p-2 text-right">${_fmtPct(z.cumpl_pct, false)}</td></tr>`).join('');
-        document.getElementById('ej-m5-ciudades').innerHTML = (d.ciudades || []).slice(0, 20).map(c => `<tr class="hover:bg-slate-50"><td class="p-1.5 font-medium text-slate-800">${c.ciudad}</td><td class="p-1.5 text-slate-500">${c.zona}</td><td class="p-1.5 text-right">${c.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(c.ppto_total)}</td><td class="p-1.5 text-right">${_fmtNum(c.real_total)}</td><td class="p-1.5 text-right">${_fmtSigned(c.diff_abs)}</td></tr>`).join('');
         const fmts = d.formatos || [];
         ejCharts.fmt = new Chart(document.getElementById('ej-c-formatos'), {
           type: 'bar',
@@ -476,7 +442,83 @@ function _fmtNum(v, dec = 1) {
           }, plugins: [ejDataLabelsPlugin]
         });
         document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `<tr><td class="p-1.5 font-semibold text-slate-800">${_fmtFormatoLabel(f.formato)}</td><td class="p-1.5 text-right">${f.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(f.prom_tienda, 2)}</td><td class="p-1.5 text-right">${_fmtNum(f.e3_total)}</td><td class="p-1.5 text-right">${_fmtNum(f.real_total)}</td><td class="p-1.5 text-right font-semibold">${_fmtSigned(f.diff_abs)}</td></tr>`).join('');
-        document.getElementById('ej-hallazgos').innerHTML = (d.hallazgos || []).map(h => `<div class="p-3 rounded-lg border border-slate-200 bg-slate-50/60 space-y-1"><div class="font-bold text-slate-900">${h.hallazgo}</div><div class="text-slate-700"><b>Evidencia:</b> ${h.evidencia} · <b>Impacto:</b> ${h.impacto}</div><div class="text-blue-900"><b>Acción sugerida:</b> ${h.accion}</div></div>`).join('') || '<div class="text-slate-400">Sin hallazgos relevantes bajo el filtro actual.</div>';
+        const hFmt = (d.hallazgos || []).find(h => h.tipo === 'Formato de Tienda');
+        const bloqueFormato = hFmt
+          ? `<div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1">
+               <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">1. Formato de Tienda</div>
+               <div class="font-bold text-slate-900">${hFmt.hallazgo}</div>
+               <div class="text-slate-700"><b>Evidencia:</b> ${hFmt.evidencia} · <b>Impacto:</b> ${hFmt.impacto}</div>
+               <div class="text-blue-900"><b>Acción sugerida:</b> ${hFmt.accion}</div>
+             </div>`
+          : '';
+
+        const top5Zonas = [...(d.zonas || [])].sort((a, b) => Math.abs(b.diff_abs || 0) - Math.abs(a.diff_abs || 0)).slice(0, 5);
+        const bloqueZonas = `
+          <div class="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">2. Top 5 Zonas con Mayor Desviación</div>
+              <span class="text-[10px] text-slate-400">Clic en zona para filtrar</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${top5Zonas.length ? top5Zonas.map(z => `
+                <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 px-1.5 rounded" data-zona="${z.zona}" onclick="document.getElementById('ej-f-zona').value=this.dataset.zona; onCambioZonaEjecutivo();">
+                  <div><span class="font-bold text-slate-800">${z.zona}</span> <span class="text-slate-500">(${z.tiendas} PDVs · Part. ${_fmtPct(z.participacion_pct, false)})</span></div>
+                  <div class="text-right">
+                    <span class="text-slate-500 mr-2">Real ${_fmtNum(z.real_total)} vs Sug. ${_fmtNum(z.ppto_total)}</span>
+                    <span class="font-extrabold ${z.diff_abs > 0 ? 'text-rose-700' : (z.diff_abs < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(z.diff_abs)}</span>
+                  </div>
+                </div>`).join('') : '<div class="py-1 text-slate-400">Sin datos de zonas en el filtro actual.</div>'}
+            </div>
+          </div>`;
+
+        const top5Ciudades = [...(d.ciudades || [])].sort((a, b) => Math.abs(b.diff_abs || 0) - Math.abs(a.diff_abs || 0)).slice(0, 5);
+        const bloqueCiudades = `
+          <div class="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">3. Top 5 Ciudades con Mayor Desviación</div>
+            <div class="divide-y divide-slate-100">
+              ${top5Ciudades.length ? top5Ciudades.map(c => `
+                <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 px-1.5">
+                  <div><span class="font-bold text-slate-800">${c.ciudad}</span> <span class="text-slate-500">(${c.zona} · ${c.tiendas} PDVs)</span></div>
+                  <div class="text-right">
+                    <span class="text-slate-500 mr-2">Real ${_fmtNum(c.real_total)} vs Sug. ${_fmtNum(c.ppto_total)}</span>
+                    <span class="font-extrabold ${c.diff_abs > 0 ? 'text-rose-700' : (c.diff_abs < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(c.diff_abs)}</span>
+                  </div>
+                </div>`).join('') : '<div class="py-1 text-slate-400">Sin datos de ciudades en el filtro actual.</div>'}
+            </div>
+          </div>`;
+
+        const mapaPdvs = new Map();
+        [...(d.rankings?.excedentes || []), ...(d.rankings?.deficits || []), ...(d.tiendas || [])].forEach(t => {
+          if (t && t.cod != null && !mapaPdvs.has(String(t.cod))) mapaPdvs.set(String(t.cod), t);
+        });
+        const top5Pdvs = Array.from(mapaPdvs.values())
+          .sort((a, b) => Math.abs(Number(b.diff_real_vs_e3 || 0)) - Math.abs(Number(a.diff_real_vs_e3 || 0)))
+          .slice(0, 5);
+        const bloquePdvs = `
+          <div class="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">4. Top 5 Puntos de Venta (PDVs) con Mayor Desviación</div>
+            <div class="divide-y divide-slate-100">
+              ${top5Pdvs.length ? top5Pdvs.map(t => {
+                const dif = Number(t.diff_real_vs_e3 || 0);
+                return `
+                <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 px-1.5">
+                  <div><span class="font-bold text-slate-800">${t.pdv}</span> <span class="text-slate-500">(${t.zona || ''}${t.ciudad ? ' · ' + t.ciudad : ''})</span></div>
+                  <div class="text-right">
+                    <span class="text-slate-500 mr-2">Real ${_fmtNum(t.real_total)} vs Sug. ${_fmtNum(t.e3_total)}</span>
+                    <span class="font-extrabold ${dif > 0 ? 'text-rose-700' : (dif < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(dif)}</span>
+                  </div>
+                </div>`;
+              }).join('') : '<div class="py-1 text-slate-400">Sin datos de PDVs en el filtro actual.</div>'}
+            </div>
+          </div>`;
+
+        document.getElementById('ej-hallazgos').innerHTML = `
+          ${bloqueFormato}
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+            ${bloqueZonas}
+            ${bloqueCiudades}
+            ${bloquePdvs}
+          </div>`;
                 const elIntEsc = document.getElementById('ej-int-escenarios');
         if (elIntEsc) {
           const dif31 = Number(k.e3_total || 0) - Number(k.e1_total || 0);
@@ -491,22 +533,11 @@ function _fmtNum(v, dec = 1) {
           const estTxt = desvSel > 0.05 ? 'excedente' : (desvSel < -0.05 ? 'déficit' : 'equilibrio');
           elIntPr.innerHTML = `<b>Análisis:</b> Operación real en <b>${_fmtNum(k.real_seleccionado)}</b> vs. <b>${_fmtNum(k.ppto_seleccionado)}</b> (${escCorto}), con <b>${estTxt}</b> de <b>${_fmtSigned(desvSel)}</b> (${_fmtPct(desvSelPct)}).`;
         }
-        const elIntWf = document.getElementById('ej-int-waterfall');
-        if (elIntWf) {
-          const d21 = Number(k.e2_total || 0) - Number(k.e1_total || 0);
-          const dF32 = Number(k.e3_fija || 0) - Number(k.e2_fija || 0);
-          const dS32 = Number(k.e3_spn || 0) - Number(k.e2_spn || 0);
-          elIntWf.innerHTML = `<b>Análisis:</b> Pasar de PPTO Ventas a 12M varía <b>${_fmtSigned(d21)}</b>; las decisiones manuales suman <b>${_fmtSigned(dF32)}</b> en fija y <b>${_fmtSigned(dS32)}</b> en SPN.`;
-        }
         const elIntFmt = document.getElementById('ej-int-formatos');
         if (elIntFmt && fmts.length) {
           const topF = fmts[0];
           elIntFmt.innerHTML = `<b>Análisis:</b> <b>${_fmtFormatoLabel(topF.formato)}</b> lidera con <b>${_fmtNum(topF.e3_total)}</b> presupuestados (${_fmtNum(topF.prom_tienda, 2)}/PDV) y brecha real de <b>${_fmtSigned(topF.diff_abs)}</b>.`;
         }
-
-        const tiendaDestacada = (d.rankings?.excedentes?.[0] || d.rankings?.deficits?.[0] || d.tiendas?.[0]);
-        if (tiendaDestacada) seleccionarTiendaEjecutivo(tiendaDestacada.cod);
-        else document.getElementById('ej-detalle-tienda').innerHTML = '<div class="text-slate-400">Sin tiendas bajo el filtro actual.</div>';
       } catch (e) { console.error('Error cargando dashboard ejecutivo:', e); }
     }
   
