@@ -438,7 +438,7 @@ function _fmtNum(v, dec = 1) {
         const bloqueZonas = `
           <div class="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
             <div class="flex items-center justify-between">
-              <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">2. Top 5 Zonas con Mayor Desviación</div>
+              <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">2. Top 5 Zonas con Mayor Variación</div>
               <span class="text-[10px] text-slate-400">Clic en zona para filtrar</span>
             </div>
             <div class="divide-y divide-slate-100">
@@ -456,7 +456,7 @@ function _fmtNum(v, dec = 1) {
         const top5Ciudades = [...(d.ciudades || [])].sort((a, b) => Math.abs(b.diff_abs || 0) - Math.abs(a.diff_abs || 0)).slice(0, 5);
         const bloqueCiudades = `
           <div class="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">3. Top 5 Ciudades con Mayor Desviación</div>
+            <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">3. Top 5 Ciudades con Mayor Variación</div>
             <div class="divide-y divide-slate-100">
               ${top5Ciudades.length ? top5Ciudades.map(c => `
                 <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 px-1.5">
@@ -478,7 +478,7 @@ function _fmtNum(v, dec = 1) {
           .slice(0, 5);
         const bloquePdvs = `
           <div class="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">4. Top 5 Puntos de Venta (PDVs) con Mayor Desviación</div>
+            <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">4. Top 5 Puntos de Venta (PDVs) con Mayor Variación</div>
             <div class="divide-y divide-slate-100">
               ${top5Pdvs.length ? top5Pdvs.map(t => {
                 const dif = Number(t.diff_real_vs_e3 || 0);
