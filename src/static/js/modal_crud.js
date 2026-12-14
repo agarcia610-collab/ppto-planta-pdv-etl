@@ -225,6 +225,7 @@
     }
 
     async function cargarEvolucionHistorica() {
+      if (!document.getElementById('lbl-ref-hist')) return;
       const data = await (await fetch('/api/historico/evolucion')).json();
       document.getElementById('lbl-ref-hist').innerText = `Comparando contra: ${data.referencia_comparativa}`;
       const contVer = document.getElementById('lista-versiones-hist');
@@ -297,7 +298,6 @@
       const data = await resp.json();
       if (resp.ok) {
         mostrarToast(`✅ Guardado en histórico: ${payload.nombre_version} (${data.planta_congelada.toLocaleString()} pers.)`);
-        switchTab('historico');
       }
     }
 

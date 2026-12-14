@@ -90,7 +90,7 @@
         <button onclick="switchTab('comparativo')" id="nav-comparativo"
                 class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">⚖️</span>
-          <span class="sidebar-label truncate">Matriz Comparativa Dual</span>
+          <span class="sidebar-label truncate">Análisis Planta PDV</span>
         </button>
 
         <button onclick="switchTab('dashboard')" id="nav-dashboard"
@@ -99,13 +99,7 @@
           <span class="sidebar-label truncate">Panel & Simulador</span>
         </button>
 
-        <button onclick="switchTab('historico')" id="nav-historico"
-                class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
-          <span class="text-base shrink-0">🏛️</span>
-          <span class="sidebar-label truncate">Evolución Histórica</span>
-        </button>
-
-        <button onclick="switchTab('carga')" id="nav-carga"
+<button onclick="switchTab('carga')" id="nav-carga"
                 class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">📂</span>
           <span class="sidebar-label truncate">Carga Base & Cierre Ciclo</span>
@@ -120,7 +114,7 @@
         <button onclick="switchTab('gobierno-spn')" id="nav-gobierno-spn"
                 class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-50 hover:bg-white/10 transition">
           <span class="text-base shrink-0">🗺️</span>
-          <span class="sidebar-label truncate">Gestión Clusters SPN</span>
+          <span class="sidebar-label truncate">Gestión Municipios comparten SPN</span>
         </button>
       </nav>
     </div>
@@ -626,61 +620,6 @@
               </table>
             </div>
             <div id="paginacion-detalle-global" class="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs"></div>
-          </div>
-        </section>
-      </div>
-
-      <!-- =============================================================== -->
-      <!-- VISTA 6: EVOLUCIÓN HISTÓRICA MULTI-AÑO -->
-      <!-- =============================================================== -->
-      <div id="view-historico" class="hidden space-y-6">
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <section class="xl:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm">
-              📈 Curva de Evolución Histórica de Planta (2025 → 2026 → Seguimiento Trimestral / 2027+)
-            </div>
-            <div class="p-5">
-              <div class="h-72 w-full">
-                <canvas id="historicoChart"></canvas>
-              </div>
-            </div>
-          </section>
-
-          <section class="xl:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between">
-            <div>
-              <div class="bg-copgreen-600 text-white px-5 py-3 font-bold text-sm flex justify-between items-center">
-                <span>🗄️ Versiones Presupuestales Congeladas</span>
-                <button onclick="switchTab('carga')" class="text-[11px] bg-copamber-500 text-slate-950 font-bold px-2.5 py-1 rounded">+ Nuevo Cierre</button>
-              </div>
-              <div id="lista-versiones-hist" class="p-4 space-y-2.5 max-h-72 overflow-y-auto"></div>
-            </div>
-          </section>
-        </div>
-
-        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap justify-between items-center gap-2">
-            <span class="font-bold text-sm">📋 Comparativo de Evolución por Zona Geográfica</span>
-            <span id="lbl-ref-hist" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold"></span>
-          </div>
-          <div class="p-5 overflow-x-auto">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] border-b">
-                <tr>
-                  <th class="py-3 px-3">Zona</th>
-                  <th class="py-3 px-3 text-right"># PDVs</th>
-                  <th class="py-3 px-3 text-right">Histórico Referencia</th>
-                  <th class="py-3 px-3 text-right">Planta Real Activa</th>
-                  <th class="py-3 px-3 text-right">Escenario en Trabajo</th>
-                  <th class="py-3 px-3 text-right">Variación Neta</th>
-                  <th class="py-3 px-3 text-right">% Evolución</th>
-                  <th class="py-3 px-2.5 text-right">Admon</th>
-                    <th class="py-3 px-2.5 text-right">Subadmon</th>
-                    <th class="py-3 px-2.5 text-right">Asesor</th>
-                    <th class="py-3 px-2.5 text-right">Auxiliar</th>
-                </tr>
-              </thead>
-              <tbody id="tabla-evolucion-zonas" class="divide-y divide-slate-100"></tbody>
-            </table>
           </div>
         </section>
       </div>
@@ -1311,8 +1250,8 @@
     }
 
     function switchTab(tab) {
-      if (tab === 'global') tab = 'detalle-global';
-      const allNavs = ['ejecutivo', 'dashboard', 'comparativo', 'detalle-global', 'spn', 'historico', 'carga', 'parametros', 'gobierno-spn'];
+      if (tab === 'global' || tab === 'historico') tab = 'detalle-global';
+      const allNavs = ['ejecutivo', 'dashboard', 'comparativo', 'detalle-global', 'spn', 'carga', 'parametros', 'gobierno-spn'];
       const titles = {
         ejecutivo: ['DASHBOARD EJECUTIVO DE PRESUPUESTO Y PLANTA', 'Puente de decisión, matriz de riesgo operativo, concentración zonal y cobertura SPN'],
         dashboard: ['PANEL DE PRESUPUESTO Y DIMENSIONAMIENTO DE PLANTA', 'Visión ejecutiva dual, comparativo zonal y simulador de metas de productividad'],
@@ -1342,7 +1281,6 @@
       document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
       document.getElementById('view-explorador-dual').classList.toggle('hidden', !esExplorador);
       document.getElementById('view-detalle-global').classList.toggle('hidden', tab !== 'detalle-global');
-      document.getElementById('view-historico').classList.toggle('hidden', tab !== 'historico');
       document.getElementById('view-carga').classList.toggle('hidden', tab !== 'carga');
       document.getElementById('view-parametros').classList.toggle('hidden', tab !== 'parametros');
       document.getElementById('view-spn').classList.toggle('hidden', tab !== 'spn');
@@ -1360,8 +1298,6 @@
       } else if (tab === 'detalle-global') {
         cargarAnalisisGlobal();
         cargarDetallePDVGlobal();
-      } else if (tab === 'historico') {
-        cargarEvolucionHistorica();
       } else if (tab === 'carga') {
         cargarEstadoArchivosBase();
       } else if (tab === 'parametros') {
@@ -2387,9 +2323,9 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261214b"></script>
-  <script src="/static/js/spn.js?v=20261214b"></script>
-  <script src="/static/js/dinamica.js?v=20261214b"></script>
-  <script src="/static/js/ejecutivo.js?v=20261214b"></script>
+  <script src="/static/js/modal_crud.js?v=20261214c"></script>
+  <script src="/static/js/spn.js?v=20261214c"></script>
+  <script src="/static/js/dinamica.js?v=20261214c"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214c"></script>
 </body>
 </html>
