@@ -206,17 +206,6 @@ function _fmtNum(v, dec = 1) {
         const desvSel = Number(k.real_seleccionado || 0) - Number(k.ppto_seleccionado || 0);
         const desvSelPct = (k.ppto_seleccionado && Math.abs(k.ppto_seleccionado) > 1e-9) ? (desvSel / k.ppto_seleccionado) * 100.0 : null;
         const cumpSelPct = (k.ppto_seleccionado && Math.abs(k.ppto_seleccionado) > 1e-9) ? (k.real_seleccionado / k.ppto_seleccionado) * 100.0 : null;
-        const badge = document.getElementById('ej-estado-global');
-        if (desvSel > 0.05) {
-          badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900';
-          badge.textContent = `Excedente (${_fmtSigned(desvSel)} pers. en el ${escCorto})`;
-        } else if (desvSel < -0.05) {
-          badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-900';
-          badge.textContent = `Déficit (${_fmtSigned(desvSel)} pers. en el ${escCorto})`;
-        } else {
-          badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900';
-          badge.textContent = `Equilibrio (vs. ${escCorto})`;
-        }
         const titPr = document.getElementById('ej-tit-ppto-real');
         if (titPr) titPr.textContent = `${escCorto} vs. Planta Real Operativa`;
         const compKey = (d.meta && d.meta.componente_activo) || 'total';
