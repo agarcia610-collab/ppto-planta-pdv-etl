@@ -640,7 +640,8 @@ def obtener_analisis_global_gerencial():
     vta_2m = float(df["vta_prom_ultimos_2m"].fillna(0).sum())
 
     planta_real = float(df["planta_real_sin_medicos"].fillna(0).sum())
-    planta_ppto = float(df["planta_final_base_ppto"].fillna(0).sum())
+    planta_ppto = float(df["planta_calc_ppto"].fillna(0).sum()) if "planta_calc_ppto" in df.columns else float(df["planta_final_base_ppto"].fillna(0).sum())
+    planta_decision_final = float(df["planta_final_base_ppto"].fillna(0).sum())
     planta_vtar = float(df["planta_final_base_vtar"].fillna(0).sum())
 
     cuadrantes = {
@@ -706,6 +707,8 @@ def obtener_analisis_global_gerencial():
             "planta_real": planta_real,
             "planta_ppto": planta_ppto,
             "planta_vtar": planta_vtar,
+            "planta_decision_final": planta_decision_final,
+            "variacion_decision_vs_real": round(planta_decision_final - planta_real, 1),
             "brecha_ppto_vs_vtar": planta_ppto - planta_vtar,
         },
         "cuadrantes": cuadrantes,
