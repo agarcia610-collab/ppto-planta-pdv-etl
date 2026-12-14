@@ -1972,6 +1972,8 @@ def get_dashboard_ejecutivo(
     cumpl_pct = _safe_div(real_sel * 100.0, ppto_sel)
     vta_ppto_mes = round(float(df["ppto_vta_total_mes"].sum()), 2)
     vta_real_mes = round(float(df["vta_real_prom_mes"].sum()), 2)
+    vta_6m_mes = round(float(df["vta_prom_ultimos_6m"].fillna(0).sum()), 2) if "vta_prom_ultimos_6m" in df.columns else 0.0
+    vta_2m_mes = round(float(df["vta_prom_ultimos_2m"].fillna(0).sum()), 2) if "vta_prom_ultimos_2m" in df.columns else 0.0
 
     # Módulo 1 & 2: Escenarios y Cascada
     escenarios_out = [
@@ -2184,6 +2186,8 @@ def get_dashboard_ejecutivo(
             "promedio_por_tienda": _safe_div(e3_t, n_tiendas),
             "venta_ppto_mes": vta_ppto_mes,
             "venta_real_mes": vta_real_mes,
+            "venta_ultimos_6m": vta_6m_mes,
+            "venta_ultimos_2m": vta_2m_mes,
         },
         "escenarios": escenarios_out,
         "waterfall": waterfall,
