@@ -117,7 +117,7 @@ function cambiarPaginaDG(nuevaPagina) {
       const map = {
         VENTA_SUPERA_PPTO: ['🔥 Venta > PPTO', 'bg-teal-50 text-teal-800 border-teal-200'],
         ACELERACION_COMERCIAL: ['📈 Aceleración', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-        ENFRIAMIENTO_RIESGO_PYG: ['📉 Enfriamiento', 'bg-rose-50 text-rose-800 border-rose-200'],
+        ENFRIAMIENTO_RIESGO_PYG: ['📉 Riesgo de Margen por Caida de Ventas', 'bg-rose-50 text-rose-800 border-rose-200'],
         ESTABLE_ALINEADO: ['✅ Estable', 'bg-slate-100 text-slate-700 border-slate-200'],
       };
       const [label, cls] = map[diag] || [diag, 'bg-slate-100 text-slate-600 border-slate-200'];
@@ -199,7 +199,7 @@ function cambiarPaginaDG(nuevaPagina) {
         },
         {
           key: 'ENFRIAMIENTO_RIESGO_PYG',
-          titulo: '📉 ENFRIAMIENTO / RIESGO PPTO',
+          titulo: '📉 RIESGO DE MARGEN POR CAIDA DE VENTAS',
           color: 'border-rose-500/40 bg-rose-50/40 text-rose-900',
           numCls: 'text-rose-700',
           desc: 'Tiendas con caída de tendencia en últimos 6M o 2M. Asignar planta por encima de su venta real deteriora el margen del PPTO.'
@@ -238,7 +238,7 @@ function cambiarPaginaDG(nuevaPagina) {
           labels: [
             `Venta > PPTO (${p.VENTA_SUPERA_PPTO.pct}%)`,
             `Aceleración 6M/2M (${p.ACELERACION_COMERCIAL.pct}%)`,
-            `Enfriamiento Comercial (${p.ENFRIAMIENTO_RIESGO_PYG.pct}%)`,
+            `Riesgo de Margen por Caida de Ventas (${p.ENFRIAMIENTO_RIESGO_PYG.pct}%)`,
             `Estables (${p.ESTABLE_ALINEADO.pct}%)`
           ],
           datasets: [{
@@ -374,7 +374,7 @@ function cambiarPaginaDG(nuevaPagina) {
         const conceptos = [
           { nombre: 'Venta Real Supera al PPTO', c: p.VENTA_SUPERA_PPTO.count, pct: p.VENTA_SUPERA_PPTO.pct },
           { nombre: 'Aceleración Comercial (6M/2M)', c: p.ACELERACION_COMERCIAL.count, pct: p.ACELERACION_COMERCIAL.pct },
-          { nombre: 'Enfriamiento / Riesgo Comercial', c: p.ENFRIAMIENTO_RIESGO_PYG.count, pct: p.ENFRIAMIENTO_RIESGO_PYG.pct },
+          { nombre: 'RIESGO DE MARGEN POR CAIDA DE VENTAS', c: p.ENFRIAMIENTO_RIESGO_PYG.count, pct: p.ENFRIAMIENTO_RIESGO_PYG.pct },
           { nombre: 'Estables y Alineadas', c: p.ESTABLE_ALINEADO.count, pct: p.ESTABLE_ALINEADO.pct }
         ].sort((a, b) => b.c - a.c);
         const dom = conceptos[0];
@@ -395,12 +395,12 @@ function cambiarPaginaDG(nuevaPagina) {
 
         let recomendacion = 'Mantener equilibrio operativo y seguimiento mensual por zona.';
         if (totCtx > 0 && (enfCount / totCtx) >= 0.5) {
-          recomendacion = 'Priorizar contención de planta y revisión Comercial en las zonas con mayor enfriamiento.';
+          recomendacion = 'Priorizar contención de planta y revisión Comercial en las zonas con mayor riesgo por caida de ventas.';
         } else if (totCtx > 0 && (expCount / totCtx) >= 0.35) {
           recomendacion = 'Evaluar redistribución o refuerzo de planta en los PDVs con presión comercial alcista.';
         }
 
-        elCardsAnalisis.innerHTML = `<b>Análisis Gerencial:</b> El bloque en expansión (<b>${expCount} PDVs · ${expPct}%</b>) contrasta frente a <b>${enfCount} PDVs (${enfPct}%)</b> en enfriamiento y <b>${estCount} (${estPct}%)</b> estables. <b>Acción sugerida:</b> ${recomendacion}`;
+        elCardsAnalisis.innerHTML = `<b>Análisis Gerencial:</b> El bloque en expansión (<b>${expCount} PDVs · ${expPct}%</b>) contrasta frente a <b>${enfCount} PDVs (${enfPct}%)</b> en caida de ventas y <b>${estCount} (${estPct}%)</b> estables. <b>Acción sugerida:</b> ${recomendacion}`;
       }
 
       dgTotalPdvsPorZona = d.totales_por_zona || {};
