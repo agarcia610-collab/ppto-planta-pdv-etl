@@ -183,10 +183,34 @@ function cambiarPaginaDG(nuevaPagina) {
 
       const p = d.participacion;
       const cardsMeta = [
-        { key: 'VENTA_SUPERA_PPTO', titulo: '🔥 VENTA REAL SUPERA AL PPTO', color: 'border-teal-600/40 bg-teal-50/40 text-teal-900', numCls: 'text-teal-800' },
-        { key: 'ACELERACION_COMERCIAL', titulo: '📈 ACELERACIÓN (ÚLT. 6M / 2M)', color: 'border-copgreen-600/40 bg-copgreen-50/40 text-copgreen-900', numCls: 'text-copgreen-700' },
-        { key: 'ENFRIAMIENTO_RIESGO_PYG', titulo: '📉 ENFRIAMIENTO / RIESGO COMERCIAL', color: 'border-rose-500/40 bg-rose-50/40 text-rose-900', numCls: 'text-rose-700' },
-        { key: 'ESTABLE_ALINEADO', titulo: '✅ ESTABLES Y ALINEADAS', color: 'border-slate-300 bg-slate-50 text-slate-800', numCls: 'text-slate-700' },
+        {
+          key: 'VENTA_SUPERA_PPTO',
+          titulo: '🔥 VENTA REAL SUPERA AL PPTO',
+          color: 'border-teal-600/40 bg-teal-50/40 text-teal-900',
+          numCls: 'text-teal-800',
+          desc: 'Droguerías cuyo promedio real 12M supera al presupuesto. Riesgo de subdotación comercial si se limita solo por PPTO.'
+        },
+        {
+          key: 'ACELERACION_COMERCIAL',
+          titulo: '📈 ACELERACIÓN (ÚLT. 6M / 2M)',
+          color: 'border-copgreen-600/40 bg-copgreen-50/40 text-copgreen-900',
+          numCls: 'text-copgreen-700',
+          desc: 'Tiendas mejorando su tendencia comercial en el último semestre o últimos 2 meses (+6% o más). Candidatas a refuerzo trimestral.'
+        },
+        {
+          key: 'ENFRIAMIENTO_RIESGO_PYG',
+          titulo: '📉 ENFRIAMIENTO / RIESGO PPTO',
+          color: 'border-rose-500/40 bg-rose-50/40 text-rose-900',
+          numCls: 'text-rose-700',
+          desc: 'Tiendas con caída de tendencia en últimos 6M o 2M. Asignar planta por encima de su venta real deteriora el margen del PPTO.'
+        },
+        {
+          key: 'ESTABLE_ALINEADO',
+          titulo: '✅ ESTABLES Y ALINEADAS',
+          color: 'border-slate-300 bg-slate-50 text-slate-800',
+          numCls: 'text-slate-700',
+          desc: 'Puntos de venta donde el presupuesto y la tracción reciente de ventas guardan coherencia operativa.'
+        },
       ];
 
       document.getElementById('dg-cards-participacion').innerHTML = cardsMeta.map(cm => {
@@ -194,11 +218,14 @@ function cambiarPaginaDG(nuevaPagina) {
         const activo = concepto === cm.key ? 'ring-2 ring-copgreen-600 shadow-md' : '';
         return `
           <div onclick="seleccionarConceptoDG('${cm.key}')" class="cursor-pointer border-2 ${cm.color} ${activo} rounded-xl p-4 transition hover:shadow-sm">
-            <div class="text-[11px] font-extrabold">${cm.titulo}</div>
-            <div class="flex items-baseline justify-between mt-2">
-              <span class="text-2xl font-extrabold ${cm.numCls}">${info.count} <span class="text-xs font-semibold text-slate-500">PDVs</span></span>
-              <span class="text-sm font-extrabold font-mono px-2 py-0.5 rounded bg-white/80 border ${cm.numCls}">${info.pct}%</span>
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-xs font-extrabold">${cm.titulo}</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xl font-extrabold ${cm.numCls}">${info.count}</span>
+                <span class="px-2 py-0.5 rounded bg-white/80 border text-xs font-extrabold font-mono ${cm.numCls}">${String(Number(info.pct || 0).toFixed(1)).replace('.', ',')}%</span>
+              </div>
             </div>
+            <p class="text-[11px] text-slate-600 mt-1.5">${cm.desc}</p>
           </div>`;
       }).join('');
 
@@ -355,20 +382,6 @@ function cambiarPaginaDG(nuevaPagina) {
       }
 
       // Micro-lectura por tarjeta + Análisis Gerencial Consolidado
-      const microLecturas = [
-        'Prioridad alta · Evaluar refuerzo de planta por sobrecarga comercial.',
-        'Seguimiento activo · Validar consolidación antes de ampliar dotación.',
-        'Foco de control · Contener ampliaciones y auditar brecha Comercial.',
-        'Operación controlada · Mantener dotación actual sin ajustes.'
-      ];
-      document.querySelectorAll('#dg-cards-participacion > div').forEach((card, idx) => {
-        if (microLecturas[idx] && !card.querySelector('.dg-micro-lectura')) {
-          const pEl = document.createElement('p');
-          pEl.className = 'dg-micro-lectura mt-2 pt-1.5 border-t border-slate-200/70 text-[11px] text-slate-600 leading-tight';
-          pEl.textContent = microLecturas[idx];
-          card.appendChild(pEl);
-        }
-      });
 
       const elCardsAnalisis = document.getElementById('dg-cards-analisis');
       if (elCardsAnalisis) {

@@ -268,7 +268,7 @@
 
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
-            <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">5. Análisis Territorial</h2><span class="text-[11px] text-slate-500">Clic en Zona para filtrar</span></div>
+            <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">5. Análisis Zona</h2><span class="text-[11px] text-slate-500">Clic en Zona para filtrar</span></div>
             <div class="overflow-x-auto max-h-60"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-600 text-[11px] sticky top-0"><tr><th class="p-2">Zona</th><th class="p-2 text-right">PDVs</th><th class="p-2 text-right">Ppto</th><th class="p-2 text-right">Real</th><th class="p-2 text-right">Dif.</th><th class="p-2 text-right">% Part.</th><th class="p-2 text-right">Cump.</th></tr></thead><tbody id="ej-m5-zonas" class="divide-y divide-slate-100"></tbody></table></div>
             <div class="overflow-x-auto max-h-44 border-t border-slate-100 pt-2"><div class="text-[11px] font-bold text-slate-600 mb-1">Principales Ciudades / Zonas</div><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-600 text-[11px]"><tr><th class="p-1.5">Ciudad</th><th class="p-1.5">Zona</th><th class="p-1.5 text-right">PDVs</th><th class="p-1.5 text-right">Ppto</th><th class="p-1.5 text-right">Real</th><th class="p-1.5 text-right">Dif.</th></tr></thead><tbody id="ej-m5-ciudades" class="divide-y divide-slate-100"></tbody></table></div>
           </div>
@@ -454,7 +454,7 @@
                   <span id="tot-ajustados-badge" class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full"></span>
                 <button id="btn-exportar-dual-xlsx" type="button" onclick="exportarMatrizDualXlsx()"
                         class="hidden bg-copgreen-600 hover:bg-copgreen-700 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-xs transition cursor-pointer">
-                  📥 Exportar Excel (.xlsx)
+                  📥 Exportar Archivo (.xlsx)
                 </button>
                 </div>
               </div>
@@ -940,7 +940,7 @@
         <!-- Tabla de Clusters SPN -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-sm">🔄 Cálculo de Supernumerarios por Cluster (Zona + Municipios que Comparten SPN)</span>
+            <span class="font-bold text-sm">🔄 Municipios que Comparten SPN</span>
             <span id="spn-contador-clusters" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">0 Clusters</span>
           </div>
           <div class="p-5 space-y-4">
@@ -1973,21 +1973,23 @@
         </div>
       `;
 
+      const totCuad = (Number(c.VENTA_SUPERA_PPTO || 0) + Number(c.ACELERACION_COMERCIAL || 0) + Number(c.ENFRIAMIENTO_RIESGO_PYG || 0) + Number(c.ESTABLE_ALINEADO || 0)) || 1;
+      const fmtPctCuad = (val) => ((Number(val || 0) / totCuad) * 100).toFixed(1).replace('.', ',') + '%';
       document.getElementById('global-cuadrantes').innerHTML = `
         <div onclick="filtrarCuadranteGlobal('VENTA_SUPERA_PPTO')" class="cursor-pointer border-2 border-teal-600/30 hover:border-teal-600 bg-teal-50/40 rounded-xl p-4 transition">
-          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-teal-900">🔥 VENTA REAL SUPERA AL PPTO</span><span class="text-xl font-extrabold text-teal-800">${c.VENTA_SUPERA_PPTO}</span></div>
+          <div class="flex justify-between items-center gap-2"><span class="text-xs font-extrabold text-teal-900">🔥 VENTA REAL SUPERA AL PPTO</span><div class="flex items-center gap-2"><span class="text-xl font-extrabold text-teal-800">${c.VENTA_SUPERA_PPTO}</span><span class="px-2 py-0.5 rounded bg-white/80 border border-teal-600/20 text-xs font-extrabold text-teal-900">${fmtPctCuad(c.VENTA_SUPERA_PPTO)}</span></div></div>
           <p class="text-[11px] text-slate-600 mt-1.5">Droguerías cuyo promedio real 12M supera al presupuesto. Riesgo de subdotación comercial si se limita solo por PPTO.</p>
         </div>
         <div onclick="filtrarCuadranteGlobal('ACELERACION_COMERCIAL')" class="cursor-pointer border-2 border-emerald-600/30 hover:border-emerald-600 bg-emerald-50/40 rounded-xl p-4 transition">
-          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-emerald-900">📈 ACELERACIÓN (ÚLT. 6M / 2M)</span><span class="text-xl font-extrabold text-emerald-800">${c.ACELERACION_COMERCIAL}</span></div>
+          <div class="flex justify-between items-center gap-2"><span class="text-xs font-extrabold text-emerald-900">📈 ACELERACIÓN (ÚLT. 6M / 2M)</span><div class="flex items-center gap-2"><span class="text-xl font-extrabold text-emerald-800">${c.ACELERACION_COMERCIAL}</span><span class="px-2 py-0.5 rounded bg-white/80 border border-emerald-600/20 text-xs font-extrabold text-emerald-900">${fmtPctCuad(c.ACELERACION_COMERCIAL)}</span></div></div>
           <p class="text-[11px] text-slate-600 mt-1.5">Tiendas mejorando su tendencia comercial en el último semestre o últimos 2 meses (+6% o más). Candidatas a refuerzo trimestral.</p>
         </div>
         <div onclick="filtrarCuadranteGlobal('ENFRIAMIENTO_RIESGO_PYG')" class="cursor-pointer border-2 border-rose-500/30 hover:border-rose-500 bg-rose-50/40 rounded-xl p-4 transition">
-          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-rose-900">📉 ENFRIAMIENTO / RIESGO PPTO</span><span class="text-xl font-extrabold text-rose-800">${c.ENFRIAMIENTO_RIESGO_PYG}</span></div>
+          <div class="flex justify-between items-center gap-2"><span class="text-xs font-extrabold text-rose-900">📉 ENFRIAMIENTO / RIESGO PPTO</span><div class="flex items-center gap-2"><span class="text-xl font-extrabold text-rose-800">${c.ENFRIAMIENTO_RIESGO_PYG}</span><span class="px-2 py-0.5 rounded bg-white/80 border border-rose-500/20 text-xs font-extrabold text-rose-900">${fmtPctCuad(c.ENFRIAMIENTO_RIESGO_PYG)}</span></div></div>
           <p class="text-[11px] text-slate-600 mt-1.5">Tiendas con caída de tendencia en últimos 6M o 2M. Asignar planta por encima de su venta real deteriora el margen del PPTO.</p>
         </div>
         <div onclick="filtrarCuadranteGlobal('ESTABLE_ALINEADO')" class="cursor-pointer border border-slate-200 hover:border-slate-400 bg-slate-50 rounded-xl p-4 transition">
-          <div class="flex justify-between items-center"><span class="text-xs font-extrabold text-slate-700">✅ ESTABLES Y ALINEADAS</span><span class="text-xl font-extrabold text-slate-800">${c.ESTABLE_ALINEADO}</span></div>
+          <div class="flex justify-between items-center gap-2"><span class="text-xs font-extrabold text-slate-700">✅ ESTABLES Y ALINEADAS</span><div class="flex items-center gap-2"><span class="text-xl font-extrabold text-slate-800">${c.ESTABLE_ALINEADO}</span><span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-xs font-extrabold text-slate-700">${fmtPctCuad(c.ESTABLE_ALINEADO)}</span></div></div>
           <p class="text-[11px] text-slate-600 mt-1.5">Puntos de venta donde el presupuesto y la tracción reciente de ventas guardan coherencia operativa.</p>
         </div>
       `;
@@ -2434,9 +2436,9 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js"></script>
-  <script src="/static/js/spn.js"></script>
-  <script src="/static/js/dinamica.js"></script>
-  <script src="/static/js/ejecutivo.js"></script>
+  <script src="/static/js/modal_crud.js?v=20261214"></script>
+  <script src="/static/js/spn.js?v=20261214"></script>
+  <script src="/static/js/dinamica.js?v=20261214"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214"></script>
 </body>
 </html>

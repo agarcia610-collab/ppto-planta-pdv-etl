@@ -151,7 +151,7 @@ def check_frontend_modules() -> None:
         return
 
     for ref in refs:
-        rel = ref.lstrip("/")
+        rel = ref.lstrip("/").split('?')[0]
         fpath = SRC_DIR / rel
         if not fpath.exists():
             fail(f"Script referenciado no existe en disco: {rel}")
