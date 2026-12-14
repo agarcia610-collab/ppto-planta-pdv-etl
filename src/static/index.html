@@ -348,8 +348,8 @@
         <!-- Síntesis Ejecutiva Dual (4 Tarjetas KPI) -->
         <section id="global-kpis" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
         <!-- Barra de Filtros -->
-        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+        <section id="dg-barra-filtros" class="sticky top-2 z-30 bg-white/95 backdrop-blur rounded-xl shadow-md border border-slate-200 overflow-hidden">
+          <div class="bg-copgreen-600 text-white px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-sm">📍 Filtros de Análisis: Zona - Ciudad - Concepto - PDV</span>
             <span id="dg-contexto-badge" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">Consolidado Nacional</span>
           </div>
@@ -2105,9 +2105,15 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261214l"></script>
-  <script src="/static/js/spn.js?v=20261214l"></script>
-  <script src="/static/js/dinamica.js?v=20261214l"></script>
-  <script src="/static/js/ejecutivo.js?v=20261214l"></script>
+  <script src="/static/js/modal_crud.js?v=20261214m"></script>
+  <script src="/static/js/spn.js?v=20261214m"></script>
+  <script src="/static/js/dinamica.js?v=20261214m"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214m"></script>
+
+  <button id="btn-scroll-top" type="button" title="Volver arriba"
+          class="hidden fixed bottom-6 right-6 z-40 bg-copgreen-700 hover:bg-copgreen-800 text-white shadow-lg rounded-full px-3.5 py-2.5 text-xs font-bold flex items-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
+    <span class="text-sm leading-none">↑</span>
+    <span>Subir</span>
+  </button>
 </body>
 </html>

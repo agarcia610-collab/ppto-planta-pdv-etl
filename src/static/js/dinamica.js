@@ -215,11 +215,17 @@ function cambiarPaginaDG(nuevaPagina) {
 
       document.getElementById('dg-cards-participacion').innerHTML = cardsMeta.map(cm => {
         const info = p[cm.key] || { count: 0, pct: 0 };
-        const activo = concepto === cm.key ? 'ring-2 ring-copgreen-600 shadow-md' : '';
+        const esActivo = concepto === cm.key;
+        const activo = esActivo
+          ? 'ring-2 ring-copgreen-600 shadow-md scale-[1.01]'
+          : (concepto ? 'opacity-60 hover:opacity-100' : '');
+        const indicador = esActivo
+          ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-copgreen-600 text-white text-[10px] font-bold shrink-0">✓</span>'
+          : '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200/80 text-slate-500 group-hover:bg-copgreen-600 group-hover:text-white text-[10px] transition shrink-0">▸</span>';
         return `
-          <div onclick="seleccionarConceptoDG('${cm.key}')" class="cursor-pointer border-2 ${cm.color} ${activo} rounded-xl p-4 transition hover:shadow-sm">
+          <div onclick="seleccionarConceptoDG('${cm.key}')" role="button" tabindex="0" class="group cursor-pointer border-2 ${cm.color} ${activo} rounded-xl p-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]">
             <div class="flex justify-between items-center gap-2">
-              <span class="text-xs font-extrabold">${cm.titulo}</span>
+              <span class="text-xs font-extrabold flex items-center gap-1.5">${indicador}<span>${cm.titulo}</span></span>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-xl font-extrabold ${cm.numCls}">${info.count}</span>
                 <span class="px-2 py-0.5 rounded bg-white/80 border text-xs font-extrabold font-mono ${cm.numCls}">${String(Number(info.pct || 0).toFixed(1)).replace('.', ',')}%</span>
@@ -642,5 +648,98 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     document.addEventListener('DOMContentLoaded', prepararTablas);
   } else {
     prepararTablas();
+  }
+})();
+
+
+// === UX INTERACTIVA DETALLE GLOBAL (DRILL-DOWN + SCROLL TOP) ===
+(function initUXInteractivaDetalleGlobal() {
+  function inyectarEstilosFilas() {
+    if (document.getElementById('dg-ux-styles')) return;
+    const st = document.createElement('style');
+    st.id = 'dg-ux-styles';
+    st.textContent = `
+      #tabla-resumen-zona-dg tr, #tbody-resumen-ciudad-dg tr { cursor: pointer; transition: background-color 120ms ease; }
+      #tabla-resumen-zona-dg tr:hover, #tbody-resumen-ciudad-dg tr:hover { background-color: #f0fdf4 !important; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function buscarValorEnSelect(selectEl, textos) {
+    if (!selectEl) return null;
+    const opts = Array.from(selectEl.options).filter(o => o.value);
+    for (const raw of textos) {
+      const norm = String(raw || '').trim().toUpperCase();
+      if (!norm) continue;
+      const match = opts.find(o => o.value.trim().toUpperCase() === norm || o.textContent.trim().toUpperCase() === norm);
+      if (match) return match.value;
+    }
+    return null;
+  }
+
+  function configurarDrillDown() {
+    const tbZona = document.getElementById('tabla-resumen-zona-dg');
+    if (tbZona && !tbZona.dataset.drillReady) {
+      tbZona.dataset.drillReady = '1';
+      tbZona.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr');
+        if (!tr || tr.querySelector('td[colspan]')) return;
+        const selZona = document.getElementById('dg-filtro-zona');
+        const selCiudad = document.getElementById('dg-filtro-ciudad');
+        const val = buscarValorEnSelect(selZona, [tr.cells[0]?.textContent]);
+        if (!val) return;
+        const nuevo = (selZona.value === val) ? '' : val;
+        selZona.value = nuevo;
+        if (typeof poblarSelectorCiudadesDG === 'function') poblarSelectorCiudadesDG(nuevo);
+        if (selCiudad) selCiudad.value = '';
+        if (typeof cargarDetallePDVGlobal === 'function') cargarDetallePDVGlobal();
+      });
+    }
+
+    const tbCiudad = document.getElementById('tbody-resumen-ciudad-dg');
+    if (tbCiudad && !tbCiudad.dataset.drillReady) {
+      tbCiudad.dataset.drillReady = '1';
+      tbCiudad.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr');
+        if (!tr || tr.querySelector('td[colspan]')) return;
+        const selCiudad = document.getElementById('dg-filtro-ciudad');
+        const val = buscarValorEnSelect(selCiudad, [tr.cells[0]?.textContent, tr.cells[1]?.textContent]);
+        if (!val) return;
+        selCiudad.value = (selCiudad.value === val) ? '' : val;
+        if (typeof cargarDetallePDVGlobal === 'function') cargarDetallePDVGlobal();
+      });
+    }
+  }
+
+  function configurarBotonSubir() {
+    const btn = document.getElementById('btn-scroll-top');
+    if (!btn || btn.dataset.ready) return;
+    btn.dataset.ready = '1';
+    const mainEl = document.querySelector('main');
+
+    const toggleBtn = () => {
+      const y = Math.max(window.scrollY || 0, mainEl ? mainEl.scrollTop : 0);
+      btn.classList.toggle('hidden', y < 280);
+    };
+
+    window.addEventListener('scroll', toggleBtn, { passive: true });
+    if (mainEl) mainEl.addEventListener('scroll', toggleBtn, { passive: true });
+
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  const init = () => {
+    inyectarEstilosFilas();
+    configurarDrillDown();
+    configurarBotonSubir();
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();
