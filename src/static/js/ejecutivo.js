@@ -239,6 +239,8 @@ function _fmtNum(v, dec = 1) {
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-700">
               <div class="text-[11px] font-bold text-emerald-800 uppercase">Escenario Análisis Sugerido</div>
               <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e3_fija).toLocaleString()} pers.</div>
+              <div class="text-xs text-slate-500 mt-1">PPTO · Auto: $${_fmtNum(k.prod_sug_ppto_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_sug_ppto_trad || 0, 1)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">Vta 12M · Auto: $${_fmtNum(k.prod_sug_vta12_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_sug_vta12_trad || 0, 1)}</div>
             </div>
           </div>
 
