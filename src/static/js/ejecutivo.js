@@ -223,27 +223,22 @@ function _fmtNum(v, dec = 1) {
         const d1 = calcDesv(realComp, e1Comp);
         const d2 = calcDesv(realComp, e2Comp);
 
-        const prodPpto = k.e1_fija > 0 ? (k.venta_ppto_mes / k.e1_fija) : 0;
-        const prodVta12 = k.e2_fija > 0 ? (k.venta_real_mes / k.e2_fija) : 0;
-        const varSugVsReal = Number(k.e3_fija || 0) - Number(k.real_fija || 0);
-
         document.getElementById('ej-m1-kpis').innerHTML = `
           <!-- FILA 1: Escenarios de Planta -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-copgreen-600">
               <div class="text-[11px] font-bold text-copgreen-700 uppercase">Escenario (Base PPTO Ventas)</div>
               <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e1_fija).toLocaleString()} pers.</div>
-              <div class="text-xs text-slate-500 mt-1">Prod: $${_fmtNum(prodPpto, 1)}/pers</div>
+              <div class="text-xs text-slate-500 mt-1">Prod. Auto: $${_fmtNum(k.prod_ppto_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_ppto_trad || 0, 1)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-teal-600">
               <div class="text-[11px] font-bold text-teal-700 uppercase">Escenario Operativo (Venta Real 12M)</div>
               <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e2_fija).toLocaleString()} pers.</div>
-              <div class="text-xs text-slate-500 mt-1">Prod: $${_fmtNum(prodVta12, 1)}/pers</div>
+              <div class="text-xs text-slate-500 mt-1">Prod. Auto: $${_fmtNum(k.prod_vta12_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_vta12_trad || 0, 1)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-700">
               <div class="text-[11px] font-bold text-emerald-800 uppercase">Escenario Análisis Sugerido</div>
               <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e3_fija).toLocaleString()} pers.</div>
-              <div class="text-xs text-slate-500 mt-1">Planta Real Hoy: ${Math.round(k.real_fija).toLocaleString()} pers. · Var: ${varSugVsReal >= 0 ? '+' : ''}${varSugVsReal.toFixed(1)} pers.</div>
             </div>
           </div>
 
@@ -252,17 +247,14 @@ function _fmtNum(v, dec = 1) {
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-copgreen-700">
               <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 1</div>
               <div class="text-xl font-extrabold text-copgreen-900 mt-1">${_fmtSigned(d1.abs)} <span class="text-xs font-semibold">(${_fmtPct(d1.pct)})</span></div>
-              <div class="text-xs text-slate-500 mt-1">Real: ${_fmtNum(realComp)} vs Esc. 1: ${_fmtNum(e1Comp)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-teal-700">
               <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 2</div>
               <div class="text-xl font-extrabold text-teal-900 mt-1">${_fmtSigned(d2.abs)} <span class="text-xs font-semibold">(${_fmtPct(d2.pct)})</span></div>
-              <div class="text-xs text-slate-500 mt-1">Real: ${_fmtNum(realComp)} vs Esc. 2: ${_fmtNum(e2Comp)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-amber-600">
-              <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real  vs. Escenario 3</div>
+              <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 3</div>
               <div class="text-xl font-extrabold text-amber-800 mt-1">${_fmtSigned(d3.abs)} <span class="text-xs font-semibold">(${_fmtPct(d3.pct)})</span></div>
-              <div class="text-xs text-slate-500 mt-1">Real: ${_fmtNum(realComp)} vs Esc. 3: ${_fmtNum(e3Comp)}</div>
             </div>
           </div>
 

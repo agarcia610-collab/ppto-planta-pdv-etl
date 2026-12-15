@@ -1987,6 +1987,13 @@ def get_dashboard_ejecutivo(
     cumpl_pct = _safe_div(real_sel * 100.0, ppto_sel)
     vta_ppto_mes = round(float(df["ppto_vta_total_mes"].sum()), 2)
     vta_real_mes = round(float(df["vta_real_prom_mes"].sum()), 2)
+    _es_auto = df["_formato"].astype(str).str.upper().str.contains("AUTO|PLUS", regex=True) if "_formato" in df.columns else (df.index < 0)
+    _df_auto = df[_es_auto]
+    _df_trad = df[~_es_auto]
+    prod_ppto_auto = round(_safe_div(float(_df_auto["ppto_vta_total_mes"].sum()), float(_df_auto["_e1_fija"].sum())) or 0.0, 1)
+    prod_ppto_trad = round(_safe_div(float(_df_trad["ppto_vta_total_mes"].sum()), float(_df_trad["_e1_fija"].sum())) or 0.0, 1)
+    prod_vta12_auto = round(_safe_div(float(_df_auto["vta_real_prom_mes"].sum()), float(_df_auto["_e2_fija"].sum())) or 0.0, 1)
+    prod_vta12_trad = round(_safe_div(float(_df_trad["vta_real_prom_mes"].sum()), float(_df_trad["_e2_fija"].sum())) or 0.0, 1)
     vta_6m_mes = round(float(df["vta_prom_ultimos_6m"].fillna(0).sum()), 2) if "vta_prom_ultimos_6m" in df.columns else 0.0
     vta_2m_mes = round(float(df["vta_prom_ultimos_2m"].fillna(0).sum()), 2) if "vta_prom_ultimos_2m" in df.columns else 0.0
 
@@ -2233,6 +2240,10 @@ def get_dashboard_ejecutivo(
             "venta_real_mes": vta_real_mes,
             "venta_ultimos_6m": vta_6m_mes,
             "venta_ultimos_2m": vta_2m_mes,
+            "prod_ppto_auto": prod_ppto_auto,
+            "prod_ppto_trad": prod_ppto_trad,
+            "prod_vta12_auto": prod_vta12_auto,
+            "prod_vta12_trad": prod_vta12_trad,
         },
         "escenarios": escenarios_out,
         "waterfall": waterfall,
