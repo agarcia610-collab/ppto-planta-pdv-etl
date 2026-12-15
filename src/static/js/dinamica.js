@@ -742,11 +742,15 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
   }
 
   function acoplarBarraFiltros() {
-    const barra = document.getElementById('dg-barra-filtros');
     const mainEl = document.querySelector('main');
-    if (barra && mainEl && getComputedStyle(mainEl).overflowY !== 'visible') {
+    if (!mainEl) return;
+    mainEl.style.scrollBehavior = 'smooth';
+    if (getComputedStyle(mainEl).overflowY !== 'visible') {
       const pt = parseFloat(getComputedStyle(mainEl).paddingTop) || 0;
-      barra.style.top = `${-pt}px`;
+      ['dg-barra-filtros', 'ej-barra-filtros'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.style.top = `${-pt}px`;
+      });
     }
   }
 
