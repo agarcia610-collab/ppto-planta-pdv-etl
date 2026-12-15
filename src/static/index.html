@@ -781,18 +781,14 @@
       <!-- =============================================================== -->
       <!-- VISTA 10: GOBIERNO DE CLUSTERS SPN, CIERRES Y EXCLUSIÓN DE GASTO -->
       <!-- =============================================================== -->
-      <div id="view-gobierno-spn" class="hidden space-y-6">
-        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div id="view-gobierno-spn" class="hidden space-y-5">
+        <section id="gspn-barra-filtros" class="sticky -top-6 z-30 bg-white rounded-b-xl rounded-t-none shadow-md border border-slate-200 border-t-0">
+          <div class="bg-copgreen-600 text-white px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-sm">🗺️ Gobierno de Clusters SPN: Redistribución de Municipios, Cierres de PDV y Exclusión de Gasto</span>
             <span id="gspn-contador" class="text-xs bg-copgreen-800 px-3 py-1 rounded-full font-semibold">0 PDVs</span>
           </div>
 
-          <div class="p-5 space-y-4">
-            <div class="bg-copgreen-50 border border-copgreen-600/30 rounded-xl p-3.5 text-xs text-copgreen-900">
-              <strong>Reglas de Operación:</strong> Si desmarcas <strong>Activo</strong> (cierre de PDV en el año) y tienes la <em>Bolsa Anual Congelada</em>, el SPN del cluster se redistribuye automáticamente entre los PDVs activos restantes. Si desmarcas <strong>Participa en Distribución</strong>, el PDV suma al cálculo del cluster pero queda en <code>0</code> de gasto SPN.
-            </div>
-
+          <div class="p-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <select id="gspn-filtro-zona" onchange="alCambiarZonaGSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
                 <option value="">Todas las Zonas</option>
@@ -823,6 +819,14 @@
               </select>
 
               <input id="gspn-buscar" type="text" placeholder="🔍 Buscar código, PDV o ciudad..." oninput="cargarGobiernoSPN()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-5 space-y-4">
+            <div class="bg-copgreen-50 border border-copgreen-600/30 rounded-xl p-3.5 text-xs text-copgreen-900">
+              <strong>Reglas de Operación:</strong> Si desmarcas <strong>Activo</strong> (cierre de PDV en el año) y tienes la <em>Bolsa Anual Congelada</em>, el SPN del cluster se redistribuye automáticamente entre los PDVs activos restantes. Si desmarcas <strong>Participa en Distribución</strong>, el PDV suma al cálculo del cluster pero queda en <code>0</code> de gasto SPN.
             </div>
 
             <div class="overflow-x-auto border border-slate-200 rounded-lg">
@@ -2113,10 +2117,10 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261214s"></script>
-  <script src="/static/js/spn.js?v=20261214s"></script>
-  <script src="/static/js/dinamica.js?v=20261214s"></script>
-  <script src="/static/js/ejecutivo.js?v=20261214s"></script>
+  <script src="/static/js/modal_crud.js?v=20261214t"></script>
+  <script src="/static/js/spn.js?v=20261214t"></script>
+  <script src="/static/js/dinamica.js?v=20261214t"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214t"></script>
 
   <button id="btn-scroll-top" type="button" title="Volver arriba"
           class="hidden fixed bottom-6 right-6 z-40 bg-copgreen-700 hover:bg-copgreen-800 text-white shadow-lg rounded-full px-3.5 py-2.5 text-xs font-bold flex items-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
