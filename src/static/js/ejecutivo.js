@@ -464,7 +464,7 @@ function _fmtNum(v, dec = 1) {
                 <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 px-1.5 rounded" data-zona="${z.zona}" onclick="document.getElementById('ej-f-zona').value=this.dataset.zona; onCambioZonaEjecutivo();">
                   <div><span class="font-bold text-slate-800">${z.zona}</span> <span class="text-slate-500">(${z.tiendas} PDVs · Part. ${_fmtPct(z.participacion_pct, false)})</span></div>
                   <div class="text-right">
-                    <span class="text-slate-500 mr-2">Real ${_fmtNum(z.real_total)} vs Sug. ${_fmtNum(z.ppto_total)}</span>
+                    <span class="text-slate-500 mr-2">Real ${_fmtNum(z.real_total)} vs ${escCorto} ${_fmtNum(z.ppto_total)}</span>
                     <span class="font-extrabold ${z.diff_abs > 0 ? 'text-rose-700' : (z.diff_abs < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(z.diff_abs)}</span>
                   </div>
                 </div>`).join('') : '<div class="py-1 text-slate-400">Sin datos de zonas en el filtro actual.</div>'}
@@ -480,7 +480,7 @@ function _fmtNum(v, dec = 1) {
                 <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 px-1.5">
                   <div><span class="font-bold text-slate-800">${c.ciudad}</span> <span class="text-slate-500">(${c.zona} · ${c.tiendas} PDVs)</span></div>
                   <div class="text-right">
-                    <span class="text-slate-500 mr-2">Real ${_fmtNum(c.real_total)} vs Sug. ${_fmtNum(c.ppto_total)}</span>
+                    <span class="text-slate-500 mr-2">Real ${_fmtNum(c.real_total)} vs ${escCorto} ${_fmtNum(c.ppto_total)}</span>
                     <span class="font-extrabold ${c.diff_abs > 0 ? 'text-rose-700' : (c.diff_abs < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(c.diff_abs)}</span>
                   </div>
                 </div>`).join('') : '<div class="py-1 text-slate-400">Sin datos de ciudades en el filtro actual.</div>'}
@@ -492,19 +492,24 @@ function _fmtNum(v, dec = 1) {
           if (t && t.cod != null && !mapaPdvs.has(String(t.cod))) mapaPdvs.set(String(t.cod), t);
         });
         const top5Pdvs = Array.from(mapaPdvs.values())
-          .sort((a, b) => Math.abs(Number(b.diff_real_vs_e3 || 0)) - Math.abs(Number(a.diff_real_vs_e3 || 0)))
+          .map(t => {
+            const pptoPdv = Number(t[fmtEscKey] ?? t.e3_total ?? 0);
+            const difPdv = Number(t.real_total || 0) - pptoPdv;
+            return { ...t, ppto_sel: pptoPdv, diff_sel: difPdv };
+          })
+          .sort((a, b) => Math.abs(b.diff_sel) - Math.abs(a.diff_sel))
           .slice(0, 5);
         const bloquePdvs = `
           <div class="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
             <div class="text-[11px] font-bold uppercase tracking-wide text-copgreen-700">4. Top 5 Puntos de Venta (PDVs) con Mayor Variación</div>
             <div class="divide-y divide-slate-100">
               ${top5Pdvs.length ? top5Pdvs.map(t => {
-                const dif = Number(t.diff_real_vs_e3 || 0);
+                const dif = t.diff_sel;
                 return `
                 <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 px-1.5">
                   <div><span class="font-bold text-slate-800">${t.pdv}</span> <span class="text-slate-500">(${t.zona || ''}${t.ciudad ? ' · ' + t.ciudad : ''})</span></div>
                   <div class="text-right">
-                    <span class="text-slate-500 mr-2">Real ${_fmtNum(t.real_total)} vs Sug. ${_fmtNum(t.e3_total)}</span>
+                    <span class="text-slate-500 mr-2">Real ${_fmtNum(t.real_total)} vs ${escCorto} ${_fmtNum(t.ppto_sel)}</span>
                     <span class="font-extrabold ${dif > 0 ? 'text-rose-700' : (dif < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(dif)}</span>
                   </div>
                 </div>`;

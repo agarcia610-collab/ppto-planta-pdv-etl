@@ -2051,13 +2051,16 @@ def get_dashboard_ejecutivo(
     top_diff_escenarios = sorted(tiendas_rows, key=lambda x: -abs(x["e3_total"] - x["e1_total"]))[:10]
 
     # Módulo 5: Jerarquía Zona -> Ciudad
+    esc_tot = float(df[col_t].sum()) if n_tiendas > 0 else 0.0
+    esc_corto_lbl = esc_label.split("·")[0].strip()
+
     zonas_out = []
     ciudades_out = []
     if n_tiendas > 0:
         for zn, g in df.groupby("_zona", sort=False):
-            zf = float(g["_e3_fija"].sum())
-            zs = float(g["_e3_spn"].sum())
-            zt = float(g["_e3_tot"].sum())
+            zf = float(g[col_f].sum())
+            zs = float(g[col_s].sum())
+            zt = float(g[col_t].sum())
             zr = float(g["_real_tot"].sum())
             zd = round(zr - zt, 2)
             zonas_out.append({
@@ -2069,15 +2072,15 @@ def get_dashboard_ejecutivo(
                 "diff_pct": _safe_div(zd * 100.0, zt),
                 "cumpl_pct": _safe_div(zr * 100.0, zt),
                 "pct_spn": _safe_div(zs * 100.0, zt),
-                "participacion_pct": _safe_div(zt * 100.0, e3_t),
+                "participacion_pct": _safe_div(zt * 100.0, esc_tot),
                 "prom_tienda": _safe_div(zt, len(g)),
             })
         zonas_out.sort(key=lambda x: -x["ppto_total"])
 
         for (zn, cd), g in df.groupby(["_zona", "_ciudad"], sort=False):
-            cf = float(g["_e3_fija"].sum())
-            cs = float(g["_e3_spn"].sum())
-            ct = float(g["_e3_tot"].sum())
+            cf = float(g[col_f].sum())
+            cs = float(g[col_s].sum())
+            ct = float(g[col_t].sum())
             cr = float(g["_real_tot"].sum())
             cd_abs = round(cr - ct, 2)
             ciudades_out.append({
@@ -2086,7 +2089,7 @@ def get_dashboard_ejecutivo(
                 "real_total": round(cr, 2), "diff_abs": cd_abs,
                 "cumpl_pct": _safe_div(cr * 100.0, ct),
                 "pct_spn": _safe_div(cs * 100.0, ct),
-                "participacion_pct": _safe_div(ct * 100.0, e3_t),
+                "participacion_pct": _safe_div(ct * 100.0, esc_tot),
                 "prom_tienda": _safe_div(ct, len(g)),
             })
         ciudades_out.sort(key=lambda x: -x["ppto_total"])
@@ -2096,20 +2099,20 @@ def get_dashboard_ejecutivo(
     if n_tiendas > 0:
         for fmt, g in df.groupby("_formato", sort=False):
             nt = int(len(g))
-            ff = float(g["_e3_fija"].sum())
-            fs = float(g["_e3_spn"].sum())
-            ft = float(g["_e3_tot"].sum())
+            ff = float(g[col_f].sum())
+            fs = float(g[col_s].sum())
+            ft = float(g[col_t].sum())
             fr = float(g["_real_tot"].sum())
             fd = round(fr - ft, 2)
             formatos_out.append({
                 "formato": fmt, "tiendas": nt,
                 "e1_total": round(float(g["_e1_tot"].sum()), 2),
                 "e2_total": round(float(g["_e2_tot"].sum()), 2),
-                "e3_total": round(ft, 2),
+                "e3_total": round(float(g["_e3_tot"].sum()), 2),
                 "ppto_fija": round(ff, 2), "ppto_spn": round(fs, 2),
                 "real_total": round(fr, 2), "diff_abs": fd,
                 "diff_pct": _safe_div(fd * 100.0, ft),
-                "participacion_pct": _safe_div(ft * 100.0, e3_t),
+                "participacion_pct": _safe_div(ft * 100.0, esc_tot),
                 "pct_spn": _safe_div(fs * 100.0, ft),
                 "prom_tienda": _safe_div(ft, nt),
                 "prom_fija": _safe_div(ff, nt),
@@ -2123,20 +2126,20 @@ def get_dashboard_ejecutivo(
         z_max_abs = max(zonas_out, key=lambda x: abs(x["diff_abs"]))
         hallazgos.append({
             "tipo": "Desviación Zonal",
-            "hallazgo": f"La zona {z_max_abs['zona']} concentra la mayor desviación absoluta (Real - Sugerido).",
-            "evidencia": f"Diferencia: {z_max_abs['diff_abs']:+.2f} personas (Real: {z_max_abs['real_total']:.2f} vs. Sugerido: {z_max_abs['ppto_total']:.2f}).",
-            "causa": "Diferencia entre la dotación registrada en planta real y el dimensionamiento sugerido de la zona.",
-            "impacto": f"Representa el {z_max_abs['participacion_pct'] or 0:.1f}% de la planta sugerida filtrada.",
+            "hallazgo": f"La zona {z_max_abs['zona']} concentra la mayor desviación absoluta (Real - {esc_corto_lbl}).",
+            "evidencia": f"Diferencia: {z_max_abs['diff_abs']:+.2f} personas (Real: {z_max_abs['real_total']:.2f} vs. {esc_corto_lbl}: {z_max_abs['ppto_total']:.2f}).",
+            "causa": f"Diferencia entre la dotación registrada en planta real y el dimensionamiento de {esc_corto_lbl} en la zona.",
+            "impacto": f"Representa el {z_max_abs['participacion_pct'] or 0:.1f}% de la planta presupuestada ({esc_corto_lbl}) filtrada.",
             "accion": "Revisar en detalle las tiendas de mayor brecha en la zona y validar si responde a cobertura o exceso.",
         })
     if formatos_out:
         f_max_abs = max(formatos_out, key=lambda x: abs(x["diff_abs"]))
         hallazgos.append({
             "tipo": "Formato de Tienda",
-            "hallazgo": f"El formato {f_max_abs['formato']} registra la mayor diferencia absoluta frente al presupuesto sugerido.",
+            "hallazgo": f"El formato {f_max_abs['formato']} registra la mayor diferencia absoluta frente a {esc_corto_lbl}.",
             "evidencia": f"Diferencia: {f_max_abs['diff_abs']:+.2f} personas en {f_max_abs['tiendas']} tiendas (Promedio: {f_max_abs['prom_tienda'] or 0:.2f} pers/tienda).",
             "causa": "Estructura operativa propia del formato y su participación en el total de tiendas.",
-            "impacto": f"Participación del {f_max_abs['participacion_pct'] or 0:.1f}% en la planta sugerida del alcance.",
+            "impacto": f"Participación del {f_max_abs['participacion_pct'] or 0:.1f}% en la planta presupuestada ({esc_corto_lbl}) del alcance.",
             "accion": "Comparar los tres escenarios en este formato para verificar si la brecha es estructural o puntual.",
         })
     if ciudades_out:
