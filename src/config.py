@@ -76,10 +76,7 @@ class ModelConfig:
     def save_to_db(self, engine) -> None:
         """Guarda los parámetros oficiales en PostgreSQL/SQLite y sincroniza config.yaml."""
         with engine.begin() as conn:
-            try:
-                conn.execute(text("ALTER TABLE cfg_parametros_modelo ADD COLUMN corte_ventas_12m VARCHAR(10) DEFAULT ''"))
-            except Exception:
-                pass
+            conn.execute(text("ALTER TABLE cfg_parametros_modelo ADD COLUMN IF NOT EXISTS corte_ventas_12m VARCHAR(10) DEFAULT ''"))
             conn.execute(text("DELETE FROM cfg_parametros_modelo WHERE id = 1"))
             conn.execute(
                 text(
