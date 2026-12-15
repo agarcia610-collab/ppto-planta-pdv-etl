@@ -407,10 +407,23 @@ function _fmtNum(v, dec = 1) {
           data: { labels: [escCorto, 'Planta Real Op.'], datasets: [{ label: 'Personas', data: [k.ppto_seleccionado, k.real_seleccionado], backgroundColor: [_gradCop('ej-c-ppto-real', '#D9EAD3', '#C6E0B4'), _gradCop('ej-c-ppto-real', '#6AA84F', '#558B2F')], borderColor: ['#6AA84F', '#38761D'], borderWidth: 1, borderRadius: 6 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grace: '14%' } } }, plugins: [ejDataLabelsPlugin]
         });
-        const fmts = d.formatos || [];
+        const fmtEscKey = escCorto.includes('1') ? 'e1_total' : (escCorto.includes('2') ? 'e2_total' : 'e3_total');
+        const fmts = (d.formatos || []).map(f => {
+          const pptoSel = Number(f[fmtEscKey] ?? f.e3_total ?? 0);
+          const realVal = Number(f.real_total ?? 0);
+          const tiendas = Number(f.tiendas || 0);
+          return {
+            ...f,
+            ppto_sel: pptoSel,
+            prom_sel: tiendas > 0 ? (pptoSel / tiendas) : 0,
+            diff_sel: realVal - pptoSel,
+          };
+        });
+        const thFmtPpto = document.getElementById('ej-th-fmt-ppto');
+        if (thFmtPpto) thFmtPpto.textContent = `Ppto ${escCorto}`;
         ejCharts.fmt = new Chart(document.getElementById('ej-c-formatos'), {
           type: 'bar',
-          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: 'Esc. 3 Anál. Sugerido', data: fmts.map(f => f.e3_total), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }] },
+          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: escCorto, data: fmts.map(f => f.ppto_sel), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }] },
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -423,7 +436,7 @@ function _fmtNum(v, dec = 1) {
             scales: { y: { grace: '14%' } }
           }, plugins: [ejDataLabelsPlugin]
         });
-        document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `<tr><td class="p-1.5 font-semibold text-slate-800">${_fmtFormatoLabel(f.formato)}</td><td class="p-1.5 text-right">${f.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(f.prom_tienda, 2)}</td><td class="p-1.5 text-right">${_fmtNum(f.e3_total)}</td><td class="p-1.5 text-right">${_fmtNum(f.real_total)}</td><td class="p-1.5 text-right font-semibold">${_fmtSigned(f.diff_abs)}</td></tr>`).join('');
+        document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `<tr><td class="p-1.5 font-semibold text-slate-800">${_fmtFormatoLabel(f.formato)}</td><td class="p-1.5 text-right">${f.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(f.prom_sel, 2)}</td><td class="p-1.5 text-right">${_fmtNum(f.ppto_sel)}</td><td class="p-1.5 text-right">${_fmtNum(f.real_total)}</td><td class="p-1.5 text-right font-semibold">${_fmtSigned(f.diff_sel)}</td></tr>`).join('');
         const hFmt = (d.hallazgos || []).find(h => h.tipo === 'Formato de Tienda');
         const bloqueFormato = hFmt
           ? `<div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1">
@@ -518,7 +531,7 @@ function _fmtNum(v, dec = 1) {
         const elIntFmt = document.getElementById('ej-int-formatos');
         if (elIntFmt && fmts.length) {
           const topF = fmts[0];
-          elIntFmt.innerHTML = `<b>Análisis:</b> <b>${_fmtFormatoLabel(topF.formato)}</b> lidera con <b>${_fmtNum(topF.e3_total)}</b> presupuestados (${_fmtNum(topF.prom_tienda, 2)}/PDV) y brecha real de <b>${_fmtSigned(topF.diff_abs)}</b>.`;
+          elIntFmt.innerHTML = `<b>Análisis:</b> <b>${_fmtFormatoLabel(topF.formato)}</b> lidera en <b>${escCorto}</b> con <b>${_fmtNum(topF.ppto_sel)}</b> presupuestados (${_fmtNum(topF.prom_sel, 2)}/PDV) y brecha real de <b>${_fmtSigned(topF.diff_sel)}</b>.`;
         }
       } catch (e) { console.error('Error cargando dashboard ejecutivo:', e); }
     }
