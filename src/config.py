@@ -19,6 +19,7 @@ class ModelConfig:
     subadmon_fijo: float = 1.0
     umbral_auxiliar: float = 0.60
     recargo_24h: float = 1.0
+    corte_ventas_12m: str = ""
 
     @classmethod
     def from_yaml(cls, path: Path = DEFAULT_CONFIG_PATH) -> "ModelConfig":
@@ -66,6 +67,7 @@ class ModelConfig:
                         planta_minima=float(row["planta_minima"]),
                         umbral_auxiliar=float(row["umbral_auxiliar"]),
                         recargo_24h=float(row["recargo_24h"]),
+                        corte_ventas_12m=str(row.get("corte_ventas_12m") or "").strip(),
                     )
         except Exception:
             pass
@@ -74,6 +76,10 @@ class ModelConfig:
     def save_to_db(self, engine) -> None:
         """Guarda los parámetros oficiales en PostgreSQL/SQLite y sincroniza config.yaml."""
         with engine.begin() as conn:
+            try:
+                conn.execute(text("ALTER TABLE cfg_parametros_modelo ADD COLUMN corte_ventas_12m VARCHAR(10) DEFAULT ''"))
+            except Exception:
+                pass
             conn.execute(text("DELETE FROM cfg_parametros_modelo WHERE id = 1"))
             conn.execute(
                 text(
@@ -81,9 +87,9 @@ class ModelConfig:
                     INSERT INTO cfg_parametros_modelo (
                         id, anio_presupuesto, meta_autoservicio, meta_tradicional,
                         planta_minima, umbral_medio, umbral_entero, umbral_auxiliar,
-                        recargo_24h, consolidar_entero_ciudad
+                        recargo_24h, consolidar_entero_ciudad, corte_ventas_12m
                     ) VALUES (
-                        1, :anio, :mauto, :mtrad, :pmin, :umed, :uent, :uaux, :r24, :cons
+                        1, :anio, :mauto, :mtrad, :pmin, :umed, :uent, :uaux, :r24, :cons, :corte
                     )
                     """
                 ),
@@ -97,6 +103,7 @@ class ModelConfig:
                     "uaux": self.umbral_auxiliar,
                     "r24": self.recargo_24h,
                     "cons": self.consolidar_entero_ciudad,
+                    "corte": (self.corte_ventas_12m or "").strip(),
                 },
             )
 

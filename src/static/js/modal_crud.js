@@ -152,8 +152,31 @@
       document.getElementById('prm-uent').value = p.umbral_entero;
       document.getElementById('prm-r24').value = p.recargo_24h;
       document.getElementById('prm-consolidar').checked = Boolean(p.consolidar_entero_ciudad);
+      const inpCorte = document.getElementById('prm-corte-ventas');
+      if (inpCorte) inpCorte.value = p.corte_ventas_12m || '';
+      actualizarPreviewPeriodosVentas();
       document.getElementById('param-fecha-calc').innerText = `Ciclo Activo: ${p.anio_presupuesto}`;
       resetSimulador();
+    }
+
+    function actualizarPreviewPeriodosVentas() {
+      const elPrev = document.getElementById('prm-preview-periodos');
+      const val = document.getElementById('prm-corte-ventas')?.value || '';
+      if (!elPrev) return;
+      if (!/^\d{4}-\d{2}$/.test(val)) {
+        elPrev.textContent = 'Sin corte definido (configura el mes final Mes_12 para mostrar fechas en las tarjetas).';
+        return;
+      }
+      const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const [yy, mm] = val.split('-').map(Number);
+      const retro = (n) => {
+        const tot = (yy * 12 + (mm - 1)) - n;
+        const y2 = Math.floor(tot / 12);
+        const m2 = ((tot % 12) + 12) % 12;
+        return `${meses[m2]} ${y2}`;
+      };
+      const fin = retro(0);
+      elPrev.textContent = `12M: ${retro(11)} – ${fin}  |  6M: ${retro(5)} – ${fin}  |  2M: ${retro(1)} – ${fin}`;
     }
 
     async function guardarYEjecutarParametros() {
@@ -172,6 +195,7 @@
           umbral_auxiliar: 0.60,
           recargo_24h: parseFloat(document.getElementById('prm-r24').value),
           consolidar_entero_ciudad: document.getElementById('prm-consolidar').checked,
+          corte_ventas_12m: (document.getElementById('prm-corte-ventas')?.value || '').trim(),
         };
         const resp = await fetch('/api/parametros/ejecutar', {
           method: 'POST',

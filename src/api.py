@@ -107,6 +107,7 @@ class ParametrosModeloInput(BaseModel):
     umbral_auxiliar: float = Field(0.60, ge=0.10, le=0.99)
     recargo_24h: float = Field(1.0, ge=0.0)
     consolidar_entero_ciudad: bool = True
+    corte_ventas_12m: str = ""
 
 
 class SimulacionInput(BaseModel):
@@ -178,6 +179,7 @@ def guardar_parametros_y_ejecutar_calculo(payload: ParametrosModeloInput):
         planta_minima=payload.planta_minima,
         umbral_auxiliar=payload.umbral_auxiliar,
         recargo_24h=payload.recargo_24h,
+        corte_ventas_12m=(payload.corte_ventas_12m or "").strip(),
     )
     cfg.save_to_db(ENGINE)
     df_det, _ = materializar_resultados_en_bd(config=cfg)
@@ -2164,11 +2166,38 @@ def get_dashboard_ejecutivo(
             "accion": "Validar la asignación por clúster y ajustar el umbral en el panel según criterio del negocio.",
         })
 
+    def _calcular_periodos_ventas(corte_ym: str) -> dict:
+        meses_es = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+        corte = (corte_ym or "").strip()
+        if len(corte) == 7 and corte[4] == "-":
+            try:
+                y_fin, m_fin = int(corte[:4]), int(corte[5:7])
+                if 1 <= m_fin <= 12:
+                    def _retro(y: int, m: int, n: int) -> str:
+                        tot = (y * 12 + (m - 1)) - n
+                        yy, mm = divmod(tot, 12)
+                        return f"{meses_es[mm]} {yy}"
+                    fin_lbl = _retro(y_fin, m_fin, 0)
+                    return {
+                        "corte_ventas_12m": corte,
+                        "periodo_12m": f"{_retro(y_fin, m_fin, 11)} – {fin_lbl}",
+                        "periodo_6m": f"{_retro(y_fin, m_fin, 5)} – {fin_lbl}",
+                        "periodo_2m": f"{_retro(y_fin, m_fin, 1)} – {fin_lbl}",
+                    }
+            except Exception:
+                pass
+        return {"corte_ventas_12m": "", "periodo_12m": "", "periodo_6m": "", "periodo_2m": ""}
+
+    cfg_activa = ModelConfig.from_db(ENGINE)
+    periodos_vta = _calcular_periodos_ventas(cfg_activa.corte_ventas_12m)
+
     return {
         "meta": {
             "escenario_activo": escenario,
             "escenario_label": esc_label,
             "componente_activo": componente,
+            "anio_presupuesto": cfg_activa.anio_presupuesto,
+            "periodos_ventas": periodos_vta,
             "convencion_desviacion": "Real - Presupuestado",
             "umbrales_configurables": {"umbral_desv_pct": umbral_desv_pct, "umbral_spn_pct": umbral_spn_pct},
             "filtros_disponibles": filtros_disp,

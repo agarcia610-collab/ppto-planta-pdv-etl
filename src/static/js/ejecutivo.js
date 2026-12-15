@@ -272,21 +272,25 @@ function _fmtNum(v, dec = 1) {
               <div class="text-[11px] font-bold text-indigo-700 uppercase">PPTO Venta Prom Mes (Referencia)</div>
               <div class="text-xl font-extrabold text-indigo-950 mt-1">$${Math.round(k.venta_ppto_mes || 0).toLocaleString()}</div>
               <div class="text-xs text-slate-500 mt-1">Equivalente: $${_fmtNum((k.venta_ppto_mes || 0) / 1e6, 1)}M / mes</div>
+              <div class="text-[11px] font-semibold text-indigo-700/80 mt-1">Vigencia PPTO: Año ${d.meta?.anio_presupuesto || ''}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-sky-600">
               <div class="text-[11px] font-bold text-sky-700 uppercase">Venta Prom Mes (12 M)</div>
               <div class="text-xl font-extrabold text-slate-900 mt-1">$${Math.round(k.venta_real_mes || 0).toLocaleString()}</div>
               <div class="text-xs text-slate-500 mt-1">Equivalente: $${_fmtNum((k.venta_real_mes || 0) / 1e6, 1)}M / mes</div>
+              <div class="text-[11px] font-semibold text-sky-700 mt-1">${d.meta?.periodos_ventas?.periodo_12m ? `Período: ${d.meta.periodos_ventas.periodo_12m}` : 'Período: Configurar corte en Parámetros'}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-violet-600">
               <div class="text-[11px] font-bold text-violet-700 uppercase">Venta Prom Mes (6 M)</div>
               <div class="text-xl font-extrabold text-slate-900 mt-1">$${Math.round(k.venta_ultimos_6m || 0).toLocaleString()}</div>
               <div class="text-xs text-slate-500 mt-1">Equivalente: $${_fmtNum((k.venta_ultimos_6m || 0) / 1e6, 1)}M / mes</div>
+              <div class="text-[11px] font-semibold text-violet-700 mt-1">${d.meta?.periodos_ventas?.periodo_6m ? `Período: ${d.meta.periodos_ventas.periodo_6m}` : 'Período: Configurar corte en Parámetros'}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-fuchsia-600">
               <div class="text-[11px] font-bold text-fuchsia-700 uppercase">Venta Prom Mes (2 M)</div>
               <div class="text-xl font-extrabold text-slate-900 mt-1">$${Math.round(k.venta_ultimos_2m || 0).toLocaleString()}</div>
               <div class="text-xs text-slate-500 mt-1">Equivalente: $${_fmtNum((k.venta_ultimos_2m || 0) / 1e6, 1)}M / mes</div>
+              <div class="text-[11px] font-semibold text-fuchsia-700 mt-1">${d.meta?.periodos_ventas?.periodo_2m ? `Período: ${d.meta.periodos_ventas.periodo_2m}` : 'Período: Configurar corte en Parámetros'}</div>
             </div>
           </div>`;
         Object.values(ejCharts).forEach(ch => ch && ch.destroy());
