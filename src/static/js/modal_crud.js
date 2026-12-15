@@ -185,15 +185,20 @@
       btn.disabled = true;
       btn.innerHTML = '⏳ Ejecutando cálculo en PostgreSQL...';
       try {
+        const _num = (id, defVal) => {
+          const raw = String(document.getElementById(id)?.value ?? '').replace(',', '.').trim();
+          const v = parseFloat(raw);
+          return Number.isFinite(v) ? v : defVal;
+        };
         const payload = {
           anio_presupuesto: parseInt(document.getElementById('prm-anio').value, 10) || Number(parametrosOficiales.anio_presupuesto || 2027),
-          meta_autoservicio: parseFloat(document.getElementById('prm-meta-auto').value),
-          meta_tradicional: parseFloat(document.getElementById('prm-meta-trad').value),
-          planta_minima: parseFloat(document.getElementById('prm-piso').value),
-          umbral_medio: parseFloat(document.getElementById('prm-umed').value),
-          umbral_entero: parseFloat(document.getElementById('prm-uent').value),
+          meta_autoservicio: _num('prm-meta-auto', Number(parametrosOficiales.meta_autoservicio || 45000)),
+          meta_tradicional: _num('prm-meta-trad', Number(parametrosOficiales.meta_tradicional || 37000)),
+          planta_minima: _num('prm-piso', Number(parametrosOficiales.planta_minima || 2.0)),
+          umbral_medio: _num('prm-umed', Number(parametrosOficiales.umbral_medio || 0.20)),
+          umbral_entero: _num('prm-uent', Number(parametrosOficiales.umbral_entero || 0.60)),
           umbral_auxiliar: 0.60,
-          recargo_24h: parseFloat(document.getElementById('prm-r24').value),
+          recargo_24h: _num('prm-r24', Number(parametrosOficiales.recargo_24h || 1.0)),
           consolidar_entero_ciudad: document.getElementById('prm-consolidar').checked,
           corte_ventas_12m: (document.getElementById('prm-corte-ventas')?.value || '').trim(),
         };
@@ -210,7 +215,7 @@
           mostrarToast(`✅ Recálculo oficial completado: PPTO=${data.planta_final_ppto} | Ventas=${data.planta_final_vtar}`);
           switchTab('ejecutivo');
         } else {
-          alert('Error: ' + data.detail);
+          alert('Error: ' + (typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)));
         }
       } finally {
         btn.disabled = false;
