@@ -199,6 +199,12 @@ function _fmtNum(v, dec = 1) {
           ejTodasCiudades = fd.ciudades || [];
           ejMapaCiudadesZona = fd.ciudades_por_zona || {};
           _repoblarCiudadesEjecutivo(document.getElementById('ej-f-zona')?.value || 'TODAS');
+          const dlTiendas = document.getElementById('ej-tiendas-datalist');
+          if (dlTiendas && Array.isArray(d.tiendas)) {
+            dlTiendas.innerHTML = d.tiendas
+              .map(t => `<option value="${t.cod}">${t.cod} · ${t.pdv} (${t.ciudad})</option>`)
+              .join('');
+          }
           ejFiltrosInicializados = true;
         }
         const k = d.kpis;
@@ -223,21 +229,40 @@ function _fmtNum(v, dec = 1) {
         const d1 = calcDesv(realComp, e1Comp);
         const d2 = calcDesv(realComp, e2Comp);
 
+        const compBadge = compKey === 'fija' ? 'Fija' : (compKey === 'spn' ? 'SPN' : 'Fija+SPN');
+        const _semDesv = (absVal) => {
+          if (absVal > 0.05) return { border: 'border-l-amber-600', text: 'text-amber-800', tag: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Excedente' };
+          if (absVal < -0.05) return { border: 'border-l-sky-600', text: 'text-sky-800', tag: 'bg-sky-50 text-sky-800 border-sky-200', label: 'Déficit' };
+          return { border: 'border-l-emerald-600', text: 'text-emerald-800', tag: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'En parámetro' };
+        };
+        const s1 = _semDesv(d1.abs);
+        const s2 = _semDesv(d2.abs);
+        const s3 = _semDesv(d3.abs);
+
         document.getElementById('ej-m1-kpis').innerHTML = `
           <!-- FILA 1: Escenarios de Planta -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-copgreen-600">
-              <div class="text-[11px] font-bold text-copgreen-700 uppercase">Escenario (Base PPTO Ventas)</div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-copgreen-700 uppercase">Escenario (Base PPTO Ventas)</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Planta Fija</span>
+              </div>
               <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e1_fija).toLocaleString()} pers.</div>
               <div class="text-xs text-slate-500 mt-1">Prod. Auto: $${_fmtNum(k.prod_ppto_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_ppto_trad || 0, 1)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-teal-600">
-              <div class="text-[11px] font-bold text-teal-700 uppercase">Escenario Operativo (Venta Real 12M)</div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-teal-700 uppercase">Escenario Operativo (Venta Real 12M)</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Planta Fija</span>
+              </div>
               <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e2_fija).toLocaleString()} pers.</div>
               <div class="text-xs text-slate-500 mt-1">Prod. Auto: $${_fmtNum(k.prod_vta12_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_vta12_trad || 0, 1)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-700">
-              <div class="text-[11px] font-bold text-emerald-800 uppercase">Escenario Análisis Sugerido</div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-emerald-800 uppercase">Escenario Análisis Sugerido</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Planta Fija</span>
+              </div>
               <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e3_fija).toLocaleString()} pers.</div>
               <div class="text-xs text-slate-500 mt-1">PPTO · Auto: $${_fmtNum(k.prod_sug_ppto_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_sug_ppto_trad || 0, 1)}</div>
               <div class="text-xs text-slate-500 mt-0.5">Vta 12M · Auto: $${_fmtNum(k.prod_sug_vta12_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_sug_vta12_trad || 0, 1)}</div>
@@ -246,17 +271,35 @@ function _fmtNum(v, dec = 1) {
 
           <!-- FILA 2: Desviaciones vs. Escenarios -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-copgreen-700">
-              <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 1</div>
-              <div class="text-xl font-extrabold text-copgreen-900 mt-1">${_fmtSigned(d1.abs)} <span class="text-xs font-semibold">(${_fmtPct(d1.pct)})</span></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 ${s1.border}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 1</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${compBadge}</span>
+              </div>
+              <div class="flex items-center gap-2 mt-1.5">
+                <span class="text-xl font-extrabold ${s1.text}">${_fmtSigned(d1.abs)} <span class="text-xs font-semibold">(${_fmtPct(d1.pct)})</span></span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${s1.tag}">${s1.label}</span>
+              </div>
             </div>
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-teal-700">
-              <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 2</div>
-              <div class="text-xl font-extrabold text-teal-900 mt-1">${_fmtSigned(d2.abs)} <span class="text-xs font-semibold">(${_fmtPct(d2.pct)})</span></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 ${s2.border}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 2</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${compBadge}</span>
+              </div>
+              <div class="flex items-center gap-2 mt-1.5">
+                <span class="text-xl font-extrabold ${s2.text}">${_fmtSigned(d2.abs)} <span class="text-xs font-semibold">(${_fmtPct(d2.pct)})</span></span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${s2.tag}">${s2.label}</span>
+              </div>
             </div>
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-amber-600">
-              <div class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 3</div>
-              <div class="text-xl font-extrabold text-amber-800 mt-1">${_fmtSigned(d3.abs)} <span class="text-xs font-semibold">(${_fmtPct(d3.pct)})</span></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 ${s3.border}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 3</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${compBadge}</span>
+              </div>
+              <div class="flex items-center gap-2 mt-1.5">
+                <span class="text-xl font-extrabold ${s3.text}">${_fmtSigned(d3.abs)} <span class="text-xs font-semibold">(${_fmtPct(d3.pct)})</span></span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${s3.tag}">${s3.label}</span>
+              </div>
             </div>
           </div>
 

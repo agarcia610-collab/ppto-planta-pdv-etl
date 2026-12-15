@@ -184,7 +184,7 @@
             <select id="ej-f-ciudad" onchange="cargarDashboardEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"><option value="TODAS">Ciudad: Todas</option></select>
             <select id="ej-f-formato" onchange="cargarDashboardEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"><option value="TODOS">Tipo Tienda: Todos</option></select>
             <select id="ej-f-escenario" onchange="cargarDashboardEjecutivo()" class="border border-blue-300 bg-blue-50/50 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-copgreen-900">
-              <option value="ppto">Esc. 3: Análisis Sugerido</option>
+              <option value="ppto">Esc. 3: Sugerido</option>
               <option value="sug_ppto">Esc. 1: PPTO Ventas</option>
               <option value="vtar">Esc. 2: Vtas Prom. Mes (U. 12M)</option>
             </select>
@@ -199,7 +199,8 @@
               <option value="equilibrio">Equilibrio (Real = Ppto)</option>
               <option value="excedente">Excedente (Real &gt; Ppto)</option>
             </select>
-            <input id="ej-f-tienda" type="text" placeholder="Buscar tienda o código..." oninput="debouncedCargarEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+            <input list="ej-tiendas-datalist" id="ej-f-tienda" type="text" placeholder="Buscar tienda o código..." oninput="debouncedCargarEjecutivo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+          <datalist id="ej-tiendas-datalist"></datalist>
           </div>
           <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-100 text-[11px] text-slate-600">
             <span class="font-semibold text-slate-700">Umbral configurable de alerta SPN (%):</span>
@@ -2152,10 +2153,10 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261215g"></script>
-  <script src="/static/js/spn.js?v=20261215g"></script>
-  <script src="/static/js/dinamica.js?v=20261215g"></script>
-  <script src="/static/js/ejecutivo.js?v=20261215g"></script>
+  <script src="/static/js/modal_crud.js?v=20261215h"></script>
+  <script src="/static/js/spn.js?v=20261215h"></script>
+  <script src="/static/js/dinamica.js?v=20261215h"></script>
+  <script src="/static/js/ejecutivo.js?v=20261215h"></script>
 
   <button id="btn-scroll-top" type="button" title="Volver arriba"
           class="hidden fixed bottom-6 right-6 z-40 bg-copgreen-700 hover:bg-copgreen-800 text-white shadow-lg rounded-full px-3.5 py-2.5 text-xs font-bold flex items-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
