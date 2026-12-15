@@ -330,7 +330,10 @@ function _fmtNum(v, dec = 1) {
           data: {
             labels: ['Planta Fija Def.', 'SPN Requerido Def.'],
             datasets: [{
-              data: [k.e3_fija, k.e3_spn],
+              data: [
+                Number(k[(escCorto.includes('1') ? 'e1_fija' : (escCorto.includes('2') ? 'e2_fija' : 'e3_fija'))] ?? k.e3_fija ?? 0),
+                Number(k[(escCorto.includes('1') ? 'e1_spn' : (escCorto.includes('2') ? 'e2_spn' : 'e3_spn'))] ?? k.e3_spn ?? 0)
+              ],
               backgroundColor: ['#6AA84F', '#D9EAD3'],
               borderColor: '#ffffff',
               borderWidth: 2,
@@ -421,7 +424,9 @@ function _fmtNum(v, dec = 1) {
         });
         const thFmtPpto = document.getElementById('ej-th-fmt-ppto');
         if (thFmtPpto) thFmtPpto.textContent = `Ppto ${escCorto}`;
-        ejCharts.fmt = new Chart(document.getElementById('ej-c-formatos'), {
+        const _cvFmt = document.getElementById('ej-c-formatos');
+        Chart.getChart(_cvFmt)?.destroy();
+        ejCharts.fmt = new Chart(_cvFmt, {
           type: 'bar',
           data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: escCorto, data: fmts.map(f => f.ppto_sel), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }] },
           options: {
@@ -521,7 +526,10 @@ function _fmtNum(v, dec = 1) {
         }
         const elIntComp = document.getElementById('ej-int-composicion');
         if (elIntComp) {
-          elIntComp.innerHTML = `<b>Análisis:</b> La planta fija concentra <b>${_fmtNum(k.e3_fija)}</b> cargos y el respaldo móvil SPN <b>${_fmtNum(k.e3_spn)}</b> (<b>${_fmtPct(k.participacion_spn_pct, false)}</b> del total).`;
+          const _fijaSel = Number(k[(escCorto.includes('1') ? 'e1_fija' : (escCorto.includes('2') ? 'e2_fija' : 'e3_fija'))] ?? k.e3_fija ?? 0);
+          const _spnSel = Number(k[(escCorto.includes('1') ? 'e1_spn' : (escCorto.includes('2') ? 'e2_spn' : 'e3_spn'))] ?? k.e3_spn ?? 0);
+          const _pctSpnSel = (_fijaSel + _spnSel) > 0 ? (_spnSel / (_fijaSel + _spnSel)) * 100 : 0;
+          elIntComp.innerHTML = `<b>Análisis (${escCorto}):</b> La planta fija concentra <b>${_fmtNum(_fijaSel)}</b> cargos y el respaldo móvil SPN <b>${_fmtNum(_spnSel)}</b> (<b>${_fmtPct(_pctSpnSel, false)}</b> del total).`;
         }
         const elIntPr = document.getElementById('ej-int-ppto-real');
         if (elIntPr) {
