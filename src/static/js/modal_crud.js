@@ -186,7 +186,7 @@
       btn.innerHTML = '⏳ Ejecutando cálculo en PostgreSQL...';
       try {
         const payload = {
-          anio_presupuesto: parseInt(document.getElementById('prm-anio').value, 10),
+          anio_presupuesto: parseInt(document.getElementById('prm-anio').value, 10) || Number(parametrosOficiales.anio_presupuesto || 2027),
           meta_autoservicio: parseFloat(document.getElementById('prm-meta-auto').value),
           meta_tradicional: parseFloat(document.getElementById('prm-meta-trad').value),
           planta_minima: parseFloat(document.getElementById('prm-piso').value),
@@ -206,6 +206,7 @@
         if (resp.ok) {
           await cargarFormularioParametros();
           await cargarResumenYKPIs();
+          if (typeof cargarDashboardEjecutivo === 'function') await cargarDashboardEjecutivo();
           mostrarToast(`✅ Recálculo oficial completado: PPTO=${data.planta_final_ppto} | Ventas=${data.planta_final_vtar}`);
           switchTab('ejecutivo');
         } else {
