@@ -499,3 +499,24 @@
       a.download = `copservir_planta_${modoExplorador}.csv`;
       a.click();
     }
+
+
+    async function guardarCorteVentasRapido() {
+      actualizarPreviewPeriodosVentas();
+      const val = (document.getElementById('prm-corte-ventas')?.value || '').trim();
+      if (!/^\d{4}-\d{2}$/.test(val)) return;
+      try {
+        const resp = await fetch('/api/parametros/corte-ventas', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ corte_ventas_12m: val }),
+        });
+        if (resp.ok) {
+          parametrosOficiales.corte_ventas_12m = val;
+          if (typeof cargarDashboardEjecutivo === 'function') await cargarDashboardEjecutivo();
+          mostrarToast(`✅ Período de ventas actualizado (${val})`);
+        }
+      } catch (e) {
+        console.error('Error guardando corte de ventas:', e);
+      }
+    }

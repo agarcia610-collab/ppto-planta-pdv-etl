@@ -161,6 +161,19 @@ def obtener_parametros_activos():
     return data
 
 
+class CorteVentasInput(BaseModel):
+    corte_ventas_12m: str = ""
+
+
+@app.post("/api/parametros/corte-ventas")
+def actualizar_corte_ventas(payload: CorteVentasInput):
+    corte = (payload.corte_ventas_12m or "").strip()
+    cfg = ModelConfig.from_db(ENGINE)
+    cfg.corte_ventas_12m = corte
+    cfg.save_to_db(ENGINE)
+    return {"status": "ok", "corte_ventas_12m": corte}
+
+
 @app.post("/api/parametros/ejecutar")
 def guardar_parametros_y_ejecutar_calculo(payload: ParametrosModeloInput):
     if payload.umbral_medio >= payload.umbral_entero:
