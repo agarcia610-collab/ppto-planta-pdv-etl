@@ -1241,6 +1241,7 @@
       const selZona = document.getElementById('filtro-zona');
       selZona.innerHTML = '<option value="">Todas las Zonas</option>';
       const selZonaDG = document.getElementById('dg-filtro-zona');
+      const prevZonaDG = selZonaDG ? selZonaDG.value : '';
       if (selZonaDG) selZonaDG.innerHTML = '<option value="">Todas las Zonas (Nacional)</option>';
       geo.zonas.forEach(z => {
         const opt = document.createElement('option');
@@ -1254,7 +1255,8 @@
         if (s2) s2.appendChild(opt.cloneNode(true));
       });
       poblarSelectorCiudades('');
-      if (typeof poblarSelectorCiudadesDG === 'function') poblarSelectorCiudadesDG('');
+      if (selZonaDG && prevZonaDG) selZonaDG.value = prevZonaDG;
+      if (typeof poblarSelectorCiudadesDG === 'function') poblarSelectorCiudadesDG(selZonaDG ? selZonaDG.value : '');
     }
 
     function poblarSelectorCiudades(zonaSeleccionada) {
@@ -2105,10 +2107,10 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261214n"></script>
-  <script src="/static/js/spn.js?v=20261214n"></script>
-  <script src="/static/js/dinamica.js?v=20261214n"></script>
-  <script src="/static/js/ejecutivo.js?v=20261214n"></script>
+  <script src="/static/js/modal_crud.js?v=20261214q"></script>
+  <script src="/static/js/spn.js?v=20261214q"></script>
+  <script src="/static/js/dinamica.js?v=20261214q"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214q"></script>
 
   <button id="btn-scroll-top" type="button" title="Volver arriba"
           class="hidden fixed bottom-6 right-6 z-40 bg-copgreen-700 hover:bg-copgreen-800 text-white shadow-lg rounded-full px-3.5 py-2.5 text-xs font-bold flex items-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">

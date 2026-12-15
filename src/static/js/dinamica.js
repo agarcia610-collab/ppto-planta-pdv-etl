@@ -60,7 +60,7 @@ function cambiarPaginaDG(nuevaPagina) {
         const pctEnZona = totZ > 0 ? ((g.pdvs / totZ) * 100).toFixed(1) + '%' : '—';
         const pctEnTarjeta = totalTarjeta > 0 ? ((g.pdvs / totalTarjeta) * 100).toFixed(1) + '%' : '0.0%';
         return `
-        <tr class="hover:bg-slate-50 cursor-pointer transition" data-zona="${g.zona}" onclick="document.getElementById('dg-filtro-zona').value=this.dataset.zona; alCambiarZonaDG();">
+        <tr class="hover:bg-slate-50 cursor-pointer transition" data-zona="${g.zona}">
           <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${g.zona}</td>
           <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
           <td class="py-2.5 px-3 text-right font-mono font-semibold text-copgreen-700" title="${g.pdvs} de ${totZ || '?'} PDVs en ${g.zona}">${pctEnZona}</td>
@@ -161,7 +161,9 @@ function cambiarPaginaDG(nuevaPagina) {
       cargarDetallePDVGlobal();
     }
 
+    let _dgReqSeq = 0;
     async function cargarDetallePDVGlobal() {
+      const mySeq = ++_dgReqSeq;
       const zona = document.getElementById('dg-filtro-zona').value;
       const ciudad = document.getElementById('dg-filtro-ciudad').value;
       const concepto = document.getElementById('dg-filtro-concepto').value;
@@ -176,6 +178,7 @@ function cambiarPaginaDG(nuevaPagina) {
       const resp = await fetch(`/api/detalle-pdv-global?${params.toString()}`);
       if (!resp.ok) return mostrarToast('Error cargando Detalle PDV PPTO vs Vta');
       const d = await resp.json();
+      if (mySeq !== _dgReqSeq) return;
 
       document.getElementById('dg-contexto-badge').innerText = d.contexto;
       document.getElementById('dg-total-ctx').innerText = `${d.total_pdvs_contexto} PDVs`;
@@ -512,7 +515,7 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     const pctCiudad = totC > 0 ? ((g.pdvs / totC) * 100).toFixed(1) + '%' : '-';
     const pctTarjeta = tot.pdvs > 0 ? ((g.pdvs / tot.pdvs) * 100).toFixed(1) + '%' : '0.0%';
     return `
-      <tr class="hover:bg-slate-50 cursor-pointer transition" data-ciudad="${g.ciudad}" onclick="document.getElementById('dg-filtro-ciudad').value=this.dataset.ciudad; cargarDetallePDVGlobal();">
+      <tr class="hover:bg-slate-50 cursor-pointer transition" data-ciudad="${g.ciudad}">
         <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${g.ciudad}</td>
         <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
         <td class="py-2.5 px-3 text-right font-mono font-bold text-copgreen-700">${pctCiudad}</td>
@@ -654,6 +657,16 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
 
 // === UX INTERACTIVA DETALLE GLOBAL (DRILL-DOWN + SCROLL TOP) ===
 (function initUXInteractivaDetalleGlobal() {
+  function normTxt(s) {
+    return String(s || '')
+      .replace(/\(\d+\)\s*$/g, '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+  }
+
   function inyectarEstilosFilas() {
     if (document.getElementById('dg-ux-styles')) return;
     const st = document.createElement('style');
@@ -669,46 +682,43 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     if (!selectEl) return null;
     const opts = Array.from(selectEl.options).filter(o => o.value);
     for (const raw of textos) {
-      const norm = String(raw || '').trim().toUpperCase();
-      if (!norm) continue;
-      const match = opts.find(o => o.value.trim().toUpperCase() === norm || o.textContent.trim().toUpperCase() === norm);
+      const target = normTxt(raw);
+      if (!target) continue;
+      const match = opts.find(o => normTxt(o.value) === target || normTxt(o.textContent) === target);
       if (match) return match.value;
     }
     return null;
   }
 
   function configurarDrillDown() {
-    const tbZona = document.getElementById('tabla-resumen-zona-dg');
-    if (tbZona && !tbZona.dataset.drillReady) {
-      tbZona.dataset.drillReady = '1';
-      tbZona.addEventListener('click', (e) => {
-        const tr = e.target.closest('tr');
-        if (!tr || tr.querySelector('td[colspan]')) return;
+    const vista = document.getElementById('view-detalle-global');
+    if (!vista || vista.dataset.drillDelegated) return;
+    vista.dataset.drillDelegated = '1';
+
+    vista.addEventListener('click', (e) => {
+      const trZona = e.target.closest('#tabla-resumen-zona-dg tr');
+      if (trZona && !trZona.querySelector('td[colspan]')) {
         const selZona = document.getElementById('dg-filtro-zona');
         const selCiudad = document.getElementById('dg-filtro-ciudad');
-        const val = buscarValorEnSelect(selZona, [tr.cells[0]?.textContent]);
+        const val = buscarValorEnSelect(selZona, [trZona.dataset.zona, trZona.cells[0]?.textContent]);
         if (!val) return;
-        const nuevo = (selZona.value === val) ? '' : val;
+        const nuevo = (normTxt(selZona.value) === normTxt(val)) ? '' : val;
         selZona.value = nuevo;
         if (typeof poblarSelectorCiudadesDG === 'function') poblarSelectorCiudadesDG(nuevo);
         if (selCiudad) selCiudad.value = '';
         if (typeof cargarDetallePDVGlobal === 'function') cargarDetallePDVGlobal();
-      });
-    }
+        return;
+      }
 
-    const tbCiudad = document.getElementById('tbody-resumen-ciudad-dg');
-    if (tbCiudad && !tbCiudad.dataset.drillReady) {
-      tbCiudad.dataset.drillReady = '1';
-      tbCiudad.addEventListener('click', (e) => {
-        const tr = e.target.closest('tr');
-        if (!tr || tr.querySelector('td[colspan]')) return;
+      const trCiudad = e.target.closest('#tbody-resumen-ciudad-dg tr');
+      if (trCiudad && !trCiudad.querySelector('td[colspan]')) {
         const selCiudad = document.getElementById('dg-filtro-ciudad');
-        const val = buscarValorEnSelect(selCiudad, [tr.cells[0]?.textContent, tr.cells[1]?.textContent]);
+        const val = buscarValorEnSelect(selCiudad, [trCiudad.dataset.ciudad, trCiudad.cells[0]?.textContent, trCiudad.cells[1]?.textContent]);
         if (!val) return;
-        selCiudad.value = (selCiudad.value === val) ? '' : val;
+        selCiudad.value = (normTxt(selCiudad.value) === normTxt(val)) ? '' : val;
         if (typeof cargarDetallePDVGlobal === 'function') cargarDetallePDVGlobal();
-      });
-    }
+      }
+    });
   }
 
   function configurarBotonSubir() {
@@ -731,20 +741,20 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     });
   }
 
+  function acoplarBarraFiltros() {
+    const barra = document.getElementById('dg-barra-filtros');
+    const mainEl = document.querySelector('main');
+    if (barra && mainEl && getComputedStyle(mainEl).overflowY !== 'visible') {
+      const pt = parseFloat(getComputedStyle(mainEl).paddingTop) || 0;
+      barra.style.top = `${-pt}px`;
+    }
+  }
+
   const init = () => {
     inyectarEstilosFilas();
     configurarDrillDown();
     configurarBotonSubir();
-    const barra = document.getElementById('dg-barra-filtros');
-    const mainEl = document.querySelector('main');
-    if (barra && mainEl) {
-      const esMainScroll = getComputedStyle(mainEl).overflowY !== 'visible';
-      if (esMainScroll) {
-        // Compensar padding superior de <main> para que quede pegada al borde inferior del header
-        const pt = parseFloat(getComputedStyle(mainEl).paddingTop) || 0;
-        barra.style.top = `${-pt}px`;
-      }
-    }
+    acoplarBarraFiltros();
   };
 
   if (document.readyState === 'loading') {
