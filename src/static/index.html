@@ -253,8 +253,8 @@
            3) 'comparativo' -> Comparativo Dual PPTO vs Venta Real + CRUD Decisión -->
       <!-- =============================================================== -->
       <div id="view-explorador-dual" class="hidden space-y-5">
-        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div id="exp-header-bar" class="bg-copgreen-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <section id="exp-barra-filtros" class="sticky -top-6 z-30 bg-white rounded-b-xl rounded-t-none shadow-md border border-slate-200 border-t-0 overflow-hidden">
+          <div id="exp-header-bar" class="bg-copgreen-600 text-white px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div class="font-bold text-sm flex items-center gap-2" id="exp-header-title">
               <span>🎯</span> Análisis Detallado por Punto de Venta
             </div>
@@ -263,7 +263,7 @@
             </div>
           </div>
 
-          <div class="p-5 space-y-4">
+          <div class="p-4">
             <!-- Filtros Compartidos (Se conservan al pasar de PPTO -> Ventas -> Comparativo) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
               <input id="buscar-pdv" type="text" placeholder="🔍 Código o nombre PDV..."
@@ -306,7 +306,11 @@
                 Limpiar
               </button>
             </div>
+          </div>
+        </section>
 
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-5 space-y-4">
             <!-- CINTA TOTALIZADORA DINÁMICA (ADAPTA SUS TARJETAS SEGÚN LA PESTAÑA ACTIVA) -->
             <div id="barra-totalizadora" class="bg-gradient-to-r from-copgreen-50 via-white to-slate-50 border border-copgreen-600/30 rounded-xl p-4 shadow-sm">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-copgreen-600/15 pb-2.5 mb-3">
@@ -2109,10 +2113,10 @@
 
     cargarHistoricoParametrosAnuales();
   </script>
-  <script src="/static/js/modal_crud.js?v=20261214r"></script>
-  <script src="/static/js/spn.js?v=20261214r"></script>
-  <script src="/static/js/dinamica.js?v=20261214r"></script>
-  <script src="/static/js/ejecutivo.js?v=20261214r"></script>
+  <script src="/static/js/modal_crud.js?v=20261214s"></script>
+  <script src="/static/js/spn.js?v=20261214s"></script>
+  <script src="/static/js/dinamica.js?v=20261214s"></script>
+  <script src="/static/js/ejecutivo.js?v=20261214s"></script>
 
   <button id="btn-scroll-top" type="button" title="Volver arriba"
           class="hidden fixed bottom-6 right-6 z-40 bg-copgreen-700 hover:bg-copgreen-800 text-white shadow-lg rounded-full px-3.5 py-2.5 text-xs font-bold flex items-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">

@@ -747,7 +747,7 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     mainEl.style.scrollBehavior = 'smooth';
     if (getComputedStyle(mainEl).overflowY !== 'visible') {
       const pt = parseFloat(getComputedStyle(mainEl).paddingTop) || 0;
-      ['dg-barra-filtros', 'ej-barra-filtros'].forEach(id => {
+      ['dg-barra-filtros', 'ej-barra-filtros', 'exp-barra-filtros'].forEach(id => {
         const b = document.getElementById(id);
         if (b) b.style.top = `${-pt}px`;
       });
