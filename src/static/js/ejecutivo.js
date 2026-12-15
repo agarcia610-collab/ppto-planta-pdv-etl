@@ -93,7 +93,7 @@ function _fmtNum(v, dec = 1) {
         ciudad: document.getElementById('ej-f-ciudad')?.value || 'TODAS',
         formato: document.getElementById('ej-f-formato')?.value || 'TODOS',
         escenario: document.getElementById('ej-f-escenario')?.value || 'ppto',
-        componente: document.getElementById('ej-f-componente')?.value || 'total',
+        componente: document.getElementById('ej-f-componente')?.value || 'fija',
         estado_desviacion: document.getElementById('ej-f-desv')?.value || 'todos',
         tienda: document.getElementById('ej-f-tienda')?.value || '',
         umbral_spn_pct: document.getElementById('ej-u-spn')?.value || '12',
@@ -120,7 +120,7 @@ function _fmtNum(v, dec = 1) {
       document.getElementById('ej-f-ciudad').value = 'TODAS';
       document.getElementById('ej-f-formato').value = 'TODOS';
       document.getElementById('ej-f-escenario').value = 'ppto';
-      document.getElementById('ej-f-componente').value = 'total';
+      document.getElementById('ej-f-componente').value = 'fija';
       document.getElementById('ej-f-desv').value = 'todos';
       document.getElementById('ej-f-tienda').value = '';
       document.getElementById('ej-u-spn').value = '12';
@@ -179,7 +179,7 @@ function _fmtNum(v, dec = 1) {
             <div class="bg-emerald-50/70 p-2 rounded-lg">Esc. 1 PPTO: <b>${_fmtNum(r.e1_total)}</b></div>
             <div class="bg-emerald-50/70 p-2 rounded-lg">Esc. 2 12M: <b>${_fmtNum(r.e2_total)}</b></div>
             <div class="bg-copgreen-50 p-2 rounded-lg border border-copgreen-200">Esc. 3 Def.: <b>${_fmtNum(r.e3_total)}</b><br><span class="text-[10px] text-slate-600">Fija ${_fmtNum(r.e3_fija)} · SPN ${_fmtNum(r.e3_spn)}</span></div>
-            <div class="bg-slate-100 p-2 rounded-lg">Real Op.: <b>${_fmtNum(r.real_total)}</b><br><span class="text-[10px] text-slate-600">Dif: <b>${_fmtSigned(r.diff_real_vs_e3)}</b></span></div>
+            <div class="bg-slate-100 p-2 rounded-lg">Real: <b>${_fmtNum(r.real_comp ?? r.real_fija)}</b><br><span class="text-[10px] text-slate-600">Sug. vs Real: <b>${_fmtSigned(r.diff_comp ?? r.diff_real_vs_e3)}</b></span></div>
           </div>
           <div class="text-[11px] text-slate-500 pt-1 border-t border-slate-100">Venta PPTO mes: $${_fmtNum(r.vta_ppto_mes / 1e6, 1)}M · Venta Real mes: $${_fmtNum(r.vta_real_mes / 1e6, 1)}M</div>
         </div>`;
@@ -209,18 +209,18 @@ function _fmtNum(v, dec = 1) {
         }
         const k = d.kpis;
         const escCorto = (d.meta?.escenario_label || 'Esc. 3').split('·')[0].trim();
-        const desvSel = Number(k.real_seleccionado || 0) - Number(k.ppto_seleccionado || 0);
+        const desvSel = Number(k.ppto_seleccionado || 0) - Number(k.real_seleccionado || 0);
         const desvSelPct = (k.ppto_seleccionado && Math.abs(k.ppto_seleccionado) > 1e-9) ? (desvSel / k.ppto_seleccionado) * 100.0 : null;
         const cumpSelPct = (k.ppto_seleccionado && Math.abs(k.ppto_seleccionado) > 1e-9) ? (k.real_seleccionado / k.ppto_seleccionado) * 100.0 : null;
         const titPr = document.getElementById('ej-tit-ppto-real');
         if (titPr) titPr.textContent = `${escCorto} vs. Planta Real Operativa`;
-        const compKey = (d.meta && d.meta.componente_activo) || 'total';
+        const compKey = (d.meta && d.meta.componente_activo) || 'fija';
         const realComp = Number(k[`real_${compKey}`] ?? k.real_total ?? 0);
         const e1Comp = Number(k[`e1_${compKey}`] ?? k.e1_total ?? 0);
         const e2Comp = Number(k[`e2_${compKey}`] ?? k.e2_total ?? 0);
         const e3Comp = Number(k[`e3_${compKey}`] ?? k.e3_total ?? 0);
         const calcDesv = (realVal, baseVal) => {
-          const abs = realVal - baseVal;
+          const abs = baseVal - realVal;
           const pct = baseVal > 0 ? (abs / baseVal) * 100 : 0;
           const cump = baseVal > 0 ? (realVal / baseVal) * 100 : 0;
           return { abs, pct, cump };
@@ -229,11 +229,11 @@ function _fmtNum(v, dec = 1) {
         const d1 = calcDesv(realComp, e1Comp);
         const d2 = calcDesv(realComp, e2Comp);
 
-        const compBadge = compKey === 'fija' ? 'Fija' : 'SPN';
+        const compBadge = compKey === 'fija' ? 'Fija' : 'Variacion';
         const _semDesv = (absVal) => {
-          if (absVal > 0.05) return { border: 'border-l-amber-600', text: 'text-amber-800', tag: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Excedente' };
-          if (absVal < -0.05) return { border: 'border-l-sky-600', text: 'text-sky-800', tag: 'bg-sky-50 text-sky-800 border-sky-200', label: 'Déficit' };
-          return { border: 'border-l-emerald-600', text: 'text-emerald-800', tag: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'En parámetro' };
+          if (absVal < -0.05) return { border: 'border-l-rose-600', text: 'text-rose-700', tag: 'bg-rose-50 text-rose-800 border-rose-200', label: 'Excedente' };
+          if (absVal > 0.05) return { border: 'border-l-emerald-600', text: 'text-emerald-700', tag: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'Déficit' };
+          return { border: 'border-l-slate-400', text: 'text-slate-700', tag: 'bg-slate-50 text-slate-700 border-slate-200', label: 'En parámetro' };
         };
         const s1 = _semDesv(d1.abs);
         const s2 = _semDesv(d2.abs);
@@ -440,14 +440,15 @@ function _fmtNum(v, dec = 1) {
         });
         const fmtEscKey = escCorto.includes('1') ? 'e1_total' : (escCorto.includes('2') ? 'e2_total' : 'e3_total');
         const fmts = (d.formatos || []).map(f => {
-          const pptoSel = Number(f[fmtEscKey] ?? f.e3_total ?? 0);
-          const realVal = Number(f.real_total ?? 0);
+          const pptoSel = Number(f.ppto_comp ?? f[fmtEscKey] ?? f.e3_total ?? 0);
+          const realVal = Number(f.real_comp ?? f.real_total ?? 0);
           const tiendas = Number(f.tiendas || 0);
           return {
             ...f,
             ppto_sel: pptoSel,
+            real_sel: realVal,
             prom_sel: tiendas > 0 ? (pptoSel / tiendas) : 0,
-            diff_sel: realVal - pptoSel,
+            diff_sel: pptoSel - realVal,
           };
         });
         const thFmtPpto = document.getElementById('ej-th-fmt-ppto');
@@ -456,7 +457,7 @@ function _fmtNum(v, dec = 1) {
         Chart.getChart(_cvFmt)?.destroy();
         ejCharts.fmt = new Chart(_cvFmt, {
           type: 'bar',
-          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: escCorto, data: fmts.map(f => f.ppto_sel), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real Op.', data: fmts.map(f => f.real_total), backgroundColor: _gradCop('ej-c-formatos', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }] },
+          data: { labels: fmts.map(f => _fmtFormatoLabel(f.formato)), datasets: [{ label: escCorto, data: fmts.map(f => f.ppto_sel), backgroundColor: _gradCop('ej-c-formatos', '#D9EAD3', '#C6E0B4'), borderColor: '#6AA84F', borderWidth: 1, borderRadius: 5 }, { label: 'Planta Real', data: fmts.map(f => f.real_sel), backgroundColor: _gradCop('ej-c-formatos', '#6AA84F', '#558B2F'), borderColor: '#38761D', borderWidth: 1, borderRadius: 5 }] },
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -469,7 +470,7 @@ function _fmtNum(v, dec = 1) {
             scales: { y: { grace: '14%' } }
           }, plugins: [ejDataLabelsPlugin]
         });
-        document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `<tr><td class="p-1.5 font-semibold text-slate-800">${_fmtFormatoLabel(f.formato)}</td><td class="p-1.5 text-right">${f.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(f.prom_sel, 2)}</td><td class="p-1.5 text-right">${_fmtNum(f.ppto_sel)}</td><td class="p-1.5 text-right">${_fmtNum(f.real_total)}</td><td class="p-1.5 text-right font-semibold">${_fmtSigned(f.diff_sel)}</td></tr>`).join('');
+        document.getElementById('ej-m6-formatos').innerHTML = fmts.map(f => `<tr><td class="p-1.5 font-semibold text-slate-800">${_fmtFormatoLabel(f.formato)}</td><td class="p-1.5 text-right">${f.tiendas}</td><td class="p-1.5 text-right">${_fmtNum(f.prom_sel, 2)}</td><td class="p-1.5 text-right">${_fmtNum(f.ppto_sel)}</td><td class="p-1.5 text-right">${_fmtNum(f.real_sel)}</td><td class="p-1.5 text-right font-semibold">${_fmtSigned(f.diff_sel)}</td></tr>`).join('');
         const hFmt = (d.hallazgos || []).find(h => h.tipo === 'Formato de Tienda');
         const bloqueFormato = hFmt
           ? `<div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1">
@@ -492,8 +493,8 @@ function _fmtNum(v, dec = 1) {
                 <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 px-1.5 rounded" data-zona="${z.zona}" onclick="document.getElementById('ej-f-zona').value=this.dataset.zona; onCambioZonaEjecutivo();">
                   <div><span class="font-bold text-slate-800">${z.zona}</span> <span class="text-slate-500">(${z.tiendas} PDVs · Part. ${_fmtPct(z.participacion_pct, false)})</span></div>
                   <div class="text-right">
-                    <span class="text-slate-500 mr-2">Real ${_fmtNum(z.real_total)} vs ${escCorto} ${_fmtNum(z.ppto_total)}</span>
-                    <span class="font-extrabold ${z.diff_abs > 0 ? 'text-rose-700' : (z.diff_abs < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(z.diff_abs)}</span>
+                    <span class="text-slate-500 mr-2">${escCorto === 'Escenario 3' ? 'Análisis Sug.' : escCorto} ${_fmtNum(z.ppto_comp ?? z.ppto_total)} vs Real ${_fmtNum(z.real_comp ?? z.real_total)}</span>
+                    <span class="font-extrabold ${z.diff_abs < 0 ? 'text-rose-700' : (z.diff_abs > 0 ? 'text-emerald-700' : 'text-slate-500')}">${_fmtSigned(z.diff_abs)}</span>
                   </div>
                 </div>`).join('') : '<div class="py-1 text-slate-400">Sin datos de zonas en el filtro actual.</div>'}
             </div>
@@ -508,8 +509,8 @@ function _fmtNum(v, dec = 1) {
                 <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 px-1.5">
                   <div><span class="font-bold text-slate-800">${c.ciudad}</span> <span class="text-slate-500">(${c.zona} · ${c.tiendas} PDVs)</span></div>
                   <div class="text-right">
-                    <span class="text-slate-500 mr-2">Real ${_fmtNum(c.real_total)} vs ${escCorto} ${_fmtNum(c.ppto_total)}</span>
-                    <span class="font-extrabold ${c.diff_abs > 0 ? 'text-rose-700' : (c.diff_abs < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(c.diff_abs)}</span>
+                    <span class="text-slate-500 mr-2">${escCorto === 'Escenario 3' ? 'Análisis Sug.' : escCorto} ${_fmtNum(c.ppto_comp ?? c.ppto_total)} vs Real ${_fmtNum(c.real_comp ?? c.real_total)}</span>
+                    <span class="font-extrabold ${c.diff_abs < 0 ? 'text-rose-700' : (c.diff_abs > 0 ? 'text-emerald-700' : 'text-slate-500')}">${_fmtSigned(c.diff_abs)}</span>
                   </div>
                 </div>`).join('') : '<div class="py-1 text-slate-400">Sin datos de ciudades en el filtro actual.</div>'}
             </div>
@@ -521,9 +522,10 @@ function _fmtNum(v, dec = 1) {
         });
         const top5Pdvs = Array.from(mapaPdvs.values())
           .map(t => {
-            const pptoPdv = Number(t[fmtEscKey] ?? t.e3_total ?? 0);
-            const difPdv = Number(t.real_total || 0) - pptoPdv;
-            return { ...t, ppto_sel: pptoPdv, diff_sel: difPdv };
+            const pptoPdv = Number(t.ppto_comp ?? t.e3_fija ?? 0);
+            const realPdv = Number(t.real_comp ?? t.real_fija ?? 0);
+            const difPdv = pptoPdv - realPdv;
+            return { ...t, ppto_sel: pptoPdv, real_sel: realPdv, diff_sel: difPdv };
           })
           .sort((a, b) => Math.abs(b.diff_sel) - Math.abs(a.diff_sel))
           .slice(0, 5);
@@ -537,8 +539,8 @@ function _fmtNum(v, dec = 1) {
                 <div class="py-1.5 flex flex-wrap items-center justify-between gap-2 px-1.5">
                   <div><span class="font-bold text-slate-800">${t.pdv}</span> <span class="text-slate-500">(${t.zona || ''}${t.ciudad ? ' · ' + t.ciudad : ''})</span></div>
                   <div class="text-right">
-                    <span class="text-slate-500 mr-2">Real ${_fmtNum(t.real_total)} vs ${escCorto} ${_fmtNum(t.ppto_sel)}</span>
-                    <span class="font-extrabold ${dif > 0 ? 'text-rose-700' : (dif < 0 ? 'text-amber-800' : 'text-emerald-700')}">${_fmtSigned(dif)}</span>
+                    <span class="text-slate-500 mr-2">${escCorto === 'Escenario 3' ? 'Análisis Sug.' : escCorto} ${_fmtNum(t.ppto_sel)} vs Real ${_fmtNum(t.real_sel)}</span>
+                    <span class="font-extrabold ${dif < 0 ? 'text-rose-700' : (dif > 0 ? 'text-emerald-700' : 'text-slate-500')}">${_fmtSigned(dif)}</span>
                   </div>
                 </div>`;
               }).join('') : '<div class="py-1 text-slate-400">Sin datos de PDVs en el filtro actual.</div>'}

@@ -25,7 +25,7 @@ def ejecutar_validaciones():
     for pref in ("e1", "e2", "e3", "real"):
         assert abs((k[f"{pref}_fija"] + k[f"{pref}_spn"]) - k[f"{pref}_total"]) < 0.01
 
-    assert abs(k["desviacion_abs"] - round(k["real_seleccionado"] - k["ppto_seleccionado"], 2)) < 0.01
+    assert abs(k["desviacion_abs"] - round(k["ppto_seleccionado"] - k["real_seleccionado"], 2)) < 0.01
     assert k["desviacion_pct"] == round((k["desviacion_abs"] / k["ppto_seleccionado"]) * 100.0, 2)
     assert k["cumplimiento_pct"] == round((k["real_seleccionado"] / k["ppto_seleccionado"]) * 100.0, 2)
 

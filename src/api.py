@@ -1162,6 +1162,11 @@ def obtener_detalle_pdv_global(
 
     if "ppto_vta_total_mes" not in df.columns:
         df["ppto_vta_total_mes"] = df.get("ppto_vta_sin_24h", 0) + df.get("ppto_vta_24h", 0)
+    if "ppto_vta_24h" not in df.columns:
+        df["ppto_vta_24h"] = 0.0
+    if "ppto_vta_sin_24h" not in df.columns:
+        df["ppto_vta_sin_24h"] = df["ppto_vta_total_mes"].fillna(0.0) - df["ppto_vta_24h"].fillna(0.0)
+
     for col_def, val_def in [
         ("vta_real_prom_mes", 0.0),
         ("vta_prom_ultimos_6m", 0.0),
@@ -1170,6 +1175,10 @@ def obtener_detalle_pdv_global(
         ("impulso_2m_pct", 0.0),
         ("diagnostico_comercial", "ESTABLE_ALINEADO"),
         ("planta_real_sin_medicos", 0.0),
+        ("dist_total_sug_ppto", 0.0),
+        ("dist_total_vtar", 0.0),
+        ("dist_total_ppto", 0.0),
+        ("real_spn_operativo", 0.0),
     ]:
         if col_def not in df.columns:
             df[col_def] = val_def
@@ -1219,11 +1228,27 @@ def obtener_detalle_pdv_global(
 
     cols = [
         "cod_contable", "cod_com", "punto_de_venta", "ciudad", "zona",
-        "unidad_negocio", "servicio_24h", "ppto_vta_total_mes", "vta_real_prom_mes",
+        "unidad_negocio", "servicio_24h", "ppto_vta_24h", "ppto_vta_sin_24h",
+        "ppto_vta_total_mes", "vta_real_prom_mes",
         "vta_prom_ultimos_6m", "vta_prom_ultimos_2m", "tendencia_6m_pct", "impulso_2m_pct",
         "planta_real_sin_medicos", "planta_calc_ppto", "planta_calc_vtar", "planta_final_base_ppto", "planta_final_base_vtar",
+        "dist_total_sug_ppto", "dist_total_vtar", "dist_total_ppto", "real_spn_operativo",
         "brecha_planta", "diagnostico_comercial",
     ]
+    try:
+        df_ej = _obtener_base_dashboard_ejecutivo()
+        if df_ej is not None and not df_ej.empty:
+            spn_map_cols = [c for c in ["dist_total_sug_ppto", "dist_total_vtar", "dist_total_ppto", "real_spn_operativo"] if c in df_ej.columns]
+            if spn_map_cols and "cod_contable" in df_filt.columns and "cod_contable" in df_ej.columns:
+                ej_idx = df_ej.drop_duplicates(subset=["cod_contable"]).set_index("cod_contable")
+                for sc in spn_map_cols:
+                    cur = pd.to_numeric(df_filt.get(sc, 0.0), errors="coerce").fillna(0.0)
+                    if float(cur.abs().sum()) == 0.0:
+                        mapped = df_filt["cod_contable"].map(ej_idx[sc])
+                        df_filt[sc] = pd.to_numeric(mapped, errors="coerce").fillna(0.0)
+    except Exception:
+        pass
+
     cols_exist = [c for c in cols if c in df_filt.columns]
 
     totales_por_zona = {
@@ -1954,11 +1979,11 @@ def get_dashboard_ejecutivo(
     comp_col = {"fija": col_f, "spn": col_s, "total": col_t}.get(componente, col_t)
     real_comp_col = {"fija": "_real_fija", "spn": "_real_spn", "total": "_real_tot"}.get(componente, "_real_tot")
 
-    # Convención analítica obligatoria: Diferencia = Planta real - Planta presupuestada
-    df_base["_desv_abs"] = df_base[real_comp_col] - df_base[comp_col]
+    # Convención analítica unificada (paridad con Análisis Planta PDV): Diferencia = Presupuesto - Real
+    df_base["_desv_abs"] = df_base[comp_col] - df_base[real_comp_col]
     df_base["_estado_desv"] = np.where(
-        df_base["_desv_abs"] > 1e-6, "excedente",
-        np.where(df_base["_desv_abs"] < -1e-6, "deficit", "equilibrio")
+        df_base["_desv_abs"] < -1e-6, "excedente",
+        np.where(df_base["_desv_abs"] > 1e-6, "deficit", "equilibrio")
     )
 
     df = df_base.copy()
@@ -1982,7 +2007,7 @@ def get_dashboard_ejecutivo(
 
     ppto_sel = float(df[comp_col].sum())
     real_sel = float(df[real_comp_col].sum())
-    desv_abs = round(real_sel - ppto_sel, 2)
+    desv_abs = round(ppto_sel - real_sel, 2)
     desv_pct = _safe_div(desv_abs * 100.0, ppto_sel)
     cumpl_pct = _safe_div(real_sel * 100.0, ppto_sel)
     vta_ppto_mes = round(float(df["ppto_vta_total_mes"].sum()), 2)
@@ -2048,14 +2073,21 @@ def get_dashboard_ejecutivo(
         t_e3 = float(r["_e3_tot"])
         t_real = float(r["_real_tot"])
         t_spn3 = float(r["_e3_spn"])
-        t_diff = round(t_real - t_e3, 2)
+        t_ppto_comp = float(r[comp_col])
+        t_real_comp = float(r[real_comp_col])
+        t_diff_comp = round(t_ppto_comp - t_real_comp, 2)
+        t_diff = round(t_e3 - t_real, 2)
         tiendas_rows.append({
             "cod": r["_cod"],
             "pdv": r["_pdv"],
             "zona": r["_zona"],
             "ciudad": r["_ciudad"],
             "formato": r["_formato"],
+            "e1_fija": round(float(r["_e1_fija"]), 2),
+            "e1_spn": round(float(r["_e1_spn"]), 2),
             "e1_total": round(t_e1, 2),
+            "e2_fija": round(float(r["_e2_fija"]), 2),
+            "e2_spn": round(float(r["_e2_spn"]), 2),
             "e2_total": round(t_e2, 2),
             "e3_fija": round(float(r["_e3_fija"]), 2),
             "e3_spn": round(t_spn3, 2),
@@ -2063,6 +2095,9 @@ def get_dashboard_ejecutivo(
             "real_fija": round(float(r["_real_fija"]), 2),
             "real_spn": round(float(r["_real_spn"]), 2),
             "real_total": round(t_real, 2),
+            "ppto_comp": round(t_ppto_comp, 2),
+            "real_comp": round(t_real_comp, 2),
+            "diff_comp": t_diff_comp,
             "diff_real_vs_e3": t_diff,
             "diff_pct": _safe_div(t_diff * 100.0, t_e3),
             "pct_spn": _safe_div(t_spn3 * 100.0, t_e3),
@@ -2071,8 +2106,8 @@ def get_dashboard_ejecutivo(
             "ajuste_manual": bool(r.get("ajuste_manual", False)),
         })
 
-    mayores_excedentes = sorted([x for x in tiendas_rows if x["diff_real_vs_e3"] > 0], key=lambda x: -x["diff_real_vs_e3"])[:10]
-    mayores_deficits = sorted([x for x in tiendas_rows if x["diff_real_vs_e3"] < 0], key=lambda x: x["diff_real_vs_e3"])[:10]
+    mayores_excedentes = sorted([x for x in tiendas_rows if x["diff_comp"] < 0], key=lambda x: x["diff_comp"])[:10]
+    mayores_deficits = sorted([x for x in tiendas_rows if x["diff_comp"] > 0], key=lambda x: -x["diff_comp"])[:10]
     top_spn_tiendas = sorted(tiendas_rows, key=lambda x: -x["e3_spn"])[:10]
     top_diff_escenarios = sorted(tiendas_rows, key=lambda x: -abs(x["e3_total"] - x["e1_total"]))[:10]
 
@@ -2088,13 +2123,15 @@ def get_dashboard_ejecutivo(
             zs = float(g[col_s].sum())
             zt = float(g[col_t].sum())
             zr = float(g["_real_tot"].sum())
-            zd = round(zr - zt, 2)
+            zp_c = float(g[comp_col].sum())
+            zr_c = float(g[real_comp_col].sum())
+            zd = round(zp_c - zr_c, 2)
             zonas_out.append({
                 "zona": zn, "tiendas": int(len(g)),
                 "e1_total": round(float(g["_e1_tot"].sum()), 2),
                 "e2_total": round(float(g["_e2_tot"].sum()), 2),
                 "ppto_fija": round(zf, 2), "ppto_spn": round(zs, 2), "ppto_total": round(zt, 2),
-                "real_total": round(zr, 2), "diff_abs": zd,
+                "real_total": round(zr, 2), "ppto_comp": round(zp_c, 2), "real_comp": round(zr_c, 2), "diff_abs": zd,
                 "diff_pct": _safe_div(zd * 100.0, zt),
                 "cumpl_pct": _safe_div(zr * 100.0, zt),
                 "pct_spn": _safe_div(zs * 100.0, zt),
@@ -2108,11 +2145,13 @@ def get_dashboard_ejecutivo(
             cs = float(g[col_s].sum())
             ct = float(g[col_t].sum())
             cr = float(g["_real_tot"].sum())
-            cd_abs = round(cr - ct, 2)
+            cp_c = float(g[comp_col].sum())
+            cr_c = float(g[real_comp_col].sum())
+            cd_abs = round(cp_c - cr_c, 2)
             ciudades_out.append({
                 "zona": zn, "ciudad": cd, "tiendas": int(len(g)),
                 "ppto_fija": round(cf, 2), "ppto_spn": round(cs, 2), "ppto_total": round(ct, 2),
-                "real_total": round(cr, 2), "diff_abs": cd_abs,
+                "real_total": round(cr, 2), "ppto_comp": round(cp_c, 2), "real_comp": round(cr_c, 2), "diff_abs": cd_abs,
                 "cumpl_pct": _safe_div(cr * 100.0, ct),
                 "pct_spn": _safe_div(cs * 100.0, ct),
                 "participacion_pct": _safe_div(ct * 100.0, esc_tot),
@@ -2129,14 +2168,16 @@ def get_dashboard_ejecutivo(
             fs = float(g[col_s].sum())
             ft = float(g[col_t].sum())
             fr = float(g["_real_tot"].sum())
-            fd = round(fr - ft, 2)
+            fp_c = float(g[comp_col].sum())
+            fr_c = float(g[real_comp_col].sum())
+            fd = round(fp_c - fr_c, 2)
             formatos_out.append({
                 "formato": fmt, "tiendas": nt,
                 "e1_total": round(float(g["_e1_tot"].sum()), 2),
                 "e2_total": round(float(g["_e2_tot"].sum()), 2),
                 "e3_total": round(float(g["_e3_tot"].sum()), 2),
                 "ppto_fija": round(ff, 2), "ppto_spn": round(fs, 2),
-                "real_total": round(fr, 2), "diff_abs": fd,
+                "real_total": round(fr, 2), "ppto_comp": round(fp_c, 2), "real_comp": round(fr_c, 2), "diff_abs": fd,
                 "diff_pct": _safe_div(fd * 100.0, ft),
                 "participacion_pct": _safe_div(ft * 100.0, esc_tot),
                 "pct_spn": _safe_div(fs * 100.0, ft),
@@ -2152,8 +2193,8 @@ def get_dashboard_ejecutivo(
         z_max_abs = max(zonas_out, key=lambda x: abs(x["diff_abs"]))
         hallazgos.append({
             "tipo": "Desviación Zonal",
-            "hallazgo": f"La zona {z_max_abs['zona']} concentra la mayor desviación absoluta (Real - {esc_corto_lbl}).",
-            "evidencia": f"Diferencia: {z_max_abs['diff_abs']:+.2f} personas (Real: {z_max_abs['real_total']:.2f} vs. {esc_corto_lbl}: {z_max_abs['ppto_total']:.2f}).",
+            "hallazgo": f"La zona {z_max_abs['zona']} concentra la mayor desviación absoluta ({esc_corto_lbl} - Real).",
+            "evidencia": f"Diferencia: {z_max_abs['diff_abs']:+.2f} personas ({esc_corto_lbl}: {z_max_abs['ppto_comp']:.2f} vs. Real: {z_max_abs['real_comp']:.2f}).",
             "causa": f"Diferencia entre la dotación registrada en planta real y el dimensionamiento de {esc_corto_lbl} en la zona.",
             "impacto": f"Representa el {z_max_abs['participacion_pct'] or 0:.1f}% de la planta presupuestada ({esc_corto_lbl}) filtrada.",
             "accion": "Revisar en detalle las tiendas de mayor brecha en la zona y validar si responde a cobertura o exceso.",
