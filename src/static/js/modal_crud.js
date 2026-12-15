@@ -141,7 +141,7 @@
     }
 
     async function cargarFormularioParametros() {
-      const p = await (await fetch('/api/parametros')).json();
+      const p = await (await fetch('/api/parametros', { cache: 'no-store' })).json();
       parametrosOficiales = p;
       // Placeholder activo ('Ej: 2026'): el usuario digita el año a procesar
       document.getElementById('prm-anio').value = '';
@@ -152,16 +152,26 @@
       document.getElementById('prm-uent').value = p.umbral_entero;
       document.getElementById('prm-r24').value = p.recargo_24h;
       document.getElementById('prm-consolidar').checked = Boolean(p.consolidar_entero_ciudad);
-      const inpCorte = document.getElementById('prm-corte-ventas');
-      if (inpCorte) inpCorte.value = p.corte_ventas_12m || '';
+      const corteVal = (p.corte_ventas_12m || '').trim();
+      const [cAnio, cMes] = /^\d{4}-\d{2}$/.test(corteVal) ? corteVal.split('-') : ['', ''];
+      const selMes = document.getElementById('prm-corte-mes');
+      const selAnio = document.getElementById('prm-corte-anio');
+      if (selMes) selMes.value = cMes;
+      if (selAnio) selAnio.value = cAnio;
       actualizarPreviewPeriodosVentas();
       document.getElementById('param-fecha-calc').innerText = `Ciclo Activo: ${p.anio_presupuesto}`;
       resetSimulador();
     }
 
+    function _obtenerCorteVentasYM() {
+      const m = (document.getElementById('prm-corte-mes')?.value || '').trim();
+      const y = (document.getElementById('prm-corte-anio')?.value || '').trim();
+      return (m && y) ? `${y}-${m}` : '';
+    }
+
     function actualizarPreviewPeriodosVentas() {
       const elPrev = document.getElementById('prm-preview-periodos');
-      const val = document.getElementById('prm-corte-ventas')?.value || '';
+      const val = _obtenerCorteVentasYM();
       if (!elPrev) return;
       if (!/^\d{4}-\d{2}$/.test(val)) {
         elPrev.textContent = 'Sin corte definido (configura el mes final Mes_12 para mostrar fechas en las tarjetas).';
@@ -200,7 +210,7 @@
           umbral_auxiliar: 0.60,
           recargo_24h: _num('prm-r24', Number(parametrosOficiales.recargo_24h || 1.0)),
           consolidar_entero_ciudad: document.getElementById('prm-consolidar').checked,
-          corte_ventas_12m: (document.getElementById('prm-corte-ventas')?.value || '').trim(),
+          corte_ventas_12m: _obtenerCorteVentasYM(),
         };
         const resp = await fetch('/api/parametros/ejecutar', {
           method: 'POST',
@@ -503,7 +513,7 @@
 
     async function guardarCorteVentasRapido() {
       actualizarPreviewPeriodosVentas();
-      const val = (document.getElementById('prm-corte-ventas')?.value || '').trim();
+      const val = _obtenerCorteVentasYM();
       if (!/^\d{4}-\d{2}$/.test(val)) return;
       try {
         const resp = await fetch('/api/parametros/corte-ventas', {

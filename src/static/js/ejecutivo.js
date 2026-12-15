@@ -186,7 +186,7 @@ function _fmtNum(v, dec = 1) {
     }
     async function cargarDashboardEjecutivo() {
       try {
-        const resp = await fetch(`/api/dashboard/ejecutivo?${_ejQs().toString()}`);
+        const resp = await fetch(`/api/dashboard/ejecutivo?${_ejQs().toString()}`, { cache: 'no-store' });
         if (!resp.ok) return;
         const d = await resp.json();
         ejUltimoPayload = d;
