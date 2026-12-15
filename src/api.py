@@ -2275,3 +2275,237 @@ def get_dashboard_ejecutivo(
         "hallazgos": hallazgos,
     }
 
+
+# ============================================================================
+# LÍNEA BASE OFICIAL DE INICIO DE AÑO (Puente hacia Revisión Trimestral y Mensual)
+# ============================================================================
+
+class GuardarLineaBaseInput(BaseModel):
+    anio_vigencia: int
+    nombre_version: str
+    escenario_aprobado: str = "PENDIENTE_APROBACION"  # PENDIENTE_APROBACION | ESC_1 | ESC_2 | ESC_3
+    observacion_aprobacion: str = ""
+
+
+class AprobarLineaBaseInput(BaseModel):
+    escenario_aprobado: str  # PENDIENTE_APROBACION | ESC_1 | ESC_2 | ESC_3
+    observacion_aprobacion: str = ""
+
+
+def _asegurar_tablas_linea_base():
+    with ENGINE.begin() as conn:
+        conn.execute(text("""
+            CREATE TABLE IF NOT EXISTS base_planta_aprobada_cab (
+                id_linea_base TEXT PRIMARY KEY,
+                anio_vigencia INTEGER NOT NULL,
+                nombre_version TEXT NOT NULL,
+                escenario_aprobado TEXT NOT NULL DEFAULT 'PENDIENTE_APROBACION',
+                estado TEXT NOT NULL DEFAULT 'PENDIENTE_APROBACION',
+                observacion_aprobacion TEXT DEFAULT '',
+                corte_ventas_12m TEXT DEFAULT '',
+                meta_autoservicio DOUBLE PRECISION DEFAULT 0,
+                meta_tradicional DOUBLE PRECISION DEFAULT 0,
+                total_pdvs INTEGER DEFAULT 0,
+                planta_fija_e1 DOUBLE PRECISION DEFAULT 0,
+                planta_fija_e2 DOUBLE PRECISION DEFAULT 0,
+                planta_fija_e3 DOUBLE PRECISION DEFAULT 0,
+                planta_fija_aprobada DOUBLE PRECISION DEFAULT 0,
+                venta_ppto_mes_total DOUBLE PRECISION DEFAULT 0,
+                venta_real_12m_total DOUBLE PRECISION DEFAULT 0,
+                fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """))
+        conn.execute(text("""
+            CREATE TABLE IF NOT EXISTS base_planta_aprobada_det (
+                id_linea_base TEXT NOT NULL,
+                anio_vigencia INTEGER NOT NULL,
+                cod_contable TEXT,
+                cod_com TEXT,
+                zona TEXT,
+                ciudad TEXT,
+                punto_de_venta TEXT,
+                unidad_negocio TEXT,
+                servicio_24h TEXT,
+                vta_ppto_mes DOUBLE PRECISION DEFAULT 0,
+                vta_real_12m DOUBLE PRECISION DEFAULT 0,
+                planta_real_sin_medicos DOUBLE PRECISION DEFAULT 0,
+                planta_fija_e1 DOUBLE PRECISION DEFAULT 0,
+                planta_fija_e2 DOUBLE PRECISION DEFAULT 0,
+                planta_fija_e3 DOUBLE PRECISION DEFAULT 0,
+                planta_fija_aprobada DOUBLE PRECISION DEFAULT 0,
+                planta_spn_aprobada DOUBLE PRECISION DEFAULT 0,
+                spn_sub_admon DOUBLE PRECISION DEFAULT 0,
+                spn_as DOUBLE PRECISION DEFAULT 0,
+                spn_aux_c DOUBLE PRECISION DEFAULT 0,
+                aumento_condicionado DOUBLE PRECISION DEFAULT 0
+            )
+        """))
+
+
+@app.get("/api/linea-base")
+def listar_lineas_base():
+    _asegurar_tablas_linea_base()
+    df_lb = pd.read_sql(
+        "SELECT * FROM base_planta_aprobada_cab ORDER BY anio_vigencia DESC, fecha_actualizacion DESC",
+        ENGINE,
+    )
+    items = []
+    for _, r in df_lb.iterrows():
+        items.append({
+            "id_linea_base": r["id_linea_base"],
+            "anio_vigencia": int(r["anio_vigencia"]),
+            "nombre_version": r["nombre_version"],
+            "escenario_aprobado": r["escenario_aprobado"],
+            "estado": r["estado"],
+            "observacion_aprobacion": r["observacion_aprobacion"] or "",
+            "corte_ventas_12m": r["corte_ventas_12m"] or "",
+            "total_pdvs": int(r["total_pdvs"] or 0),
+            "planta_fija_e1": round(float(r["planta_fija_e1"] or 0), 2),
+            "planta_fija_e2": round(float(r["planta_fija_e2"] or 0), 2),
+            "planta_fija_e3": round(float(r["planta_fija_e3"] or 0), 2),
+            "planta_fija_aprobada": round(float(r["planta_fija_aprobada"] or 0), 2),
+            "fecha_actualizacion": str(r["fecha_actualizacion"])[:19] if pd.notna(r["fecha_actualizacion"]) else "",
+        })
+    return {"items": items}
+
+
+@app.post("/api/linea-base/guardar")
+def guardar_linea_base_inicio_anio(payload: GuardarLineaBaseInput):
+    _asegurar_tablas_linea_base()
+    esc = (payload.escenario_aprobado or "PENDIENTE_APROBACION").strip().upper()
+    if esc not in {"PENDIENTE_APROBACION", "ESC_1", "ESC_2", "ESC_3"}:
+        raise HTTPException(status_code=400, detail="Escenario inválido. Use PENDIENTE_APROBACION, ESC_1, ESC_2 o ESC_3.")
+
+    cfg = ModelConfig.from_db(ENGINE)
+    df_det, _ = leer_resultados_persistidos_bd()
+
+    slug = re.sub(r"[^a-z0-9]+", "_", payload.nombre_version.lower()).strip("_") or "inicio_anio"
+    id_lb = f"lb_{payload.anio_vigencia}_{slug}"
+    estado = "PENDIENTE_APROBACION" if esc == "PENDIENTE_APROBACION" else "APROBADO_INICIO_ANIO"
+
+    col_map = {
+        "ESC_1": "planta_calc_ppto",
+        "ESC_2": "planta_final_base_vtar",
+        "ESC_3": "planta_final_base_ppto",
+        "PENDIENTE_APROBACION": "planta_final_base_ppto",
+    }
+    col_aprob = col_map[esc]
+
+    e1_series = df_det["planta_calc_ppto"].fillna(0)
+    e2_series = df_det["planta_final_base_vtar"].fillna(0)
+    e3_series = df_det["planta_final_base_ppto"].fillna(0)
+    aprob_series = df_det[col_aprob].fillna(0)
+
+    det_rows = pd.DataFrame({
+        "id_linea_base": id_lb,
+        "anio_vigencia": payload.anio_vigencia,
+        "cod_contable": df_det["cod_contable"].astype(str),
+        "cod_com": df_det["cod_com"].astype(str),
+        "zona": df_det["zona"].astype(str),
+        "ciudad": df_det["ciudad"].astype(str),
+        "punto_de_venta": df_det["punto_de_venta"].astype(str),
+        "unidad_negocio": df_det["unidad_negocio"].astype(str),
+        "servicio_24h": df_det["servicio_24h"].fillna("NO").astype(str),
+        "vta_ppto_mes": df_det["ppto_vta_total_mes"].fillna(0).astype(float),
+        "vta_real_12m": df_det["vta_real_prom_mes"].fillna(0).astype(float),
+        "planta_real_sin_medicos": df_det["planta_real_sin_medicos"].fillna(0).astype(float),
+        "planta_fija_e1": e1_series.astype(float),
+        "planta_fija_e2": e2_series.astype(float),
+        "planta_fija_e3": e3_series.astype(float),
+        "planta_fija_aprobada": aprob_series.astype(float),
+        "planta_spn_aprobada": 0.0,
+        "spn_sub_admon": 0.0,
+        "spn_as": 0.0,
+        "spn_aux_c": 0.0,
+        "aumento_condicionado": 0.0,
+    })
+
+    with ENGINE.begin() as conn:
+        conn.execute(text("DELETE FROM base_planta_aprobada_det WHERE id_linea_base = :id"), {"id": id_lb})
+        conn.execute(text("DELETE FROM base_planta_aprobada_cab WHERE id_linea_base = :id"), {"id": id_lb})
+        conn.execute(
+            text("""
+                INSERT INTO base_planta_aprobada_cab (
+                    id_linea_base, anio_vigencia, nombre_version, escenario_aprobado, estado,
+                    observacion_aprobacion, corte_ventas_12m, meta_autoservicio, meta_tradicional,
+                    total_pdvs, planta_fija_e1, planta_fija_e2, planta_fija_e3, planta_fija_aprobada,
+                    venta_ppto_mes_total, venta_real_12m_total
+                ) VALUES (
+                    :id, :anio, :nom, :esc, :est, :obs, :corte, :mauto, :mtrad,
+                    :pdvs, :e1, :e2, :e3, :aprob, :vppto, :vreal
+                )
+            """),
+            {
+                "id": id_lb,
+                "anio": payload.anio_vigencia,
+                "nom": payload.nombre_version.strip(),
+                "esc": esc,
+                "est": estado,
+                "obs": (payload.observacion_aprobacion or "").strip(),
+                "corte": cfg.corte_ventas_12m or "",
+                "mauto": cfg.meta_autoservicio,
+                "mtrad": cfg.meta_tradicional,
+                "pdvs": int(len(df_det)),
+                "e1": float(e1_series.sum()),
+                "e2": float(e2_series.sum()),
+                "e3": float(e3_series.sum()),
+                "aprob": float(aprob_series.sum()),
+                "vppto": float(df_det["ppto_vta_total_mes"].fillna(0).sum()),
+                "vreal": float(df_det["vta_real_prom_mes"].fillna(0).sum()),
+            },
+        )
+
+    det_rows.to_sql("base_planta_aprobada_det", ENGINE, if_exists="append", index=False)
+
+    pref_obs = f"[Línea Base · {esc}] {(payload.observacion_aprobacion or '').strip()}".strip()
+    congelar_version_historica(CongelarHistoricoInput(
+        anio_ppto=payload.anio_vigencia,
+        nombre_version=payload.nombre_version.strip(),
+        escenario_base="VTAR" if esc == "ESC_2" else "PPTO",
+        comentario=pref_obs,
+    ))
+
+    return {
+        "status": "ok",
+        "id_linea_base": id_lb,
+        "estado": estado,
+        "escenario_aprobado": esc,
+        "planta_fija_aprobada": round(float(aprob_series.sum()), 2),
+        "total_pdvs": int(len(det_rows)),
+    }
+
+
+@app.patch("/api/linea-base/{id_linea_base}/aprobar")
+def aprobar_linea_base_existente(id_linea_base: str, payload: AprobarLineaBaseInput):
+    _asegurar_tablas_linea_base()
+    esc = (payload.escenario_aprobado or "").strip().upper()
+    if esc not in {"PENDIENTE_APROBACION", "ESC_1", "ESC_2", "ESC_3"}:
+        raise HTTPException(status_code=400, detail="Escenario inválido.")
+
+    col_det = {
+        "ESC_1": "planta_fija_e1",
+        "ESC_2": "planta_fija_e2",
+        "ESC_3": "planta_fija_e3",
+        "PENDIENTE_APROBACION": "planta_fija_e3",
+    }[esc]
+    estado = "PENDIENTE_APROBACION" if esc == "PENDIENTE_APROBACION" else "APROBADO_INICIO_ANIO"
+
+    with ENGINE.begin() as conn:
+        conn.execute(
+            text(f"UPDATE base_planta_aprobada_det SET planta_fija_aprobada = {col_det} WHERE id_linea_base = :id"),
+            {"id": id_linea_base},
+        )
+        conn.execute(
+            text(f"""
+                UPDATE base_planta_aprobada_cab
+                SET escenario_aprobado = :esc,
+                    estado = :est,
+                    observacion_aprobacion = :obs,
+                    planta_fija_aprobada = {col_det},
+                    fecha_actualizacion = CURRENT_TIMESTAMP
+                WHERE id_linea_base = :id
+            """),
+            {"esc": esc, "est": estado, "obs": (payload.observacion_aprobacion or "").strip(), "id": id_linea_base},
+        )
+    return {"status": "ok", "id_linea_base": id_linea_base, "escenario_aprobado": esc, "estado": estado}

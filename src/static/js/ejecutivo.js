@@ -602,3 +602,81 @@ function _fmtNum(v, dec = 1) {
         cargarDashboardEjecutivo();
       }
     });
+
+    async function abrirModalLineaBase() {
+      const m = document.getElementById('modal-linea-base');
+      if (!m) return;
+      const anioDef = ejUltimoPayload?.meta?.anio_presupuesto || new Date().getFullYear() + 1;
+      const inpAnio = document.getElementById('lb-anio');
+      if (inpAnio) inpAnio.value = anioDef;
+      const inpNom = document.getElementById('lb-nombre');
+      if (inpNom && !inpNom.value) inpNom.value = `Inicio Año ${anioDef}`;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      await cargarListaLineasBase();
+    }
+
+    function cerrarModalLineaBase() {
+      const m = document.getElementById('modal-linea-base');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function cargarListaLineasBase() {
+      const el = document.getElementById('lb-lista');
+      if (!el) return;
+      const resp = await fetch('/api/linea-base');
+      const data = await resp.json();
+      const items = data.items || [];
+      if (!items.length) {
+        el.innerHTML = '<div class="text-slate-400 italic">Aún no hay líneas base registradas.</div>';
+        return;
+      }
+      const lblEsc = {
+        PENDIENTE_APROBACION: 'Pendiente de aprobación',
+        ESC_1: 'Esc. 1 · Base PPTO',
+        ESC_2: 'Esc. 2 · Venta 12M',
+        ESC_3: 'Esc. 3 · Sugerido',
+      };
+      el.innerHTML = items.map(it => {
+        const badgeCls = it.estado === 'APROBADO_INICIO_ANIO'
+          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+          : 'bg-amber-50 text-amber-800 border-amber-200';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-800">${it.nombre_version} (${it.anio_vigencia})</span>
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeCls}">${lblEsc[it.escenario_aprobado] || it.escenario_aprobado}</span>
+            </div>
+            <div class="text-[11px] text-slate-600">
+              E1: <b>${Math.round(it.planta_fija_e1).toLocaleString()}</b> · E2: <b>${Math.round(it.planta_fija_e2).toLocaleString()}</b> · E3: <b>${Math.round(it.planta_fija_e3).toLocaleString()}</b> · PDVs: ${it.total_pdvs}
+            </div>
+            ${it.observacion_aprobacion ? `<div class="text-[11px] text-slate-500 italic">"${it.observacion_aprobacion}"</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function guardarLineaBaseInicio() {
+      const anio = parseInt(document.getElementById('lb-anio').value, 10);
+      const nombre = document.getElementById('lb-nombre').value.trim();
+      const esc = document.getElementById('lb-escenario').value;
+      const obs = document.getElementById('lb-obs').value.trim();
+      if (!nombre) return mostrarToast('Ingresa un nombre para la línea base.');
+      if (!obs) return mostrarToast('Ingresa una observación de comité o aprobación.');
+      const resp = await fetch('/api/linea-base/guardar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          anio_vigencia: anio,
+          nombre_version: nombre,
+          escenario_aprobado: esc,
+          observacion_aprobacion: obs,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) return mostrarToast(data.detail || 'Error al guardar la línea base.');
+      mostrarToast(`✅ Línea base guardada (${data.escenario_aprobado} · ${data.total_pdvs} PDVs).`);
+      await cargarListaLineasBase();
+    }
