@@ -229,7 +229,7 @@ function _fmtNum(v, dec = 1) {
         const d1 = calcDesv(realComp, e1Comp);
         const d2 = calcDesv(realComp, e2Comp);
 
-        const compBadge = compKey === 'fija' ? 'Fija' : (compKey === 'spn' ? 'SPN' : 'Fija+SPN');
+        const compBadge = compKey === 'fija' ? 'Fija' : 'SPN';
         const _semDesv = (absVal) => {
           if (absVal > 0.05) return { border: 'border-l-amber-600', text: 'text-amber-800', tag: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Excedente' };
           if (absVal < -0.05) return { border: 'border-l-sky-600', text: 'text-sky-800', tag: 'bg-sky-50 text-sky-800 border-sky-200', label: 'Déficit' };
@@ -276,30 +276,21 @@ function _fmtNum(v, dec = 1) {
                 <span class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 1</span>
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${compBadge}</span>
               </div>
-              <div class="flex items-center gap-2 mt-1.5">
-                <span class="text-xl font-extrabold ${s1.text}">${_fmtSigned(d1.abs)} <span class="text-xs font-semibold">(${_fmtPct(d1.pct)})</span></span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${s1.tag}">${s1.label}</span>
-              </div>
+              <div class="text-xl font-extrabold ${s1.text} mt-1.5">${_fmtSigned(d1.abs)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 ${s2.border}">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 2</span>
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${compBadge}</span>
               </div>
-              <div class="flex items-center gap-2 mt-1.5">
-                <span class="text-xl font-extrabold ${s2.text}">${_fmtSigned(d2.abs)} <span class="text-xs font-semibold">(${_fmtPct(d2.pct)})</span></span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${s2.tag}">${s2.label}</span>
-              </div>
+              <div class="text-xl font-extrabold ${s2.text} mt-1.5">${_fmtSigned(d2.abs)}</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 ${s3.border}">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-bold text-slate-600 uppercase">Variación - Planta Real vs. Escenario 3</span>
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${compBadge}</span>
               </div>
-              <div class="flex items-center gap-2 mt-1.5">
-                <span class="text-xl font-extrabold ${s3.text}">${_fmtSigned(d3.abs)} <span class="text-xs font-semibold">(${_fmtPct(d3.pct)})</span></span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${s3.tag}">${s3.label}</span>
-              </div>
+              <div class="text-xl font-extrabold ${s3.text} mt-1.5">${_fmtSigned(d3.abs)}</div>
             </div>
           </div>
 
