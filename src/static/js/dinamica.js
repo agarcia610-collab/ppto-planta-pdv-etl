@@ -769,13 +769,25 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
   }
 
   function lanzarGuiaCursorTarjetas() {
-    if (sessionStorage.getItem('dg_ghost_cursor_visto') === '1') return;
+    const KEY_APRENDIDO = 'dg_card_click_aprendido';
     const cont = document.getElementById('dg-cards-participacion');
     if (!cont) return;
 
+    // Marcar como aprendido apenas el usuario haga clic en cualquier tarjeta
+    if (!cont.dataset.learnBound) {
+      cont.dataset.learnBound = '1';
+      cont.addEventListener('click', (e) => {
+        if (e.target.closest('[role="button"]')) {
+          localStorage.setItem(KEY_APRENDIDO, '1');
+        }
+      });
+    }
+
+    if (localStorage.getItem(KEY_APRENDIDO) === '1') return;
+
     let ejecutado = false;
     const intentar = () => {
-      if (ejecutado || sessionStorage.getItem('dg_ghost_cursor_visto') === '1') return;
+      if (ejecutado || localStorage.getItem(KEY_APRENDIDO) === '1') return;
       const vista = document.getElementById('view-detalle-global');
       const card = cont.querySelector('[role="button"]');
       if (!vista || vista.classList.contains('hidden') || !card) return;
@@ -783,38 +795,43 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
       if (rect.width === 0 || rect.height === 0 || rect.top < 0 || rect.top > window.innerHeight - 60) return;
 
       ejecutado = true;
-      sessionStorage.setItem('dg_ghost_cursor_visto', '1');
 
-      const cursor = document.createElement('div');
-      cursor.setAttribute('aria-hidden', 'true');
-      cursor.style.cssText = 'position:fixed;z-index:61;pointer-events:none;transition:transform 950ms cubic-bezier(.22,1,.36,1),opacity 350ms ease;opacity:0;left:0;top:0;';
-      cursor.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.28));"><path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#1e293b" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
-      document.body.appendChild(cursor);
+      const wrap = document.createElement('div');
+      wrap.setAttribute('aria-hidden', 'true');
+      wrap.style.cssText = 'position:fixed;z-index:61;pointer-events:none;transition:transform 950ms cubic-bezier(.22,1,.36,1),opacity 400ms ease;opacity:0;left:0;top:0;display:flex;align-items:flex-start;gap:6px;';
+      wrap.innerHTML = `
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;filter:drop-shadow(0 2px 4px rgba(0,0,0,.28));">
+          <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#1e293b" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        <span style="margin-top:6px;background:#1e293b;color:#ffffff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:9999px;white-space:nowrap;box-shadow:0 6px 16px rgba(15,23,42,.22);border:1px solid rgba(255,255,255,.15);">
+          Haz clic en una tarjeta para filtrar
+        </span>`;
+      document.body.appendChild(wrap);
 
-      const startX = Math.min(window.innerWidth - 40, rect.right + 50);
-      const startY = Math.min(window.innerHeight - 40, rect.bottom + 36);
-      const endX = rect.left + rect.width * 0.62;
-      const endY = rect.top + rect.height * 0.55;
+      const startX = Math.min(window.innerWidth - 220, rect.right + 40);
+      const startY = Math.min(window.innerHeight - 50, rect.bottom + 32);
+      const endX = rect.left + rect.width * 0.48;
+      const endY = rect.top + rect.height * 0.52;
 
-      cursor.style.transform = `translate(${startX}px, ${startY}px)`;
+      wrap.style.transform = `translate(${startX}px, ${startY}px)`;
 
       const limpiar = () => {
-        card.classList.remove('ring-2', 'ring-copgreen-600/60');
-        cursor.remove();
+        card.classList.remove('ring-2', 'ring-copgreen-600/70');
+        wrap.remove();
       };
       const cancelar = () => { limpiar(); window.removeEventListener('pointerdown', cancelar); };
       window.addEventListener('pointerdown', cancelar, { once: true });
 
       requestAnimationFrame(() => {
-        cursor.style.opacity = '1';
+        wrap.style.opacity = '1';
         requestAnimationFrame(() => {
-          cursor.style.transform = `translate(${endX}px, ${endY}px)`;
+          wrap.style.transform = `translate(${endX}px, ${endY}px)`;
         });
       });
 
       setTimeout(() => {
-        if (!cursor.isConnected) return;
-        card.classList.add('ring-2', 'ring-copgreen-600/60');
+        if (!wrap.isConnected) return;
+        card.classList.add('ring-2', 'ring-copgreen-600/70');
         const rip = document.createElement('div');
         rip.className = 'dg-ghost-ripple';
         rip.style.left = `${endX - 9}px`;
@@ -824,10 +841,10 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
       }, 980);
 
       setTimeout(() => {
-        if (!cursor.isConnected) return;
-        cursor.style.opacity = '0';
-        setTimeout(limpiar, 380);
-      }, 2050);
+        if (!wrap.isConnected) return;
+        wrap.style.opacity = '0';
+        setTimeout(limpiar, 420);
+      }, 4400);
     };
 
     const obs = new MutationObserver(() => { if (!ejecutado) setTimeout(intentar, 450); });
