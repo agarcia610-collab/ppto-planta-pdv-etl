@@ -124,7 +124,7 @@ function cambiarPaginaDG(nuevaPagina) {
         const vPlanta = _calcVariacionesFila(g);
         return `
         <tr class="group hover:bg-emerald-50 cursor-pointer transition" data-zona="${g.zona}">
-          <td class="py-2.5 px-3 text-[10px] font-bold text-slate-800 whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-emerald-50 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">${g.zona}</td>
+          <td class="py-2.5 px-3 text-[12px] font-bold text-slate-800 whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-emerald-50 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">${g.zona}</td>
           <td class="py-2.5 px-3.5 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
           <td class="py-2.5 px-3.5 text-right font-mono font-semibold text-copgreen-700" title="${g.pdvs} de ${totZ || '?'} PDVs en ${g.zona}">${pctEnZona}</td>
           <td class="py-2.5 px-3.5 text-right font-mono font-semibold text-slate-700" title="${g.pdvs} de ${totalTarjeta} PDVs en la tarjeta">${pctEnTarjeta}</td>
@@ -563,7 +563,7 @@ function cambiarPaginaDG(nuevaPagina) {
         return `
         <tr class="group transition">
           <td class="py-2.5 px-3 sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[185px]">
-            <div class="text-[10px] font-bold text-slate-800 leading-tight">${r.punto_de_venta}</div>
+            <div class="text-[13px] font-bold text-slate-800 leading-tight">${r.punto_de_venta}</div>
             <div class="text-[9px] text-slate-500 leading-tight">${r.unidad_negocio} ${r.servicio_24h === 'SI' ? '· 24H' : ''}</div>
           </td>
           <td class="py-2.5 px-2.5 text-right font-mono">$${Math.round(m.v24).toLocaleString()}</td>
@@ -659,7 +659,7 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true, mantenerOrden
     const vPlanta = _calcVariacionesFila(g);
     return `
       <tr class="group hover:bg-emerald-50 cursor-pointer transition" data-ciudad="${g.ciudad}">
-        <td class="py-2.5 px-3 text-[10px] font-bold text-slate-800 whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-emerald-50 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">${g.ciudad}</td>
+        <td class="py-2.5 px-3 text-[13px] font-bold text-slate-800 whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-emerald-50 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">${g.ciudad}</td>
         <td class="py-2.5 px-3.5 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
         <td class="py-2.5 px-3.5 text-right font-mono font-bold text-copgreen-700">${pctCiudad}</td>
         <td class="py-2.5 px-3.5 text-right font-mono text-slate-600">${pctTarjeta}</td>
@@ -988,6 +988,7 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true, mantenerOrden
     if (!btn || btn.dataset.ready) return;
     btn.dataset.ready = '1';
     const mainEl = document.querySelector('main');
+    let animId = null;
 
     const toggleBtn = () => {
       const y = Math.max(window.scrollY || 0, mainEl ? mainEl.scrollTop : 0);
@@ -997,10 +998,63 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true, mantenerOrden
     window.addEventListener('scroll', toggleBtn, { passive: true });
     if (mainEl) mainEl.addEventListener('scroll', toggleBtn, { passive: true });
 
-    btn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    const animarSubida = (duracionMs = 750) => {
+      if (animId) cancelAnimationFrame(animId);
+
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion) {
+        window.scrollTo(0, 0);
+        if (mainEl) mainEl.scrollTop = 0;
+        return;
+      }
+
+      const startWin = window.scrollY || document.documentElement.scrollTop || 0;
+      const startMain = mainEl ? mainEl.scrollTop : 0;
+      if (startWin === 0 && startMain === 0) return;
+
+      const prevMainBehavior = mainEl ? mainEl.style.scrollBehavior : '';
+      const prevHtmlBehavior = document.documentElement.style.scrollBehavior;
+      if (mainEl) mainEl.style.scrollBehavior = 'auto';
+      document.documentElement.style.scrollBehavior = 'auto';
+
+      const restaurar = () => {
+        if (mainEl) mainEl.style.scrollBehavior = prevMainBehavior;
+        document.documentElement.style.scrollBehavior = prevHtmlBehavior;
+        window.removeEventListener('wheel', cancelar);
+        window.removeEventListener('touchstart', cancelar);
+        window.removeEventListener('keydown', cancelar);
+        animId = null;
+      };
+
+      const cancelar = () => {
+        if (animId) cancelAnimationFrame(animId);
+        restaurar();
+      };
+
+      window.addEventListener('wheel', cancelar, { passive: true, once: true });
+      window.addEventListener('touchstart', cancelar, { passive: true, once: true });
+      window.addEventListener('keydown', cancelar, { passive: true, once: true });
+
+      const inicio = performance.now();
+      const paso = (ahora) => {
+        const progreso = Math.min((ahora - inicio) / duracionMs, 1);
+        const factor = 1 - easeInOutCubic(progreso);
+        if (startWin > 0) window.scrollTo(0, Math.round(startWin * factor));
+        if (mainEl && startMain > 0) mainEl.scrollTop = Math.round(startMain * factor);
+
+        if (progreso < 1) {
+          animId = requestAnimationFrame(paso);
+        } else {
+          restaurar();
+        }
+      };
+
+      animId = requestAnimationFrame(paso);
+    };
+
+    btn.addEventListener('click', () => animarSubida(750));
   }
 
   function acoplarBarraFiltros() {
