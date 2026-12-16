@@ -10,7 +10,7 @@ const ITEMS_CIUDAD_DG = 15;
 function cambiarPaginaDG(nuevaPagina) {
       const totalPaginas = Math.max(1, Math.ceil(currentDetalleGlobalItems.length / ITEMS_POR_PAGINA));
       paginaActualDG = Math.min(Math.max(1, nuevaPagina), totalPaginas);
-      renderizarTablaDetalleGlobal();
+      renderizarTablaDetalleGlobal(false);
     }
 
     let dgTotalPdvsPorZona = {};
@@ -41,10 +41,10 @@ function cambiarPaginaDG(nuevaPagina) {
         <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-50 border-b border-copgreen-600/30">${tot.pdvs}</td>
         <td class="py-2.5 px-2.5 text-right font-mono text-copgreen-800 bg-emerald-50 border-b border-copgreen-600/30">${pctPart}</td>
         <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-50 border-b border-copgreen-600/30">100.0%</td>
-        <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-100 border-b border-copgreen-600/30">$${Math.round(tot.ppto).toLocaleString()}</td>
-        <td class="py-2.5 px-2.5 text-right font-mono bg-sky-100 border-b border-copgreen-600/30">$${Math.round(tot.v12).toLocaleString()}</td>
         <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-50 border-b border-copgreen-600/30">$${Math.round(tot.v24).toLocaleString()}</td>
         <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-50 border-b border-copgreen-600/30">$${Math.round(tot.vsin24).toLocaleString()}</td>
+        <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-100 border-b border-copgreen-600/30">$${Math.round(tot.ppto).toLocaleString()}</td>
+        <td class="py-2.5 px-2.5 text-right font-mono bg-sky-100 border-b border-copgreen-600/30">$${Math.round(tot.v12).toLocaleString()}</td>
         <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap bg-emerald-50 border-b border-copgreen-600/30">$${Math.round(tot.v6).toLocaleString()}</td>
         <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap bg-emerald-50 border-b border-copgreen-600/30">${badgeTendencia(var6)}</td>
         <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap bg-emerald-50 border-b border-copgreen-600/30">$${Math.round(tot.v2).toLocaleString()}</td>
@@ -128,10 +128,10 @@ function cambiarPaginaDG(nuevaPagina) {
           <td class="py-2.5 px-3.5 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
           <td class="py-2.5 px-3.5 text-right font-mono font-semibold text-copgreen-700" title="${g.pdvs} de ${totZ || '?'} PDVs en ${g.zona}">${pctEnZona}</td>
           <td class="py-2.5 px-3.5 text-right font-mono font-semibold text-slate-700" title="${g.pdvs} de ${totalTarjeta} PDVs en la tarjeta">${pctEnTarjeta}</td>
-          <td class="py-2.5 px-3.5 text-right font-mono bg-emerald-50/60">$${Math.round(g.ppto).toLocaleString()}</td>
-          <td class="py-2.5 px-3.5 text-right font-mono bg-sky-50/60">$${Math.round(g.v12).toLocaleString()}</td>
           <td class="py-2.5 px-3.5 text-right font-mono">$${Math.round(g.v24).toLocaleString()}</td>
           <td class="py-2.5 px-3.5 text-right font-mono">$${Math.round(g.vsin24).toLocaleString()}</td>
+          <td class="py-2.5 px-3.5 text-right font-mono bg-emerald-50/60">$${Math.round(g.ppto).toLocaleString()}</td>
+          <td class="py-2.5 px-3.5 text-right font-mono bg-sky-50/60">$${Math.round(g.v12).toLocaleString()}</td>
           <td class="py-2.5 px-3.5 text-right font-mono whitespace-nowrap">$${Math.round(g.v6).toLocaleString()}</td>
           <td class="py-2.5 px-3.5 text-right font-mono whitespace-nowrap">${badgeTendencia(var6)}</td>
           <td class="py-2.5 px-3.5 text-right font-mono whitespace-nowrap">$${Math.round(g.v2).toLocaleString()}</td>
@@ -293,8 +293,8 @@ function cambiarPaginaDG(nuevaPagina) {
             </div>
             <p class="text-[11px] text-slate-600 mt-1.5">${cm.desc}</p>
             <div class="mt-2 flex justify-end">
-              <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full transition-opacity duration-150 ${esActivo ? 'bg-copgreen-600 text-white opacity-100' : 'bg-white/90 text-copgreen-700 border border-copgreen-600/30 opacity-0 group-hover:opacity-100'}">
-                ${esActivo ? '✓ Filtro activo · Clic para quitar' : 'Clic para filtrar ▸'}
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full transition-all duration-150 ${esActivo ? 'bg-copgreen-600 text-white opacity-100 shadow-xs' : 'bg-white/90 text-copgreen-700 border border-copgreen-600/30 opacity-80 group-hover:opacity-100 group-hover:bg-copgreen-600 group-hover:text-white group-hover:translate-x-0.5'}">
+                ${esActivo ? '✓ Filtro activo · Clic para quitar' : `Filtrar ${info.count} PDVs ▸`}
               </span>
             </div>
           </div>`;
@@ -482,41 +482,123 @@ function cambiarPaginaDG(nuevaPagina) {
       renderizarTablaDetalleGlobal();
     }
 
-    function renderizarTablaDetalleGlobal() {
-      if (typeof renderizarTablaResumenZonaDG === 'function') renderizarTablaResumenZonaDG(currentDetalleGlobalItems || []);
-      if (typeof renderizarTablaResumenCiudadDG === 'function') renderizarTablaResumenCiudadDG(currentDetalleGlobalItems || [], true);
+    function _fmtPdvNum(v) {
+      const n = Number(v || 0);
+      return Number.isInteger(n) || Math.abs(n - Math.round(n)) < 1e-6 ? String(Math.round(n)) : n.toFixed(1);
+    }
+    function _fmtVarPdv(v) {
+      const n = Number(v || 0);
+      if (Math.abs(n) < 0.05) return '<span class="text-slate-500">0</span>';
+      const sign = n > 0 ? '+' : '';
+      const cls = n < 0 ? 'text-rose-700 font-extrabold' : 'text-emerald-700 font-extrabold';
+      return `<span class="${cls}">${sign}${_fmtPdvNum(n)}</span>`;
+    }
+    function _calcMetricasPdv(r) {
+      const ppto = Number(r.ppto_vta_total_mes || 0);
+      const v12 = Number(r.vta_real_prom_mes || 0);
+      const v24 = Number(r.ppto_vta_24h || 0);
+      const vsin24 = (r.ppto_vta_sin_24h !== undefined && r.ppto_vta_sin_24h !== null) ? Number(r.ppto_vta_sin_24h || 0) : Math.max(0, ppto - v24);
+      const v6 = Number(r.vta_prom_ultimos_6m || 0);
+      const v2 = Number(r.vta_prom_ultimos_2m || 0);
+      const real = Number(r.planta_real_sin_medicos || 0);
+      const realSpn = Number(r.real_spn_operativo || 0);
+      const pyg = Number(r.planta_calc_ppto || 0);
+      const spnPpto = Number(r.dist_total_sug_ppto || 0);
+      const opt = Number(r.planta_calc_vtar || 0);
+      const spnVta = Number(r.dist_total_vtar || 0);
+      const dec = Number(r.planta_final_base_ppto || 0);
+      const spnSug = Number(r.dist_total_ppto || 0);
+      const realTot = real + realSpn;
+      return {
+        ppto, v12, v24, vsin24, v6, v2,
+        var6: Number(r.tendencia_6m_pct || 0),
+        var2: Number(r.impulso_2m_pct || 0),
+        real, realSpn, pyg, spnPpto, opt, spnVta, dec, spnSug,
+        varBasePpto: (pyg + spnPpto) - realTot,
+        varBaseVta: (opt + spnVta) - realTot,
+        varSugFin: (dec + spnSug) - realTot,
+      };
+    }
+    function renderizarTablaDetalleGlobal(actualizarResumenes = true) {
+      if (actualizarResumenes) {
+        if (typeof renderizarTablaResumenZonaDG === 'function') renderizarTablaResumenZonaDG(currentDetalleGlobalItems || []);
+        if (typeof renderizarTablaResumenCiudadDG === 'function') renderizarTablaResumenCiudadDG(currentDetalleGlobalItems || [], true);
+      }
+      const items = currentDetalleGlobalItems || [];
       const startIdx = (paginaActualDG - 1) * ITEMS_POR_PAGINA;
-      const pageItems = currentDetalleGlobalItems.slice(startIdx, startIdx + ITEMS_POR_PAGINA);
+      const pageItems = items.slice(startIdx, startIdx + ITEMS_POR_PAGINA);
 
-      document.getElementById('tabla-detalle-global-pdv').innerHTML = pageItems.map(r => `
-        <tr class="group hover:bg-slate-50 transition">
-          <td class="py-2.5 px-3 font-mono font-bold text-slate-700 sticky left-0 z-10 bg-white group-hover:bg-slate-50 w-[72px] min-w-[72px]">${r.cod_contable}</td>
-          <td class="py-2.5 px-3 sticky left-[72px] z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[195px]">
-            <div class="font-bold text-slate-800">${r.punto_de_venta}</div>
-            <div class="text-[10px] text-slate-500">${r.unidad_negocio} ${r.servicio_24h === 'SI' ? '· 24H' : ''}</div>
+      const tot = { pdvs: 0, ppto: 0, v12: 0, v24: 0, vsin24: 0, v6: 0, v2: 0, real: 0, realSpn: 0, pyg: 0, opt: 0, dec: 0, spnPpto: 0, spnVta: 0, spnSug: 0, brecha: 0 };
+      items.forEach(r => _acumularMetricasDG(tot, r));
+      const calcPct = (num, base) => base > 0 ? Number((((num - base) / base) * 100).toFixed(1)) : 0;
+      const totVar = _calcVariacionesFila(tot);
+      const trTotPdv = document.getElementById('tr-total-pdv-dg');
+      if (trTotPdv) {
+        trTotPdv.innerHTML = `
+          <td class="py-2.5 px-3 text-[11px] font-extrabold text-copgreen-900 whitespace-nowrap sticky left-0 z-50 bg-emerald-100 border-r border-b border-copgreen-600/30 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">TOTAL CONSOLIDADO (${tot.pdvs} PDVs)</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-50 border-b border-copgreen-600/30">$${Math.round(tot.v24).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-50 border-b border-copgreen-600/30">$${Math.round(tot.vsin24).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-100 border-b border-copgreen-600/30">$${Math.round(tot.ppto).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-sky-100 border-b border-copgreen-600/30">$${Math.round(tot.v12).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap bg-emerald-50 border-b border-copgreen-600/30">$${Math.round(tot.v6).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap bg-emerald-50 border-b border-copgreen-600/30">${badgeTendencia(calcPct(tot.v6, tot.v12))}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap bg-emerald-50 border-b border-copgreen-600/30">$${Math.round(tot.v2).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap bg-emerald-50 border-b border-copgreen-600/30">${badgeTendencia(calcPct(tot.v2, tot.v12))}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-slate-200 border-b border-copgreen-600/30">${_fmtEnteroOrDec(tot.real)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-slate-200 border-b border-copgreen-600/30">${_fmtEnteroOrDec(tot.realSpn)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-copgreen-800 bg-emerald-100 border-b border-copgreen-600/30">${_fmtEnteroOrDec(tot.pyg)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-emerald-900 bg-emerald-100 border-b border-copgreen-600/30">${_fmtEnteroOrDec(tot.spnPpto)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-100 border-b border-copgreen-600/30">${_fmtVarPlanta(totVar.varBasePpto)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-sky-800 bg-sky-100 border-b border-copgreen-600/30">${_fmtEnteroOrDec(tot.opt)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-sky-900 bg-sky-100 border-b border-copgreen-600/30">${_fmtEnteroOrDec(tot.spnVta)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-sky-100 border-b border-copgreen-600/30">${_fmtVarPlanta(totVar.varBaseVta)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-amber-950 bg-amber-100 border-b border-copgreen-600/30">${_fmtEnteroOrDec(tot.dec)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono text-amber-950 bg-amber-100 border-b border-copgreen-600/30">${_fmtEnteroOrDec(tot.spnSug)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-amber-100 border-b border-copgreen-600/30">${_fmtVarPlanta(totVar.varSugFin)}</td>
+          <td class="py-2.5 px-2.5 text-center text-[10px] text-slate-500 bg-emerald-50 border-b border-copgreen-600/30">—</td>`;
+      }
+
+      document.getElementById('tabla-detalle-global-pdv').innerHTML = pageItems.map(r => {
+        const m = _calcMetricasPdv(r);
+        return `
+        <tr class="group transition">
+          <td class="py-2.5 px-3 sticky left-0 z-10 bg-white border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] min-w-[185px]">
+            <div class="text-[10px] font-bold text-slate-800 leading-tight">${r.punto_de_venta}</div>
+            <div class="text-[9px] text-slate-500 leading-tight">${r.unidad_negocio} ${r.servicio_24h === 'SI' ? '· 24H' : ''}</div>
           </td>
-          <td class="py-2.5 px-3 text-[11px] font-semibold text-slate-700 whitespace-nowrap">${r.ciudad}</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(Number(r.ppto_vta_total_mes || 0)).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono">$${Math.round(Number(r.vta_real_prom_mes || 0)).toLocaleString()}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(Number(r.vta_prom_ultimos_6m || 0)).toLocaleString()} ${badgeTendencia(r.tendencia_6m_pct)}</td>
-          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">$${Math.round(Number(r.vta_prom_ultimos_2m || 0)).toLocaleString()} ${badgeTendencia(r.impulso_2m_pct)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-semibold">${r.planta_real_sin_medicos}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700">${r.planta_calc_ppto}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700">${r.planta_calc_vtar}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-extrabold text-emerald-900 bg-emerald-50/40">${Number(r.planta_final_base_ppto || 0).toFixed(1).replace('.0', '')}</td>
-          <td class="py-2.5 px-3 text-center">${badgeConcepto(r.diagnostico_comercial)}</td>
-        </tr>`).join('');
+          <td class="py-2.5 px-2.5 text-right font-mono">$${Math.round(m.v24).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono">$${Math.round(m.vsin24).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-50/60">$${Math.round(m.ppto).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-sky-50/60">$${Math.round(m.v12).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap">$${Math.round(m.v6).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap">${badgeTendencia(m.var6)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap">$${Math.round(m.v2).toLocaleString()}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap">${badgeTendencia(m.var2)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-semibold bg-slate-50">${_fmtPdvNum(m.real)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-semibold text-slate-700 bg-slate-50">${_fmtPdvNum(m.realSpn)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-extrabold text-copgreen-700 bg-emerald-50/60">${_fmtPdvNum(m.pyg)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-semibold text-emerald-800 bg-emerald-50/50">${_fmtPdvNum(m.spnPpto)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-emerald-50/40">${_fmtVarPdv(m.varBasePpto)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-extrabold text-sky-700 bg-sky-50/60">${_fmtPdvNum(m.opt)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-semibold text-sky-800 bg-sky-50/50">${_fmtPdvNum(m.spnVta)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-sky-50/40">${_fmtVarPdv(m.varBaseVta)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-extrabold text-amber-900 bg-amber-50/70">${_fmtPdvNum(m.dec)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono font-semibold text-amber-900 bg-amber-50/60">${_fmtPdvNum(m.spnSug)}</td>
+          <td class="py-2.5 px-2.5 text-right font-mono bg-amber-50/50">${_fmtVarPdv(m.varSugFin)}</td>
+          <td class="py-2.5 px-2.5 text-center">${badgeConcepto(r.diagnostico_comercial)}</td>
+        </tr>`;
+      }).join('');
 
-      renderizarControlesPaginacion('paginacion-detalle-global', paginaActualDG, currentDetalleGlobalItems.length, 'cambiarPaginaDG');
+      renderizarControlesPaginacion('paginacion-detalle-global', paginaActualDG, items.length, 'cambiarPaginaDG');
     }
 
 function cambiarPaginaCiudadDG(nuevaPagina) {
   const totalPaginas = Math.max(1, Math.ceil(currentResumenCiudadesDG.length / ITEMS_CIUDAD_DG));
   paginaActualCiudadDG = Math.min(Math.max(1, nuevaPagina), totalPaginas);
-  renderizarTablaResumenCiudadDG(currentDetalleGlobalItems || [], false);
+  renderizarTablaResumenCiudadDG(currentDetalleGlobalItems || [], false, true);
 }
 
-function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
+function renderizarTablaResumenCiudadDG(items, resetPagina = true, mantenerOrdenActual = false) {
   const tbody = document.getElementById('tbody-resumen-ciudad-dg');
   const badge = document.getElementById('dg-contador-ciudades');
   if (!tbody) return;
@@ -531,18 +613,22 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
     return;
   }
 
-  const grupos = {};
-  items.forEach(r => {
-    const c = String(r.ciudad || 'SIN CIUDAD').trim();
-    const key = c.toUpperCase();
-    if (!grupos[key]) {
-      grupos[key] = { ciudad: c, key, pdvs: 0, ppto: 0, v12: 0, v24: 0, vsin24: 0, v6: 0, v2: 0, real: 0, realSpn: 0, pyg: 0, opt: 0, dec: 0, spnPpto: 0, spnVta: 0, spnSug: 0, brecha: 0 };
-    }
-    _acumularMetricasDG(grupos[key], r);
-  });
-
-  const filas = Object.values(grupos).sort((a, b) => b.pdvs - a.pdvs);
-  currentResumenCiudadesDG = filas;
+  let filas;
+  if (mantenerOrdenActual && Array.isArray(currentResumenCiudadesDG) && currentResumenCiudadesDG.length) {
+    filas = currentResumenCiudadesDG;
+  } else {
+    const grupos = {};
+    items.forEach(r => {
+      const c = String(r.ciudad || 'SIN CIUDAD').trim();
+      const key = c.toUpperCase();
+      if (!grupos[key]) {
+        grupos[key] = { ciudad: c, key, pdvs: 0, ppto: 0, v12: 0, v24: 0, vsin24: 0, v6: 0, v2: 0, real: 0, realSpn: 0, pyg: 0, opt: 0, dec: 0, spnPpto: 0, spnVta: 0, spnSug: 0, brecha: 0 };
+      }
+      _acumularMetricasDG(grupos[key], r);
+    });
+    filas = Object.values(grupos).sort((a, b) => b.pdvs - a.pdvs);
+    currentResumenCiudadesDG = filas;
+  }
   if (resetPagina) paginaActualCiudadDG = 1;
 
   const totalPaginas = Math.max(1, Math.ceil(filas.length / ITEMS_CIUDAD_DG));
@@ -577,10 +663,10 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
         <td class="py-2.5 px-3.5 text-right font-mono font-semibold text-slate-700">${g.pdvs}</td>
         <td class="py-2.5 px-3.5 text-right font-mono font-bold text-copgreen-700">${pctCiudad}</td>
         <td class="py-2.5 px-3.5 text-right font-mono text-slate-600">${pctTarjeta}</td>
-        <td class="py-2.5 px-3.5 text-right font-mono text-slate-700 bg-emerald-50/60">$${Math.round(g.ppto).toLocaleString()}</td>
-        <td class="py-2.5 px-3.5 text-right font-mono text-slate-700 bg-sky-50/60">$${Math.round(g.v12).toLocaleString()}</td>
         <td class="py-2.5 px-3.5 text-right font-mono text-slate-700">$${Math.round(g.v24).toLocaleString()}</td>
         <td class="py-2.5 px-3.5 text-right font-mono text-slate-700">$${Math.round(g.vsin24).toLocaleString()}</td>
+        <td class="py-2.5 px-3.5 text-right font-mono text-slate-700 bg-emerald-50/60">$${Math.round(g.ppto).toLocaleString()}</td>
+        <td class="py-2.5 px-3.5 text-right font-mono text-slate-700 bg-sky-50/60">$${Math.round(g.v12).toLocaleString()}</td>
         <td class="py-2.5 px-3.5 text-right font-mono whitespace-nowrap">$${Math.round(g.v6).toLocaleString()}</td>
         <td class="py-2.5 px-3.5 text-right font-mono whitespace-nowrap">${badgeTendencia(var6)}</td>
         <td class="py-2.5 px-3.5 text-right font-mono whitespace-nowrap">$${Math.round(g.v2).toLocaleString()}</td>
@@ -644,10 +730,10 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
       1: { tipo: 'num', val: g.pdvs },
       2: pctCiudad === null ? { tipo: 'empty', val: null } : { tipo: 'num', val: pctCiudad },
       3: { tipo: 'num', val: pctTarjeta },
-      4: { tipo: 'num', val: g.ppto },
-      5: { tipo: 'num', val: g.v12 },
-      6: { tipo: 'num', val: g.v24 },
-      7: { tipo: 'num', val: g.vsin24 },
+      4: { tipo: 'num', val: g.v24 },
+      5: { tipo: 'num', val: g.vsin24 },
+      6: { tipo: 'num', val: g.ppto },
+      7: { tipo: 'num', val: g.v12 },
       8: { tipo: 'num', val: g.v6 },
       9: { tipo: 'num', val: var6 },
       10: { tipo: 'num', val: g.v2 },
@@ -680,6 +766,61 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
   function ordenarTabla(table, colIdx, th) {
     const dirActual = th.dataset.sortDir === 'asc' ? 'asc' : (th.dataset.sortDir === 'desc' ? 'desc' : null);
 
+    // Si es la tabla de Detalle por Punto de Venta, ordena todos los PDVs filtrados y re-renderiza la página
+    if (table.querySelector('#tabla-detalle-global-pdv') && Array.isArray(currentDetalleGlobalItems) && currentDetalleGlobalItems.length > 1) {
+      const _valPdv = (r, idx) => {
+        const m = _calcMetricasPdv(r);
+        const mapa = {
+          0: { tipo: 'str', val: String(r.punto_de_venta || '') },
+          1: { tipo: 'num', val: m.v24 },
+          2: { tipo: 'num', val: m.vsin24 },
+          3: { tipo: 'num', val: m.ppto },
+          4: { tipo: 'num', val: m.v12 },
+          5: { tipo: 'num', val: m.v6 },
+          6: { tipo: 'num', val: m.var6 },
+          7: { tipo: 'num', val: m.v2 },
+          8: { tipo: 'num', val: m.var2 },
+          9: { tipo: 'num', val: m.real },
+          10: { tipo: 'num', val: m.realSpn },
+          11: { tipo: 'num', val: m.pyg },
+          12: { tipo: 'num', val: m.spnPpto },
+          13: { tipo: 'num', val: m.varBasePpto },
+          14: { tipo: 'num', val: m.opt },
+          15: { tipo: 'num', val: m.spnVta },
+          16: { tipo: 'num', val: m.varBaseVta },
+          17: { tipo: 'num', val: m.dec },
+          18: { tipo: 'num', val: m.spnSug },
+          19: { tipo: 'num', val: m.varSugFin },
+          20: { tipo: 'str', val: String(r.diagnostico_comercial || '') },
+        };
+        return mapa[idx] || { tipo: 'empty', val: null };
+      };
+      const muestra = currentDetalleGlobalItems.map(r => _valPdv(r, colIdx)).find(p => p.tipo !== 'empty');
+      const nuevaDir = dirActual ? (dirActual === 'asc' ? 'desc' : 'asc') : (muestra && muestra.tipo === 'num' ? 'desc' : 'asc');
+      const factor = nuevaDir === 'asc' ? 1 : -1;
+      currentDetalleGlobalItems.sort((a, b) => _cmpValores(_valPdv(a, colIdx), _valPdv(b, colIdx), factor));
+      paginaActualDG = 1;
+      renderizarTablaDetalleGlobal(false);
+      const thNuevo = table.querySelectorAll('thead th')[colIdx];
+      if (thNuevo) {
+        table.querySelectorAll('thead th').forEach(h => {
+          delete h.dataset.sortDir;
+          const ind = h.querySelector('.dg-sort-ind');
+          if (ind) {
+            ind.textContent = '↕';
+            ind.className = 'dg-sort-ind ml-1 text-[9px] text-slate-400';
+          }
+        });
+        thNuevo.dataset.sortDir = nuevaDir;
+        const indActivo = thNuevo.querySelector('.dg-sort-ind');
+        if (indActivo) {
+          indActivo.textContent = nuevaDir === 'asc' ? '▲' : '▼';
+          indActivo.className = 'dg-sort-ind ml-1 text-[9px] text-copgreen-700 font-bold';
+        }
+      }
+      return;
+    }
+
     // Si es la tabla de Resumen por Ciudad, ordena el dataset completo (194 ciudades) y re-renderiza la página
     if (table.querySelector('#tbody-resumen-ciudad-dg') && Array.isArray(currentResumenCiudadesDG) && currentResumenCiudadesDG.length > 1) {
       const totPdvs = currentResumenCiudadesDG.reduce((acc, g) => acc + g.pdvs, 0);
@@ -688,7 +829,7 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
       const factor = nuevaDir === 'asc' ? 1 : -1;
       currentResumenCiudadesDG.sort((a, b) => _cmpValores(_valorFilaCiudadPorCol(a, colIdx, totPdvs), _valorFilaCiudadPorCol(b, colIdx, totPdvs), factor));
       paginaActualCiudadDG = 1;
-      renderizarTablaResumenCiudadDG(currentDetalleGlobalItems || [], false);
+      renderizarTablaResumenCiudadDG(currentDetalleGlobalItems || [], false, true);
       const thNuevo = table.querySelectorAll('thead th')[colIdx];
       if (thNuevo) {
         table.querySelectorAll('thead th').forEach(h => {
@@ -876,87 +1017,140 @@ function renderizarTablaResumenCiudadDG(items, resetPagina = true) {
   }
 
   function lanzarGuiaCursorTarjetas() {
-    const KEY_APRENDIDO = 'dg_card_click_aprendido';
+    const KEY_APRENDIDO = 'dg_card_click_aprendido_sess';
     const cont = document.getElementById('dg-cards-participacion');
     if (!cont) return;
 
-    // Marcar como aprendido apenas el usuario haga clic en cualquier tarjeta
+    let timers = [];
+    let activeHand = null;
+    let activeMsg = null;
+    let activeCard = null;
+    let enCurso = false;
+
+    const limpiarGuia = () => {
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+      if (activeCard) {
+        activeCard.classList.remove('ring-2', 'ring-copgreen-500', '-translate-y-0.5', 'shadow-md');
+        activeCard = null;
+      }
+      if (activeHand && activeHand.parentNode) activeHand.remove();
+      if (activeMsg && activeMsg.parentNode) activeMsg.remove();
+      activeHand = null;
+      activeMsg = null;
+      enCurso = false;
+    };
+
     if (!cont.dataset.learnBound) {
       cont.dataset.learnBound = '1';
       cont.addEventListener('click', (e) => {
         if (e.target.closest('[role="button"]')) {
-          localStorage.setItem(KEY_APRENDIDO, '1');
+          sessionStorage.setItem(KEY_APRENDIDO, '1');
+          limpiarGuia();
         }
       });
+      cont.addEventListener('mouseenter', () => {
+        if (enCurso) limpiarGuia();
+      }, true);
     }
 
-    if (localStorage.getItem(KEY_APRENDIDO) === '1') return;
-
-    let ejecutado = false;
-    const intentar = () => {
-      if (ejecutado || localStorage.getItem(KEY_APRENDIDO) === '1') return;
+    const correrAnimacion = (forzar = false) => {
+      if (!forzar && sessionStorage.getItem(KEY_APRENDIDO) === '1') return;
       const vista = document.getElementById('view-detalle-global');
-      const card = cont.querySelector('[role="button"]');
-      if (!vista || vista.classList.contains('hidden') || !card) return;
-      const rect = card.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0 || rect.top < 0 || rect.top > window.innerHeight - 60) return;
+      const cards = Array.from(cont.querySelectorAll('[role="button"]'));
+      if (!vista || vista.classList.contains('hidden') || !cards.length) return;
+      const firstRect = cards[0].getBoundingClientRect();
+      if (firstRect.width === 0 || firstRect.height === 0 || firstRect.top < 0 || firstRect.top > window.innerHeight - 60) return;
 
-      ejecutado = true;
+      limpiarGuia();
+      enCurso = true;
 
-      const wrap = document.createElement('div');
-      wrap.setAttribute('aria-hidden', 'true');
-      wrap.style.cssText = 'position:fixed;z-index:61;pointer-events:none;transition:transform 950ms cubic-bezier(.22,1,.36,1),opacity 400ms ease;opacity:0;left:0;top:0;display:flex;align-items:flex-start;gap:6px;';
-      wrap.innerHTML = `
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;filter:drop-shadow(0 2px 4px rgba(0,0,0,.28));">
-          <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#1e293b" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
-        </svg>
-        <span style="margin-top:6px;background:#1e293b;color:#ffffff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:9999px;white-space:nowrap;box-shadow:0 6px 16px rgba(15,23,42,.22);border:1px solid rgba(255,255,255,.15);">
-          Haz clic en una tarjeta para filtrar
-        </span>`;
-      document.body.appendChild(wrap);
+      // 1. Mensaje fijo (14px) en verde institucional anclado en la parte inferior de la Tarjeta 1
+      const msg = document.createElement('div');
+      msg.setAttribute('aria-hidden', 'true');
+      const msgTop = Math.min(window.innerHeight - 38, firstRect.bottom + 6);
+      const msgLeft = Math.max(12, firstRect.left + 8);
+      msg.style.cssText = `position:fixed;z-index:62;pointer-events:none;left:${msgLeft}px;top:${msgTop}px;background:#047857;color:#ffffff;font-size:14px;line-height:1.25;font-weight:700;padding:6px 14px;border-radius:9999px;white-space:nowrap;box-shadow:0 8px 18px rgba(4,120,87,.28);border:1px solid rgba(255,255,255,.22);opacity:0;transition:opacity 380ms ease;`;
+      msg.textContent = 'Clic en cualquier tarjeta para filtrar';
+      document.body.appendChild(msg);
+      activeMsg = msg;
 
-      const startX = Math.min(window.innerWidth - 220, rect.right + 40);
-      const startY = Math.min(window.innerHeight - 50, rect.bottom + 32);
-      const endX = rect.left + rect.width * 0.48;
-      const endY = rect.top + rect.height * 0.52;
+      // 2. Puntero de manito blanco (26px = estándar 24px + 2px) con contorno oscuro sutil
+      const hand = document.createElement('div');
+      hand.setAttribute('aria-hidden', 'true');
+      hand.style.cssText = 'position:fixed;z-index:63;pointer-events:none;transition:transform 820ms cubic-bezier(.25,.8,.25,1),opacity 380ms ease;opacity:0;left:0;top:0;';
+      hand.innerHTML = `
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="display:block;filter:drop-shadow(0 2px 4px rgba(15,23,42,.38));">
+          <path d="M9 11.5V4.5C9 3.67 9.67 3 10.5 3C11.33 3 12 3.67 12 4.5V9.5M12 9.5V8.5C12 7.67 12.67 7 13.5 7C14.33 7 15 7.67 15 8.5V10M15 10V9.5C15 8.67 15.67 8 16.5 8C17.33 8 18 8.67 18 9.5V11M18 11C18 10.17 18.67 9.5 19.5 9.5C20.33 9.5 21 10.17 21 11V15C21 18.87 17.87 22 14 22H12.2C10.1 22 8.15 20.9 7.05 19.1L4.4 14.7C3.95 13.95 4.2 12.97 4.95 12.52C5.63 12.11 6.51 12.27 7 12.88L9 15.2V11.5Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+      document.body.appendChild(hand);
+      activeHand = hand;
 
-      wrap.style.transform = `translate(${startX}px, ${startY}px)`;
+      const startX = Math.min(window.innerWidth - 40, firstRect.right + 20);
+      const startY = Math.min(window.innerHeight - 40, firstRect.bottom + 20);
+      hand.style.transform = `translate(${startX}px, ${startY}px)`;
 
-      const limpiar = () => {
-        card.classList.remove('ring-2', 'ring-copgreen-600/70');
-        wrap.remove();
-      };
-      const cancelar = () => { limpiar(); window.removeEventListener('pointerdown', cancelar); };
-      window.addEventListener('pointerdown', cancelar, { once: true });
+      const pasos = [];
+      for (let ciclo = 0; ciclo < 2; ciclo++) {
+        cards.forEach((c) => pasos.push({ card: c, pausa: 0 }));
+        if (ciclo === 0) pasos.push({ card: null, pausa: 900 });
+      }
 
-      requestAnimationFrame(() => {
-        wrap.style.opacity = '1';
-        requestAnimationFrame(() => {
-          wrap.style.transform = `translate(${endX}px, ${endY}px)`;
-        });
+      let tAcc = forzar ? 120 : 800;
+      timers.push(setTimeout(() => {
+        if (activeMsg) activeMsg.style.opacity = '1';
+        if (activeHand) activeHand.style.opacity = '1';
+      }, tAcc));
+
+      pasos.forEach((p) => {
+        if (!p.card) {
+          tAcc += p.pausa;
+          return;
+        }
+        timers.push(setTimeout(() => {
+          if (!activeHand) return;
+          if (activeCard) {
+            activeCard.classList.remove('ring-2', 'ring-copgreen-500', '-translate-y-0.5', 'shadow-md');
+          }
+          const r = p.card.getBoundingClientRect();
+          const tx = r.left + r.width * 0.48;
+          const ty = r.top + r.height * 0.55;
+          activeHand.style.transform = `translate(${tx}px, ${ty}px)`;
+          p.card.classList.add('ring-2', 'ring-copgreen-500', '-translate-y-0.5', 'shadow-md');
+          activeCard = p.card;
+        }, tAcc));
+        tAcc += 950;
       });
 
-      setTimeout(() => {
-        if (!wrap.isConnected) return;
-        card.classList.add('ring-2', 'ring-copgreen-600/70');
-        const rip = document.createElement('div');
-        rip.className = 'dg-ghost-ripple';
-        rip.style.left = `${endX - 9}px`;
-        rip.style.top = `${endY - 9}px`;
-        document.body.appendChild(rip);
-        setTimeout(() => rip.remove(), 700);
-      }, 980);
+      timers.push(setTimeout(() => {
+        if (activeHand) activeHand.style.opacity = '0';
+        if (activeMsg) activeMsg.style.opacity = '0';
+      }, tAcc + 150));
 
-      setTimeout(() => {
-        if (!wrap.isConnected) return;
-        wrap.style.opacity = '0';
-        setTimeout(limpiar, 420);
-      }, 4400);
+      timers.push(setTimeout(() => {
+        limpiarGuia();
+      }, tAcc + 520));
     };
 
-    const obs = new MutationObserver(() => { if (!ejecutado) setTimeout(intentar, 450); });
-    obs.observe(cont, { childList: true });
-    setTimeout(intentar, 800);
+    window.reiniciarGuiaTarjetasDG = () => {
+      sessionStorage.removeItem(KEY_APRENDIDO);
+      correrAnimacion(true);
+    };
+
+    if (sessionStorage.getItem(KEY_APRENDIDO) === '1') return;
+
+    let intentos = 0;
+    const poll = setInterval(() => {
+      intentos += 1;
+      const cards = cont.querySelectorAll('[role="button"]');
+      const vista = document.getElementById('view-detalle-global');
+      if (vista && !vista.classList.contains('hidden') && cards.length) {
+        clearInterval(poll);
+        correrAnimacion(false);
+      } else if (intentos > 30) {
+        clearInterval(poll);
+      }
+    }, 300);
   }
 
   const init = () => {

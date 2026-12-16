@@ -93,7 +93,7 @@ function _fmtNum(v, dec = 1) {
         ciudad: document.getElementById('ej-f-ciudad')?.value || 'TODAS',
         formato: document.getElementById('ej-f-formato')?.value || 'TODOS',
         escenario: document.getElementById('ej-f-escenario')?.value || 'ppto',
-        componente: document.getElementById('ej-f-componente')?.value || 'fija',
+        componente: document.getElementById('ej-f-componente')?.value || 'total',
         estado_desviacion: document.getElementById('ej-f-desv')?.value || 'todos',
         tienda: document.getElementById('ej-f-tienda')?.value || '',
         umbral_spn_pct: document.getElementById('ej-u-spn')?.value || '12',
@@ -120,7 +120,7 @@ function _fmtNum(v, dec = 1) {
       document.getElementById('ej-f-ciudad').value = 'TODAS';
       document.getElementById('ej-f-formato').value = 'TODOS';
       document.getElementById('ej-f-escenario').value = 'ppto';
-      document.getElementById('ej-f-componente').value = 'fija';
+      document.getElementById('ej-f-componente').value = 'total';
       document.getElementById('ej-f-desv').value = 'todos';
       document.getElementById('ej-f-tienda').value = '';
       document.getElementById('ej-u-spn').value = '12';
@@ -214,7 +214,7 @@ function _fmtNum(v, dec = 1) {
         const cumpSelPct = (k.ppto_seleccionado && Math.abs(k.ppto_seleccionado) > 1e-9) ? (k.real_seleccionado / k.ppto_seleccionado) * 100.0 : null;
         const titPr = document.getElementById('ej-tit-ppto-real');
         if (titPr) titPr.textContent = `${escCorto} vs. Planta Real Operativa`;
-        const compKey = (d.meta && d.meta.componente_activo) || 'fija';
+        const compKey = (d.meta && d.meta.componente_activo) || 'total';
         const realComp = Number(k[`real_${compKey}`] ?? k.real_total ?? 0);
         const e1Comp = Number(k[`e1_${compKey}`] ?? k.e1_total ?? 0);
         const e2Comp = Number(k[`e2_${compKey}`] ?? k.e2_total ?? 0);
@@ -266,6 +266,31 @@ function _fmtNum(v, dec = 1) {
               <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e3_fija).toLocaleString()} pers.</div>
               <div class="text-xs text-slate-500 mt-1">PPTO · Auto: $${_fmtNum(k.prod_sug_ppto_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_sug_ppto_trad || 0, 1)}</div>
               <div class="text-xs text-slate-500 mt-0.5">Vta 12M · Auto: $${_fmtNum(k.prod_sug_vta12_auto || 0, 1)} · Trad: $${_fmtNum(k.prod_sug_vta12_trad || 0, 1)}</div>
+            </div>
+          </div>
+
+          <!-- FILA 2: Escenarios de Supernumerarios (SPN) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-copgreen-600">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-copgreen-700 uppercase">SPN (Base PPTO Ventas)</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">SPN</span>
+              </div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e1_spn || 0).toLocaleString()} pers.</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-teal-600">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-teal-700 uppercase">SPN Operativo (Venta Real 12M)</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">SPN</span>
+              </div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e2_spn || 0).toLocaleString()} pers.</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-700">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-emerald-800 uppercase">SPN Análisis Sugerido</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">SPN</span>
+              </div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${Math.round(k.e3_spn || 0).toLocaleString()} pers.</div>
             </div>
           </div>
 
