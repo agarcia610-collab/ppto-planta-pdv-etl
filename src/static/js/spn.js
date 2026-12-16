@@ -216,57 +216,137 @@
       gspnCiudadesPorZona = d.ciudades_por_zona || {};
       renderizarOpcionesClustersGSPN();
 
-      currentGobiernoSpn = d.items;
+      currentGobiernoSpn = d.items || [];
+      const mapaMun = new Map();
+      currentGobiernoSpn.forEach(r => {
+        const key = `${r.zona}||${r.ciudad}`;
+        if (!mapaMun.has(key)) {
+          mapaMun.set(key, {
+            key,
+            zona: r.zona,
+            ciudad: r.ciudad,
+            municipios_comparten_spn: r.municipios_comparten_spn || r.ciudad,
+            total_pdvs: 0,
+            activos_pdvs: 0,
+            excluidos_pdvs: 0,
+            spn_total: 0,
+            pdvs: [],
+          });
+        }
+        const g = mapaMun.get(key);
+        g.total_pdvs += 1;
+        if (r.activo_operacion) g.activos_pdvs += 1;
+        if (r.activo_operacion && !r.participa_distribucion) g.excluidos_pdvs += 1;
+        g.spn_total += Number(r.dist_total_ppto || 0);
+        g.pdvs.push(r);
+      });
+      window.currentGobiernoMunicipios = Array.from(mapaMun.values()).sort((a, b) =>
+        a.zona.localeCompare(b.zona) || a.ciudad.localeCompare(b.ciudad)
+      );
+      window.gspnMunicipiosExpandidos = window.gspnMunicipiosExpandidos || new Set();
       paginaActualGspn = 1;
-      document.getElementById('gspn-contador').innerText = `${d.total} PDVs`;
+      document.getElementById('gspn-contador').innerText = `${window.currentGobiernoMunicipios.length} Municipios · ${d.total} PDVs`;
+      renderizarTablaGobiernoSpn();
+    }
+
+    function toggleExpandirMunicipioGSPN(key) {
+      window.gspnMunicipiosExpandidos = window.gspnMunicipiosExpandidos || new Set();
+      if (window.gspnMunicipiosExpandidos.has(key)) window.gspnMunicipiosExpandidos.delete(key);
+      else window.gspnMunicipiosExpandidos.add(key);
       renderizarTablaGobiernoSpn();
     }
 
     function renderizarTablaGobiernoSpn() {
+      const lista = window.currentGobiernoMunicipios || [];
+      const expandidos = window.gspnMunicipiosExpandidos || new Set();
       const start = (paginaActualGspn - 1) * ITEMS_POR_PAGINA;
-      const slice = currentGobiernoSpn.slice(start, start + ITEMS_POR_PAGINA);
-      document.getElementById('tabla-gobierno-spn').innerHTML = slice.map((r, idx) => `
-        <tr class="${!r.activo_operacion ? 'bg-rose-50/40' : (!r.participa_distribucion ? 'bg-amber-50/40' : 'hover:bg-slate-50')}">
-          <td class="py-2 px-3 font-mono font-bold text-slate-700">${r.cod_contable}</td>
-          <td class="py-2 px-3">
-            <div class="font-bold text-slate-800">${r.punto_de_venta}</div>
-            <div class="text-[10px] text-slate-500">${r.ciudad} · ${r.zona}</div>
-          </td>
-          <td class="py-2 px-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">${r.municipios_comparten_spn}</span>
-              <button type="button" onclick="abrirModalClusterSPN(${start + idx})"
-                      class="shrink-0 bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 px-2 py-1 rounded-lg text-[11px] font-bold transition">
-                🧩 Reasignar
+      const slice = lista.slice(start, start + ITEMS_POR_PAGINA);
+
+      document.getElementById('tabla-gobierno-spn').innerHTML = slice.map((g, idx) => {
+        const abierto = expandidos.has(g.key);
+        const safeKey = g.key.replace(/'/g, "\\'");
+        const tieneExcepciones = (g.activos_pdvs < g.total_pdvs) || (g.excluidos_pdvs > 0);
+        const badgePdvs = tieneExcepciones
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">${g.activos_pdvs} activos / ${g.total_pdvs} PDVs</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${g.activos_pdvs} / ${g.total_pdvs} PDVs</span>`;
+
+        const filaMunicipio = `
+          <tr class="transition">
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900 text-xs">${g.ciudad}</div>
+              <div class="text-[10px] text-slate-500 font-semibold">${g.zona}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center">${badgePdvs}</td>
+            <td class="py-2.5 px-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-800 bg-emerald-50/70 border border-copgreen-600/25 px-2.5 py-1 rounded-lg">${g.municipios_comparten_spn}</span>
+                <button type="button" onclick="abrirModalClusterSPN(${start + idx})"
+                        class="shrink-0 bg-copgreen-50 hover:bg-copgreen-100 text-copgreen-800 border border-copgreen-600/30 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer">
+                  🧩 Agrupar Municipios
+                </button>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-copgreen-700 text-sm">${g.spn_total.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-center">
+              <button type="button" onclick="toggleExpandirMunicipioGSPN('${safeKey}')"
+                      class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${abierto ? 'bg-slate-800 text-white border-slate-800' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'}">
+                ${abierto ? '▾ Ocultar PDVs' : `▸ Ver PDVs (${g.total_pdvs})`}
               </button>
-            </div>
-          </td>
-          <td class="py-2 px-3 text-center">
-            <input id="gspn-act-${r.cod_contable}" type="checkbox" ${r.activo_operacion ? 'checked' : ''} class="w-4 h-4 accent-copgreen-600 cursor-pointer" />
-          </td>
-          <td class="py-2 px-3 text-center">
-            <input id="gspn-part-${r.cod_contable}" type="checkbox" ${r.participa_distribucion ? 'checked' : ''} class="w-4 h-4 accent-copgreen-600 cursor-pointer" />
-          </td>
-          <td class="py-2 px-3 text-right font-mono font-bold text-copgreen-700">${Number(r.dist_total_ppto).toFixed(2)}</td>
-          <td class="py-2 px-3 text-center">
-            <button type="button" onclick="guardarReglaSPN('${r.cod_contable}', '${r.municipios_comparten_spn.replace(/'/g, "\\'")}')"
-                    class="bg-copgreen-600 hover:bg-copgreen-700 text-white px-2.5 py-1 rounded text-[11px] font-bold">
-              💾 Guardar
-            </button>
-          </td>
-        </tr>`).join('');
-      renderizarControlesPaginacion('paginacion-gobierno-spn', paginaActualGspn, currentGobiernoSpn.length, 'cambiarPaginaGspn');
+            </td>
+          </tr>`;
+
+        if (!abierto) return filaMunicipio;
+
+        const subFilas = g.pdvs.map(r => `
+          <tr class="text-[11px] ${!r.activo_operacion ? 'bg-rose-50/50' : (!r.participa_distribucion ? 'bg-amber-50/50' : 'bg-slate-50/70')}">
+            <td class="py-1.5 px-4 font-mono font-bold text-slate-600">${r.cod_contable}</td>
+            <td class="py-1.5 px-3 font-semibold text-slate-800">${r.punto_de_venta}</td>
+            <td class="py-1.5 px-3 text-center">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="gspn-act-${r.cod_contable}" type="checkbox" ${r.activo_operacion ? 'checked' : ''} class="w-3.5 h-3.5 accent-copgreen-600 cursor-pointer" />
+                <span class="text-[10px] text-slate-600">Activo</span>
+              </label>
+            </td>
+            <td class="py-1.5 px-3 text-center">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="gspn-part-${r.cod_contable}" type="checkbox" ${r.participa_distribucion ? 'checked' : ''} class="w-3.5 h-3.5 accent-copgreen-600 cursor-pointer" />
+                <span class="text-[10px] text-slate-600">Participa Dist. Gasto</span>
+              </label>
+            </td>
+            <td class="py-1.5 px-3 text-right font-mono text-copgreen-700 font-bold">SPN: ${Number(r.dist_total_ppto).toFixed(2)}</td>
+            <td class="py-1.5 px-3 text-center">
+              <button type="button" onclick="guardarReglaSPN('${r.cod_contable}', '${String(r.municipios_comparten_spn || g.municipios_comparten_spn).replace(/'/g, "\\'")}')"
+                      class="bg-copgreen-600 hover:bg-copgreen-700 text-white px-2.5 py-1 rounded text-[10px] font-bold cursor-pointer">
+                💾 Guardar PDV
+              </button>
+            </td>
+          </tr>`).join('');
+
+        return filaMunicipio + `
+          <tr class="bg-slate-50/90">
+            <td colspan="5" class="p-3 border-l-4 border-copgreen-600">
+              <div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1.5">PDVs asociados a ${g.ciudad} (${g.zona}) — Cierres y Excepciones Individuales</div>
+              <table class="w-full bg-white border border-slate-200 rounded-lg overflow-hidden divide-y divide-slate-100">
+                <tbody>${subFilas}</tbody>
+              </table>
+            </td>
+          </tr>`;
+      }).join('');
+
+      renderizarControlesPaginacion('paginacion-gobierno-spn', paginaActualGspn, lista.length, 'cambiarPaginaGspn');
     }
 
     function abrirModalClusterSPN(idx) {
-      const r = currentGobiernoSpn[idx];
-      if (!r) return;
-      gspnPdvModal = r;
+      const lista = window.currentGobiernoMunicipios || [];
+      const g = lista[idx];
+      if (!g) return;
+      gspnPdvModal = g;
       gspnMunicipiosMarcados = new Set(
-        String(r.municipios_comparten_spn || r.ciudad).split('-').map(s => s.trim()).filter(Boolean)
+        String(g.municipios_comparten_spn || g.ciudad).split('-').map(s => s.trim()).filter(Boolean)
       );
-      document.getElementById('mcspn-titulo').innerText = `Cluster SPN · ${r.punto_de_venta} (${r.cod_contable})`;
-      document.getElementById('mcspn-subtitulo').innerText = `Municipio base: ${r.ciudad} · ${r.zona}`;
+      gspnMunicipiosMarcados.add(g.ciudad);
+      document.getElementById('mcspn-titulo').innerText = `Agrupar Municipios SPN · ${g.ciudad}`;
+      document.getElementById('mcspn-subtitulo').innerText = `${g.zona} · Se actualizarán automáticamente los PDVs de los municipios seleccionados`;
       document.getElementById('mcspn-buscar-mun').value = '';
       renderizarCheckboxesMunicipiosModal();
       const modal = document.getElementById('modal-cluster-spn');
@@ -285,25 +365,29 @@
       if (!gspnPdvModal) return;
       const q = (document.getElementById('mcspn-buscar-mun').value || '').toLowerCase().trim();
       const baseZona = gspnCiudadesPorZona[gspnPdvModal.zona] || [];
-      const todos = Array.from(new Set([...baseZona, ...Array.from(gspnMunicipiosMarcados)])).sort((a, b) => a.localeCompare(b));
+      const todos = Array.from(new Set([...baseZona, gspnPdvModal.ciudad])).sort((a, b) => a.localeCompare(b));
       const filtrados = todos.filter(m => m.toLowerCase().includes(q));
 
       document.getElementById('mcspn-lista-municipios').innerHTML = filtrados.map(m => {
-        const chk = gspnMunicipiosMarcados.has(m) ? 'checked' : '';
+        const esBase = m === gspnPdvModal.ciudad;
+        const chk = (gspnMunicipiosMarcados.has(m) || esBase) ? 'checked' : '';
+        const dis = esBase ? 'disabled' : '';
         const safe = m.replace(/'/g, "\\'");
-        const esPropio = m === gspnPdvModal.ciudad ? ' <span class="text-[10px] text-copgreen-700 font-bold">(Propio)</span>' : '';
+        const esPropio = esBase ? ' <span class="text-[10px] text-copgreen-700 font-bold">(Base)</span>' : '';
         return `
           <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-copgreen-600 cursor-pointer text-xs">
-            <input type="checkbox" ${chk} onchange="toggleMunicipioModal('${safe}', this.checked)" class="w-4 h-4 accent-copgreen-600 shrink-0" />
+            <input type="checkbox" ${chk} ${dis} onchange="toggleMunicipioModal('${safe}', this.checked)" class="w-4 h-4 accent-copgreen-600 shrink-0" />
             <span class="truncate font-medium text-slate-800">${m}${esPropio}</span>
           </label>`;
       }).join('');
 
+      gspnMunicipiosMarcados.add(gspnPdvModal.ciudad);
       const canonico = Array.from(gspnMunicipiosMarcados).sort((a, b) => a.localeCompare(b)).join(' - ');
       document.getElementById('mcspn-preview').innerText = canonico || '⚠️ Selecciona al menos un municipio';
     }
 
     function toggleMunicipioModal(mun, isChecked) {
+      if (gspnPdvModal && mun === gspnPdvModal.ciudad) return;
       if (isChecked) gspnMunicipiosMarcados.add(mun);
       else gspnMunicipiosMarcados.delete(mun);
       renderizarCheckboxesMunicipiosModal();
@@ -317,11 +401,26 @@
 
     async function confirmarModalClusterSPN() {
       if (!gspnPdvModal) return;
+      gspnMunicipiosMarcados.add(gspnPdvModal.ciudad);
       const canonico = Array.from(gspnMunicipiosMarcados).sort((a, b) => a.localeCompare(b)).join(' - ');
       if (!canonico) return alert('Debes marcar al menos un municipio.');
-      const cod = gspnPdvModal.cod_contable;
+      const payload = {
+        zona: gspnPdvModal.zona,
+        ciudad_base: gspnPdvModal.ciudad,
+        municipios_comparten_spn: canonico,
+        observacion: 'Actualizado por Municipio desde Gobierno Clusters SPN',
+      };
       cerrarModalClusterSPN();
-      await guardarReglaSPN(cod, canonico);
+      const resp = await fetch('/api/spn/reglas-municipio', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+      });
+      if (resp.ok) {
+        const res = await resp.json();
+        mostrarToast(`✅ ${res.ciudad_base} (${res.zona}): ${res.pdvs_actualizados} PDVs actualizados -> ${res.municipios_comparten_spn}`);
+        cargarGobiernoSPN();
+      } else {
+        alert('No se pudo actualizar el municipio: ' + (await resp.text()));
+      }
     }
 
     async function guardarReglaSPN(cod, clusterCanonico) {

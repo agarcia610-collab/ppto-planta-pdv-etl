@@ -91,6 +91,28 @@ def calcular_spn_completo() -> dict[str, Any]:
         df["obs_spn"] = ""
 
     df["municipios_comparten_spn"] = df["municipios_comparten_spn"].fillna(df["ciudad"]).astype(str).str.strip()
+
+    # Blindaje ante redistribución comercial en Maestro: garantizar que un cluster personalizado
+    # solo agrupe municipios existentes dentro de la misma Zona actual del PDV.
+    ciudades_por_zona = {
+        str(z).strip(): {str(c).strip() for c in grp["ciudad"].dropna() if str(c).strip()}
+        for z, grp in df.groupby("zona")
+    }
+
+    def _normalizar_cluster_en_zona(row) -> str:
+        z = str(row["zona"]).strip()
+        ciudad_propia = str(row["ciudad"]).strip()
+        raw_cl = str(row["municipios_comparten_spn"] or ciudad_propia).strip()
+        validos_zona = ciudades_por_zona.get(z, {ciudad_propia})
+        partes = [p.strip() for p in raw_cl.split("-") if p.strip()]
+        filtradas = sorted({p for p in partes if p in validos_zona})
+        if not filtradas:
+            return ciudad_propia
+        if ciudad_propia and ciudad_propia in validos_zona and ciudad_propia not in filtradas:
+            filtradas = sorted(set(filtradas) | {ciudad_propia})
+        return " - ".join(filtradas)
+
+    df["municipios_comparten_spn"] = df.apply(_normalizar_cluster_en_zona, axis=1)
     df["cluster_id"] = df["zona"].astype(str).str.strip() + "||" + df["municipios_comparten_spn"]
 
     # Un PDV cerrado no aporta planta fija ni recibe distribución SPN

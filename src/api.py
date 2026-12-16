@@ -1283,6 +1283,13 @@ class ReglaSpnPdvInput(BaseModel):
     observacion: str = ""
 
 
+class ReglaSpnMunicipioInput(BaseModel):
+    zona: str
+    ciudad_base: str
+    municipios_comparten_spn: str
+    observacion: str = "Actualizado por Municipio (Zona + Ciudad)"
+
+
 class CriteriosSpnInput(BaseModel):
     spn_vacaciones: float = Field(20.0, ge=0)
     spn_compensatorios: float = Field(4.0, ge=0)
@@ -1451,6 +1458,101 @@ def guardar_regla_spn_pdv(payload: ReglaSpnPdvInput):
             },
         )
     return {"status": "ok", "cod_contable": cod, "municipios_comparten_spn": cluster_canonico}
+
+
+@app.post("/api/spn/reglas-municipio")
+def guardar_regla_spn_municipio(payload: ReglaSpnMunicipioInput):
+    zona = payload.zona.strip()
+    ciudad_base = payload.ciudad_base.strip()
+    if not zona or not ciudad_base:
+        raise HTTPException(status_code=400, detail="Zona y ciudad_base son obligatorias.")
+
+    res_actual = calcular_spn_completo()
+    df_all = res_actual["pdvs"].copy()
+    df_zona = df_all[df_all["zona"].astype(str).str.strip() == zona].copy()
+    if df_zona.empty:
+        raise HTTPException(status_code=404, detail=f"No se encontraron PDVs para la zona '{zona}'.")
+
+    ciudades_validas = {str(c).strip() for c in df_zona["ciudad"].dropna() if str(c).strip()}
+    if ciudad_base not in ciudades_validas:
+        raise HTTPException(status_code=400, detail=f"El municipio '{ciudad_base}' no pertenece a '{zona}'.")
+
+    seleccionados = sorted({p.strip() for p in payload.municipios_comparten_spn.split("-") if p.strip() in ciudades_validas} | {ciudad_base})
+    cluster_nuevo = " - ".join(seleccionados)
+
+    # Identificar municipios que antes compartían cluster con los municipios seleccionados en esta zona
+    clusters_previos = set(
+        df_zona[df_zona["ciudad"].astype(str).str.strip().isin(seleccionados)]["municipios_comparten_spn"]
+        .dropna()
+        .astype(str)
+        .str.strip()
+        .tolist()
+    )
+
+    plan_cluster_por_ciudad: dict[str, str] = {c: cluster_nuevo for c in seleccionados}
+    for cl_prev in clusters_previos:
+        miembros_prev = [p.strip() for p in cl_prev.split("-") if p.strip() in ciudades_validas]
+        restantes = sorted([m for m in miembros_prev if m not in seleccionados])
+        if restantes:
+            cl_restante = " - ".join(restantes)
+            for m in restantes:
+                plan_cluster_por_ciudad[m] = cl_restante
+
+    try:
+        reglas_exist = pd.read_sql("SELECT * FROM cfg_spn_pdv_reglas", ENGINE)
+    except Exception:
+        reglas_exist = pd.DataFrame(columns=["cod_contable", "municipios_comparten_spn", "activo_operacion", "participa_distribucion", "observacion"])
+
+    mapa_reglas = {
+        str(r["cod_contable"]).strip(): {
+            "act": bool(r.get("activo_operacion", True)) if pd.notna(r.get("activo_operacion", True)) else True,
+            "part": bool(r.get("participa_distribucion", True)) if pd.notna(r.get("participa_distribucion", True)) else True,
+        }
+        for _, r in reglas_exist.iterrows()
+    }
+
+    df_afectados = df_zona[df_zona["ciudad"].astype(str).str.strip().isin(plan_cluster_por_ciudad.keys())].copy()
+    obs_clean = payload.observacion.strip() or "Actualizado por Municipio (Zona + Ciudad)"
+
+    with ENGINE.begin() as conn:
+        for _, row in df_afectados.iterrows():
+            cod = str(row["cod_contable"]).strip()
+            ciu = str(row["ciudad"]).strip()
+            nuevo_mun = plan_cluster_por_ciudad[ciu]
+            prev_flags = mapa_reglas.get(
+                cod,
+                {
+                    "act": bool(row.get("activo_operacion", True)),
+                    "part": bool(row.get("participa_distribucion", True)),
+                },
+            )
+            conn.execute(text("DELETE FROM cfg_spn_pdv_reglas WHERE cod_contable = :cod"), {"cod": cod})
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO cfg_spn_pdv_reglas (
+                        cod_contable, municipios_comparten_spn, activo_operacion,
+                        participa_distribucion, observacion
+                    ) VALUES (:cod, :mun, :act, :part, :obs)
+                    """
+                ),
+                {
+                    "cod": cod,
+                    "mun": nuevo_mun,
+                    "act": prev_flags["act"],
+                    "part": prev_flags["part"],
+                    "obs": obs_clean,
+                },
+            )
+
+    return {
+        "status": "ok",
+        "zona": zona,
+        "ciudad_base": ciudad_base,
+        "municipios_comparten_spn": cluster_nuevo,
+        "municipios_actualizados": len(plan_cluster_por_ciudad),
+        "pdvs_actualizados": int(len(df_afectados)),
+    }
 
 
 @app.get("/api/spn/historico")

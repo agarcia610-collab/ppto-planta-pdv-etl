@@ -1002,20 +1002,18 @@
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="p-5 space-y-4">
             <div class="bg-copgreen-50 border border-copgreen-600/30 rounded-xl p-3.5 text-xs text-copgreen-900">
-              <strong>Reglas de Operación:</strong> Si desmarcas <strong>Activo</strong> (cierre de PDV en el año) y tienes la <em>Bolsa Anual Congelada</em>, el SPN del cluster se redistribuye automáticamente entre los PDVs activos restantes. Si desmarcas <strong>Participa en Distribución</strong>, el PDV suma al cálculo del cluster pero queda en <code>0</code> de gasto SPN.
+              <strong>Gobierno por Zona → Municipio:</strong> Selecciona una <strong>Zona</strong> y usa <strong>🧩 Agrupar Municipios</strong> para definir qué municipios comparten Supernumerario (todos los PDVs asociados a esos municipios se actualizan automáticamente). Para cierres puntuales de tienda (<strong>Activo</strong>) o excepciones de gasto (<strong>Participa Dist. Gasto</strong>), despliega <strong>▸ Ver PDVs</strong> en el municipio correspondiente.
             </div>
 
             <div class="overflow-x-auto border border-slate-200 rounded-lg">
-              <table class="w-full min-w-[1080px] text-xs text-left">
+              <table class="dg-hover-table w-full min-w-[980px] text-xs text-left">
                 <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] border-b">
                   <tr>
-                    <th class="py-3 px-3">Cód.</th>
-                    <th class="py-3 px-3">Punto de Venta / Ciudad</th>
-                    <th class="py-3 px-3">Cluster (Municipios que Comparten SPN)</th>
-                    <th class="py-3 px-3 text-center">Activo</th>
-                    <th class="py-3 px-3 text-center">Participa Dist. Gasto</th>
-                    <th class="py-3 px-3 text-right">SPN Asignado</th>
-                    <th class="py-3 px-3 text-center">Guardar</th>
+                    <th class="py-3 px-3">Municipio / Zona</th>
+                    <th class="py-3 px-3 text-center">PDVs (Activos / Total)</th>
+                    <th class="py-3 px-3">Cluster (Municipios que Comparten SPN en la Zona)</th>
+                    <th class="py-3 px-3 text-right">SPN Asignado Municipio</th>
+                    <th class="py-3 px-3 text-center">Excepciones por PDV</th>
                   </tr>
                 </thead>
                 <tbody id="tabla-gobierno-spn" class="divide-y divide-slate-100"></tbody>
@@ -2492,7 +2490,7 @@
     cargarHistoricoParametrosAnuales();
   </script>
   <script src="/static/js/modal_crud.js?v=20261215j"></script>
-  <script src="/static/js/spn.js?v=20261215j"></script>
+  <script src="/static/js/spn.js?v=20261215m"></script>
   <script src="/static/js/dinamica.js?v=20261215z2"></script>
   <script src="/static/js/ejecutivo.js?v=20261215o"></script>
 
