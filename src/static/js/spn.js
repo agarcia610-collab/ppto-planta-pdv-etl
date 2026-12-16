@@ -84,18 +84,18 @@
       const start = (paginaActualSpnC - 1) * ITEMS_POR_PAGINA;
       const slice = currentSpnClusters.slice(start, start + ITEMS_POR_PAGINA);
       document.getElementById('tabla-spn-clusters').innerHTML = slice.map(c => `
-        <tr class="hover:bg-slate-50">
+        <tr class="transition">
           <td class="py-2.5 px-3 text-[11px] font-bold text-slate-700">${c.zona}</td>
           <td class="py-2.5 px-3 font-semibold text-slate-800">${c.municipios_comparten_spn} ${c.bolsa_congelada ? '<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded ml-1">🔒</span>' : ''}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-slate-600">${c.pdvs_activos}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800">${c.pdvs_participantes}</td>
-          <td class="py-2.5 px-3 text-right font-mono">${c.ppto_planta}</td>
-          <td class="py-2.5 px-3 text-right font-mono bg-copgreen-50/40 text-slate-700">${c.spn_admon_ppto}</td>
-          <td class="py-2.5 px-3 text-right font-mono bg-copgreen-50/40 font-bold text-copgreen-800">${c.spn_asesor_ppto}</td>
-          <td class="py-2.5 px-3 text-right font-mono bg-copgreen-50/40 text-amber-800">${c.spn_auxiliar_ppto}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-copgreen-700 bg-copgreen-50/40">${c.total_spn_ppto}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-teal-700 bg-teal-50/40">${c.total_spn_vtar}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-700">${Number(c.dist_total_ppto).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[16px] text-slate-600">${c.pdvs_activos}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[16px] font-bold text-slate-800">${c.pdvs_participantes}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[16px]">${c.ppto_planta}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[16px] bg-copgreen-50/40 text-slate-700">${c.spn_admon_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[16px] bg-copgreen-50/40 font-bold text-copgreen-800">${c.spn_asesor_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[16px] bg-copgreen-50/40 text-amber-800">${c.spn_auxiliar_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[16px] font-extrabold text-copgreen-700 bg-copgreen-50/40">${c.total_spn_ppto}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[16px] font-extrabold text-teal-700 bg-teal-50/40">${c.total_spn_vtar}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-[16px] font-bold text-slate-700">${Number(c.dist_total_ppto).toFixed(2)}</td>
         </tr>`).join('');
       renderizarControlesPaginacion('paginacion-spn-clusters', paginaActualSpnC, currentSpnClusters.length, 'cambiarPaginaSpnC');
     }
